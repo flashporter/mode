@@ -1,0 +1,140 @@
+as2c report
+classes written: 116
+parse errors: 0
+
+classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 114
+  Accessibility
+  AccessibilityProperties
+  ApplicationDomain
+  AsyncErrorEvent
+  AudioPlaybackMode
+  BevelFilter
+  BitmapDataChannel
+  BitmapFilter
+  BitmapFilterQuality
+  BitmapFilterType
+  BlendMode
+  BlurFilter
+  Capabilities
+  CapsStyle
+  ColorMatrixFilter
+  ContextMenu
+  ContextMenuBuiltInItems
+  ContextMenuEvent
+  ContextMenuItem
+  ConvolutionFilter
+  DefinitionError
+  DisplacementMapFilter
+  DropShadowFilter
+  EOFError
+  ElementFormat
+  Endian
+  ErrorEvent
+  EvalError
+  ExtensionContext
+  ExternalInterface
+  File
+  FileMode
+  FileStream
+  FocusEvent
+  FontDescription
+  FontLookup
+  FontPosture
+  FontStyle
+  FontType
+  FontWeight
+  GlowFilter
+  GradientType
+  HTTPStatusEvent
+  IOError
+  IllegalOperationError
+  InterpolationMethod
+  InvalidSWFError
+  JSON
+  JSONParser
+  JointStyle
+  KongregateOffline
+  KongregateOfflinePart
+  LineScaleMode
+  Loader
+  LoaderContext
+  LocalConnection
+  MemoryError
+  MouseCursor
+  Multitouch
+  MultitouchInputMode
+  NativeApplication
+  NativeProcess
+  NativeProcessExitEvent
+  NativeProcessStartupInfo
+  ObjectEncoding
+  PixelSnapping
+  ProgressEvent
+  QName
+  ScriptTimeoutError
+  Security
+  SecurityDomain
+  SecurityError
+  SecurityErrorEvent
+  ShaderFilter
+  ShaderInput
+  ShaderJob
+  ShaderParameter
+  Shape
+  SpreadMethod
+  StackOverflowError
+  StageDisplayState
+  StageOrientation
+  StageOrientationEvent
+  StageQuality
+  StatusEvent
+  SwfSound
+  SyntaxError
+  SystemIdleMode
+  TextBlock
+  TextElement
+  TextEvent
+  TextFieldAutoSize
+  TextFormatAlign
+  TextLine
+  TouchEvent
+  TransformGestureEvent
+  URLLoader
+  URLLoaderDataFormat
+  URLRequestHeader
+  URLRequestMethod
+  URLStream
+  URLVariables
+  Utils3D
+  VerifyError
+  Video
+  XMLNode
+  pkgfn_clearInterval
+  pkgfn_clearTimeout
+  pkgfn_decodeURIComponent
+  pkgfn_encodeURIComponent
+  pkgfn_registerClassAlias
+  pkgfn_sendToURL
+  pkgfn_setInterval
+  pkgfn_setTimeout
+
+class lookups by a name made at run time (a class only such a name reaches is not linked above, as the Flash compiler does; one the original SWF had: port.json "translated": {"keep": [names]}): 4
+  FlxG.as:278: _game._requestedState = new (FlxU.getClass(FlxU.getClassName(_game._state,false)))();
+  FlxU.as:295: static public function getClass(Name:String):Class
+  FlxU.as:297: return getDefinitionByName(Name) as Class;
+  FlxPreloader.as:126: var mainClass:Class = Class(getDefinitionByName(className));
+
+classes that crashed the tool: 0
+
+names no source defines (ReferenceError #1065 when reached, as in Flash Player): 0
+
+untranslated places (AS2C_TODO): 0
+
+texts changed by port/texts.json "code": 2 of 2
+  'X+C TO PLAY' -> 'PRESS A TO PLAY': MenuState.as:149
+  'CLICK HERE' -> 'PLAY': MenuState.as:154
+
+engine functions that are called but not declared in the engine headers: 0
+
+member names used on untyped values (dyn_get/dyn_set/dyn_call): 108
+  ALT ANY B BACKSLASH BACKSPACE C CAPSLOCK COMMA CONTROL D DELETE DOWN EIGHT END ENTER ESCAPE F FIVE FOUR HOME INSERT L LBRACKET LEFT MINUS NINE NUMPADEIGHT NUMPADFIVE NUMPADFOUR NUMPADMINUS NUMPADNINE NUMPADONE NUMPADPERIOD NUMPADPLUS NUMPADSEVEN NUMPADSIX NUMPADSLASH NUMPADTHREE NUMPADTWO NUMPADZERO ONE PAGEDOWN PAGEUP PERIOD PLUS QUOTE R RBRACKET RIGHT SEMICOLON SEVEN SHIFT SIX SLASH SPACE T TAB THREE TWO UP X ZERO alpha apply artist auto bitmapData cameras cancel clear close code connect current enterFrame id3 init last left length log m mute name object plays render resize right run save score screen scroll scrollFactor solid songName sound split timer unload value volume w watch width x y

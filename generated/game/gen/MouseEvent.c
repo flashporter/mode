@@ -1,0 +1,65 @@
+/* flash/events/MouseEvent.as (translated by as2c: do not edit, fix the tool) */
+#include "../game.h"
+
+const char *MouseEvent_CLICK = "click";
+const char *MouseEvent_DOUBLE_CLICK = "doubleClick";
+const char *MouseEvent_MOUSE_DOWN = "mouseDown";
+const char *MouseEvent_MOUSE_MOVE = "mouseMove";
+const char *MouseEvent_MOUSE_OUT = "mouseOut";
+const char *MouseEvent_MOUSE_OVER = "mouseOver";
+const char *MouseEvent_MOUSE_UP = "mouseUp";
+const char *MouseEvent_MOUSE_WHEEL = "mouseWheel";
+const char *MouseEvent_ROLL_OUT = "rollOut";
+const char *MouseEvent_ROLL_OVER = "rollOver";
+
+static const GameVT MouseEvent_gvt = {
+	.Event_clone = (void *)MouseEvent_clone,
+};
+const As3Class MouseEvent_class = {
+	"MouseEvent", &Event_class, NULL,
+	.gvt = &MouseEvent_gvt,
+};
+
+MouseEvent *MouseEvent_new(const char *type, bool bubbles, bool cancelable, Number localX, Number localY, Any relatedObject, bool ctrlKey, bool altKey, bool shiftKey, bool buttonDown, int32_t delta)
+{
+	MouseEvent *self = as3_alloc_obj(sizeof *self);
+	self->klass = &MouseEvent_class;
+	Event_fields((Event *)self);
+	MouseEvent_fields((MouseEvent *)self);
+	MouseEvent_ctor(self, type, bubbles, cancelable, localX, localY, relatedObject, ctrlKey, altKey, shiftKey, buttonDown, delta);
+	return self;
+}
+
+void MouseEvent_ctor(MouseEvent *self, const char *type, bool bubbles, bool cancelable, Number localX, Number localY, Any relatedObject, bool ctrlKey, bool altKey, bool shiftKey, bool buttonDown, int32_t delta)
+{
+	SUPER(Event_ctor((Event *)self, type, bubbles, cancelable));
+	self->localX = localX;
+	self->localY = localY;
+	AS3_STORE_WB_ANY(self->relatedObject, relatedObject);
+	self->ctrlKey = ctrlKey;
+	self->altKey = altKey;
+	self->shiftKey = shiftKey;
+	self->buttonDown = buttonDown;
+	self->delta = delta;
+}
+
+Event *MouseEvent_clone(MouseEvent *self)
+{
+	AS3_SELF(self);
+	return (Event *)MouseEvent_new(self->type, self->bubbles, self->cancelable, self->localX, self->localY, self->relatedObject, self->ctrlKey, self->altKey, self->shiftKey, self->buttonDown, self->delta);
+	return NULL;
+}
+
+/* the field initialisers of a library class: run by every X_new before the constructors */
+void MouseEvent_fields(MouseEvent *self)
+{
+	self->localX = NAN;
+	self->localY = NAN;
+	self->stageX = NAN;
+	self->stageY = NAN;
+	self->relatedObject = ANY_NULL;
+}
+
+void MouseEvent_static_init(void)
+{
+}

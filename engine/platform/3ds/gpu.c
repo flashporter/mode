@@ -1,0 +1,2973 @@
+/* GPU player of the display list (flash/gpu.h) on Citro2D. THE SAME FILE FOR EVERY GAME.
+ *
+ * Why it exists: drawing every sprite pixel by pixel on the 3DS CPU is far too slow
+ * (a simple game needed 18 ms per frame, a busy one 56 ms). Here the game's draws are
+ * only *recorded* (flash/gpu.c) and this file plays them back as textured quads.
+ *
+ * How a frame is drawn:
+ *   1. Every BitmapData that is used as a picture gets a texture; it is uploaded again
+ *      only when its pixels changed (BitmapData.gen).
+ *   2. The game picture (FlxG.width x FlxG.height) is a render-target texture per eye
+ *      ("scene"). It is NOT cleared between frames, exactly like a Flash BitmapData:
+ *      FlxCamera.fill() clears it (this is what makes FlxBlur's trails work).
+ *   3. Each camera (PortView) is played into its rectangle of the scene, clipped by the
+ *      GPU scissor, in camera order. The right eye is the same list with every command
+ *      moved sideways by its own GpuCmd.dx: that is the whole 3D effect, at no CPU cost.
+ *   4. The scene is shown on the top screen (and, for PORT_BOTTOM_MIRROR, on the lower one).
+ *
+ * Textures hold premultiplied colours so normal / multiply / screen are single blend
+ * equations: normal (1, 1-As), multiply (Cd, 1-As), screen (1-Cd, 1).
+ */
+#include <3ds.h>
+#include <citro2d.h>
+#include <citro3d.h>
+#include <math.h>
+#include "gpu3ds.h"
+#include <stdio.h>
+void Port_note(const char *text); /* a line in runtime.log (platform/flash/main_3ds.c) */
+
+uint32_t Gpu3ds_diag[4]; /* 0 surface missing when drawn, 1 surface could not be made, 2 commands into surfaces, 3 surface pictures drawn */
+uint32_t Gpu3ds_uploadedBytes; /* texture bytes uploaded this frame (speed log) */
+
+/* ---- where the player's CPU time goes (runtime.log, Gpu3ds_profReport) ----
+   Each moment of Gpu3ds_render is charged to one slot of the eye being played (exclusive: a target switch
+   inside an image counts as the switch, not as the image). For deciding what to make faster, e.g. what
+   the right eye's second play costs (KingdomGen with 3D: 6.7 ms of CPU a frame, 2026-11-28). */
+enum { PROF_OTHER, PROF_BEGIN, PROF_RESTART, PROF_UPLOAD, PROF_FILL, PROF_IMAGE, PROF_REFLECT, PROF_SURFACE,
+	PROF_MATRIX, PROF_MOSAIC, PROF_BOTTOM, PROF_STRIPS, PROF_N };
+static const char *const profName[PROF_N] = {"other", "switch", "restart", "upload", "fill", "image", "reflect",
+	"surface", "matrix", "mosaic", "lower", "strips"}; /* strips: images with strips (DisplacementMapFilter), wherever drawn */
+static u64 prof[2][PROF_N];
+static uint32_t profCmds[2][PROF_N], profQuads[2], profFrames;
+static int profEye, profSlot;
+static u64 profT;
+static bool profOn; /* only inside Gpu3ds_render (begin and uploads happen while presenting too) */
+bool Gpu3ds_profiling;
+/* from now on charge `slot`; returns the slot charged until now (to go back to) */
+static int prof_to(int slot)
+{
+	if (!profOn) {
+		return profSlot;
+	}
+	u64 n = svcGetSystemTick();
+	prof[profEye][profSlot] += n - profT;
+	profT = n;
+	int was = profSlot;
+	profSlot = slot;
+	return was;
+}
+
+void Gpu3ds_profReport(char *out, size_t size)
+{
+	size_t len = 0;
+	double f = profFrames > 0 ? (double)profFrames : 1;
+	for (int e = 0; e < 2 && len < size; e++) {
+		double sum = 0;
+		for (int s = 0; s < PROF_N; s++)
+			sum += prof[e][s];
+		len += snprintf(out + len, size - len, "%s%s eye %.2f ms (%.0f quads):", e ? "\n   " : "", e ? "right" : "left",
+			sum / CPU_TICKS_PER_MSEC / f, profQuads[e] / f);
+		for (int s = 0; s < PROF_N && len < size; s++)
+			if (prof[e][s] > 0) {
+				len += snprintf(out + len, size - len, " %s %.2f/%.0f", profName[s], prof[e][s] / CPU_TICKS_PER_MSEC / f,
+					profCmds[e][s] / f);
+			}
+	}
+	memset(prof, 0, sizeof prof);
+	memset(profCmds, 0, sizeof profCmds);
+	memset(profQuads, 0, sizeof profQuads);
+	profFrames = 0;
+}
+
+/* ---- one BitmapData = one or more texture pages (the GPU limit is 1024 px per side) ----
+   A GPU texture's sides are powers of two: an 800x480 picture took a 1024x512 texture, and over all
+   games 179 MB of textures held 107 MB of pictures (2026-11-23). A side is cut into power-of-two
+   pieces instead when that saves enough (axis_pieces: 800 = 512 + 256 + 32), each piece a page; a draw
+   is one quad per page it touches (quad_tex). A bitmap drawn SMOOTHED is never cut: bilinear sampling
+   at a cut would read the clamped edge of its page, not the next page (a seam). */
+#define PAGE 1024
+#define MAX_PAGES 16
+#define MAX_AXIS 8   /* pieces of one side: whole PAGEs, then at most 4 */
+#define SPLIT_MIN_BYTES (64 * 1024) /* smaller textures stay whole (more quads for little memory) */
+/* A picture wider than PAGE and low (a tile sheet in one row: Level Up!'s 8176x16) is FOLDED: its pages lie one below the
+   other in page 0's texture. As eight textures, each change from a tile of one to a tile of another ended citro2d's
+   batch: 512 tiles a frame took 6-10 ms (Azahar, 2026-12-03). Not a picture drawn smoothed (the page below would be
+   read at a page's lower edge), as a cut one. */
+typedef struct Page {
+	C3D_Tex tex;           /* (folded: page 0's is everyone's, the others have none) */
+	int pw, ph;            /* the part of the picture in it, with the empty rest */
+	int tw, th, xo, yo;    /* the texture it is in, and its corner there */
+	bool smooth;
+} Page;
+typedef struct Tex {
+	int w, h, cols, rows;
+	int16_t colX[MAX_AXIS + 1], rowY[MAX_AXIS + 1]; /* where each column / row of pages starts; [cols] = w */
+	bool split;            /* cut into power-of-two pieces (not only at PAGE), or folded */
+	bool folded;           /* (see Page) */
+	struct Shared *shared; /* its only page is a part of this one */
+	Page page[MAX_PAGES];
+	bool hashed;           /* hashA/B hold the uploaded pixels' hash */
+	uint32_t hashA, hashB;
+	int form;              /* the texel form (TEXEL_ ... ): how the pixels were converted */
+	bool narrow;           /* every row one colour: one NARROW px wide column, stretched (rows_uniform) */
+	struct Tex *prev, *next; /* texList: every live texture, for sweep_idle */
+	BitmapData *owner;     /* the bitmap whose bd->gpu this is (cleared with it: release_texture) */
+	uint32_t usedFrame;    /* renderFrame it was last drawn in */
+	uint32_t serial;       /* no two textures have the same one (the address of a freed one comes again) */
+} Tex;
+
+/* A texture lives as long as its bitmap, but a bitmap that is kept and never drawn again kept its
+   texture too: Snailiad's preloader background (Preloader.bg, a static, only made invisible) held
+   2 MB of the game's 16 MB linear heap for the whole game, 100 KB were left (2026-11-23).
+   A texture not drawn for TEX_IDLE game frames is freed; the bitmap keeps its pixels (or its palette
+   image) and is uploaded again if it is ever drawn. */
+#define TEX_IDLE 300
+static Tex *texList;
+static uint32_t renderFrame;
+
+/* two independent 32-bit hashes of the pixels (and of `transparent`, which changes the texels):
+   comparing them costs a small part of a conversion and upload (Morton order, premultiply, flush) */
+static void pixel_hash(const BitmapData *bd, uint32_t *ha, uint32_t *hb)
+{
+	/* sums of products of two pixels, each with a key of its place (NH): one multiplication for two pixels. Two sums
+	   with a multiplication a pixel each before: 3.6 ms a frame in Level Up!'s menu, whose texts are drawn again and
+	   again (Azahar, 2026-12-03) */
+	const uint32_t *p = bd->pixels;
+	int32_t n = bd->width * bd->height, i = 0;
+	uint64_t sum = (uint64_t)bd->transparent << 32 | (uint32_t)n;
+	uint32_t k = 0x9e3779b9u;
+	for (; i + 4 <= n; i += 4, k += 0x3C6EF372u) {
+		sum += (uint64_t)(p[i] + k) * (p[i + 1] ^ (k + 0x85ebca6bu));
+		sum += (uint64_t)(p[i + 2] + (k ^ 0x27d4eb2fu)) * (p[i + 3] ^ (k + 0x165667b1u));
+	}
+	for (; i < n; i++)
+		sum += (uint64_t)(p[i] + k + (uint32_t)i * 0x9e3779b1u) * 0xc2b2ae3d27d4eb4full;
+	*ha = (uint32_t)sum, *hb = (uint32_t)(sum >> 32);
+}
+
+/* the pixels are the ones uploaded last time (else: the hash is now theirs) */
+static bool same_pixels(Tex *t, const BitmapData *bd)
+{
+	uint32_t a, b;
+	pixel_hash(bd, &a, &b);
+	if (a == t->hashA && b == t->hashB) {
+		return true;
+	}
+	t->hashA = a, t->hashB = b;
+	return false;
+}
+
+static int pow2(int v, int least)
+{
+	int p = least;
+	while (p < v)
+		p <<= 1;
+	return p;
+}
+
+/* the largest power of two <= v, 8 at least */
+static int floor_pow2(int v)
+{
+	int p = 8;
+	while (p * 2 <= v)
+		p <<= 1;
+	return p;
+}
+
+/* the pages of one side of `len` pixels: whole PAGE pieces, then the rest as one power-of-two piece or,
+   with `split`, as up to 4 (the largest power of two that fits, again and again, the last one rounded
+   up) when their sum is smaller. starts[0..n] (starts[n] = len), sizes[0..n-1] the texture sizes. */
+static int axis_pieces(int len, bool split, int16_t *starts, int *sizes)
+{
+	int n = 0, at = 0;
+	while (len - at > PAGE && n < MAX_AXIS - (split ? 4 : 1)) {
+		starts[n] = (int16_t)at, sizes[n] = PAGE;
+		at += PAGE, n++;
+	}
+	if (len - at > PAGE) {
+		return 0; /* too large */
+	}
+	int rest = len - at, bestM = 1, bestSum = pow2(rest, 8);
+	for (int m = 2; split && m <= 4; m++) {
+		int r = rest, sum = 0;
+		for (int k = 0; k < m && r > 0; k++) {
+			int p = k == m - 1 ? pow2(r, 8) : floor_pow2(r);
+			sum += p, r -= p;
+		}
+		if (sum < bestSum) {
+			bestSum = sum, bestM = m;
+		}
+	}
+	for (int k = 0, r = rest; k < bestM && r > 0; k++) {
+		int p = k == bestM - 1 ? pow2(r, 8) : floor_pow2(r);
+		starts[n] = (int16_t)at, sizes[n] = p, n++;
+		at += p < r ? p : r, r -= p;
+	}
+	starts[n] = (int16_t)len;
+	return n;
+}
+
+static int sum_of(const int *v, int n)
+{
+	int s = 0;
+	for (int i = 0; i < n; i++)
+		s += v[i];
+	return s;
+}
+
+/* the live textures (linear memory) by picture size, for runtime.log's memory line (Gpu3ds_textureReport):
+   linear memory fell to 73 KB in Snailiad and nothing said which textures held it (2026-11-23) */
+#define TEX_SIZES 48
+static struct { int w, h; uint32_t count, bytes; } texSizes[TEX_SIZES];
+static uint32_t texCount, texBytes;
+/* SHARED TEXTURES: small pictures lie together in textures of 256x256. Flixel 2 has a frame bitmap for every sprite,
+   so every sprite was another texture, and each change of texture ends citro2d's batch: a draw call of ~10 us. Mode:
+   450 pictures a frame and eye, 9 ms each eye, 30 fps (Azahar, 2026-12-03). A place is 8 pixels on its grid (the GPU's
+   tiles), as large as the picture's own texture would be. One drawn smoothed gets a texture of its own (gpuWhole): it
+   would read its neighbours at its edges; a turned one is read from a little inside (TURNED_INSET). */
+#define SHARED_SIDE 256
+#define SHARED_CELLS (SHARED_SIDE / 8)
+#define SHARED_LARGEST 64 /* a picture's longest side */
+#define SHARED_MAX 32
+typedef struct Shared {
+	C3D_Tex tex;
+	uint32_t used[SHARED_CELLS]; /* a bit a cell */
+	int count;                   /* pictures in it; 0: no texture */
+	uint32_t goneFrame;          /* renderFrame + 1 when it lost its texture: citro2d knows a texture by its address, the
+	                                same one is not used again in that frame */
+} Shared;
+static Shared shared[SHARED_MAX];
+
+/* the textures it has of its own: a folded one has one */
+static inline int tex_own(const Tex *t)
+{
+	return t->shared != NULL ? 0 : t->folded ? 1 : t->cols * t->rows;
+}
+static inline C3D_Tex *tex_of(Tex *t, int i)
+{
+	return t->shared != NULL ? &t->shared->tex : &t->page[t->folded ? 0 : i].tex;
+}
+
+static bool shared_place(Shared *s, int cw, int ch, int *cx, int *cy)
+{
+	uint32_t bits = cw == 32 ? 0xFFFFFFFFu : (1u << cw) - 1;
+	for (int y = 0; y + ch <= SHARED_CELLS; y += ch)
+		for (int x = 0; x + cw <= SHARED_CELLS; x += cw) {
+			int r = 0;
+			while (r < ch && (s->used[y + r] & bits << x) == 0)
+				r++;
+			if (r < ch) {
+				continue;
+			}
+			for (r = 0; r < ch; r++)
+				s->used[y + r] |= bits << x;
+			*cx = x, *cy = y;
+			return true;
+		}
+	return false;
+}
+
+static void shared_leave(Tex *t)
+{
+	Shared *s = t->shared;
+	if (s == NULL) {
+		return;
+	}
+	const Page *pg = &t->page[0];
+	uint32_t bits = ((1u << (pg->pw >> 3)) - 1) << (pg->xo >> 3);
+	for (int r = 0; r < pg->ph >> 3; r++)
+		s->used[(pg->yo >> 3) + r] &= ~bits;
+	t->shared = NULL;
+	if (--s->count == 0) {
+		C3D_TexDelete(&s->tex);
+		s->goneFrame = renderFrame + 1;
+	}
+}
+static void tex_count(const Tex *t, int sign)
+{
+	uint32_t bytes = 0;
+	for (int i = 0; i < tex_own(t); i++)
+		bytes += t->page[i].tex.size;
+	if (t->shared != NULL) {
+		bytes = (uint32_t)(t->page[0].pw * t->page[0].ph * 4);
+	}
+	texCount += (uint32_t)sign, texBytes += (uint32_t)sign * bytes;
+	int k = 0;
+	while (k < TEX_SIZES && texSizes[k].count != 0 && !(texSizes[k].w == t->w && texSizes[k].h == t->h))
+		k++;
+	if (k == TEX_SIZES) {
+		return;
+	}
+	texSizes[k].w = t->w, texSizes[k].h = t->h;
+	texSizes[k].count += (uint32_t)sign, texSizes[k].bytes += (uint32_t)sign * bytes;
+	if (texSizes[k].count == 0) { /* keep the table packed: the last one in its place */
+		int last = k;
+		while (last + 1 < TEX_SIZES && texSizes[last + 1].count != 0)
+			last++;
+		texSizes[k] = texSizes[last];
+		texSizes[last].count = 0, texSizes[last].bytes = 0;
+	}
+}
+
+void Gpu3ds_textureReport(char *out, size_t size)
+{
+	int n = snprintf(out, size, "textures %lu, %lu KB:", (unsigned long)texCount, (unsigned long)(texBytes / 1024));
+	for (int shown = 0; shown < 8 && n > 0 && (size_t)n < size; shown++) { /* the 8 that take most */
+		int best = -1;
+		for (int k = 0; k < TEX_SIZES && texSizes[k].count != 0; k++)
+			if (texSizes[k].w >= 0 && texSizes[k].bytes > 0 && (best < 0 || texSizes[k].bytes > texSizes[best].bytes)) {
+				best = k; /* not shown yet (shown ones have w < 0 until the end) */
+			}
+		if (best < 0) {
+			break;
+		}
+		n += snprintf(out + n, size - (size_t)n, " %ux %dx%d %luK", (unsigned)texSizes[best].count, texSizes[best].w,
+			texSizes[best].h, (unsigned long)(texSizes[best].bytes / 1024));
+		texSizes[best].w = -1 - texSizes[best].w; /* shown: marked until the end of the report */
+	}
+	for (int k = 0; k < TEX_SIZES; k++)
+		if (texSizes[k].w < 0) {
+			texSizes[k].w = -1 - texSizes[k].w;
+		}
+}
+
+static void unlink_tex(Tex *t)
+{
+	if (t->prev) {
+		t->prev->next = t->next;
+	} else {
+		texList = t->next;
+	}
+	if (t->next) {
+		t->next->prev = t->prev;
+	}
+	t->prev = t->next = NULL;
+}
+
+/* textures replaced while a frame is recorded (another size, cut or not): this frame's GPU commands may
+   still read them, so they are freed two game frames later (free_retired) */
+static Tex *retired;
+static void retire_tex(Tex *t)
+{
+	unlink_tex(t);
+	t->owner = NULL;
+	t->usedFrame = renderFrame;
+	t->next = retired;
+	retired = t;
+}
+
+static void free_tex(Tex *t)
+{
+	tex_count(t, -1);
+	unlink_tex(t);
+	for (int i = 0; i < tex_own(t); i++)
+		C3D_TexDelete(&t->page[i].tex);
+	shared_leave(t);
+	free(t);
+}
+
+/* the retired textures (retire_tex) of two or more game frames ago */
+static void free_retired(void)
+{
+	Tex **at = &retired;
+	while (*at != NULL) {
+		Tex *t = *at;
+		if (renderFrame - t->usedFrame < 2) {
+			at = &t->next;
+			continue;
+		}
+		*at = t->next;
+		tex_count(t, -1);
+		for (int i = 0; i < tex_own(t); i++)
+			C3D_TexDelete(&t->page[i].tex);
+		shared_leave(t);
+		free(t);
+	}
+}
+
+/* LINEAR MEMORY SHORT (the 16 MB the GPU and the DSP read: textures, sounds, stream buffers). A texture that found no
+   room was not made: the picture was not drawn, every frame, without a word, while textures nobody had drawn for
+   seconds and sounds played once held the memory (found reading the code, 2026-12-03). Now room is made, one
+   allocation at a time, and the new one tried again: first the textures not drawn for ROOM_IDLE frames (the longest
+   idle first), then sounds that are not playing (read from the file again when played), then every texture the GPU
+   cannot still be reading (two frames, as free_retired). A freed texture is uploaded again when it is drawn. */
+#define ROOM_IDLE 60
+uint32_t Gpu3ds_gaveTextures, Gpu3ds_gaveSounds;
+static bool give_texture(uint32_t idle)
+{
+	Tex *oldest = NULL;
+	for (Tex *t = texList; t != NULL; t = t->next)
+		if (renderFrame - t->usedFrame >= idle && (oldest == NULL || renderFrame - t->usedFrame > renderFrame - oldest->usedFrame)) {
+			oldest = t;
+		}
+	if (oldest == NULL) {
+		return false;
+	}
+	oldest->owner->gpu = NULL;
+	free_tex(oldest);
+	Gpu3ds_gaveTextures++;
+	return true;
+}
+
+static bool linear_give(void)
+{
+	/* the program's huge blocks (as3.h as3_gc_spare_alloc), the dead ones first. One may be dead that no collection has
+	   found yet: one collection is asked for after each that was made, not one at every shortage */
+	if (as3_gc_spare_give()) {
+		return true;
+	}
+	static uint32_t asked;
+	if (asked != as3_gc_spareMade) {
+		asked = as3_gc_spareMade;
+		Gpu_wantCollect = true;
+	}
+	if (give_texture(ROOM_IDLE)) {
+		return true;
+	}
+	if (Media3ds_giveOne()) {
+		Gpu3ds_gaveSounds++;
+		return true;
+	}
+	return give_texture(2);
+}
+
+/* Enough is free but in holes (textures of many sizes coming and going between the sounds): the textures are put
+   together. All of them are given back at the start of the next game frame, when the GPU has nothing left to do, and
+   made again, next to each other, as they are drawn: one slow frame, at most one in COMPACT_EVERY. */
+#define COMPACT_EVERY 300
+static bool linearScattered;
+uint32_t Gpu3ds_compactions;
+static void linear_compact(void)
+{
+	static uint32_t last;
+	if (!linearScattered || (last != 0 && renderFrame - last < COMPACT_EVERY)) {
+		return;
+	}
+	linearScattered = false;
+	last = renderFrame;
+	Gpu3ds_compactions++;
+	for (Tex *t = texList, *next; t != NULL; t = next) {
+		next = t->next;
+		t->owner->gpu = NULL;
+		free_tex(t);
+	}
+	while (retired != NULL) {
+		Tex *t = retired;
+		retired = t->next;
+		tex_count(t, -1);
+		for (int i = 0; i < tex_own(t); i++)
+			C3D_TexDelete(&t->page[i].tex);
+		shared_leave(t);
+		free(t);
+	}
+}
+
+static void linear_failed(size_t bytes, const char *what)
+{
+	Gpu_wantCollect = true; /* dead bitmaps may hold textures */
+	if (linearSpaceFree() >= bytes) {
+		linearScattered = true;
+	}
+	static int said;
+	if (said >= 8) {
+		return;
+	}
+	said++;
+	char line[400];
+	int n = snprintf(line, sizeof line, "LINEAR MEMORY FULL: no %lu KB for a %s (free %lu KB in holes); ", (unsigned long)(bytes / 1024), what,
+		(unsigned long)(linearSpaceFree() / 1024));
+	Gpu3ds_textureReport(line + n, sizeof line - (size_t)n);
+	Port_note(line);
+}
+
+void *Gpu3ds_linearAlloc(size_t bytes)
+{
+	void *p;
+	while ((p = linearAlloc(bytes)) == NULL)
+		if (!linear_give()) {
+			linear_failed(bytes, "sound");
+			return NULL;
+		}
+	return p;
+}
+
+static bool tex_init(C3D_Tex *tex, int w, int h)
+{
+	while (!C3D_TexInit(tex, (u16)w, (u16)h, GPU_RGBA8))
+		if (!linear_give()) {
+			linear_failed((size_t)w * (size_t)h * 4, "texture");
+			return false;
+		}
+	return true;
+}
+
+/* ARGB (straight alpha) -> RGBA8 premultiplied texel */
+static inline uint32_t tex_px(uint32_t p, bool transparent)
+{
+	uint32_t a = transparent ? p >> 24 : 255;
+	uint32_t rr = (p >> 16) & 255, g = (p >> 8) & 255, b = p & 255;
+	if (a == 0) {
+		return 0;
+	}
+	if (a != 255) {
+		/* (v*a + 127) / 255 without a divide (ARM11 has none); exact for all 8-bit v, a */
+		uint32_t t;
+		t = rr * a + 127, rr = (t + (t >> 8) + 1) >> 8;
+		t = g * a + 127, g = (t + (t >> 8) + 1) >> 8;
+		t = b * a + 127, b = (t + (t >> 8) + 1) >> 8;
+	}
+	return rr << 24 | g << 16 | b << 8 | a;
+}
+
+/* tex_px of a pixel that has its alpha (an opaque bitmap's: 0xFF set); most are opaque or empty */
+static inline uint32_t plain_px(uint32_t p)
+{
+	uint32_t a = p >> 24;
+	return a == 255 ? p << 8 | 255 : a == 0 ? 0 : tex_px(p, true);
+}
+
+/* the texel of a bitmap drawn with BlendMode.OVERLAY / HARDLIGHT. Those are blended as
+   src * DST_COLOR + dst * SRC_COLOR (= 2 * s * d, see blend()); Flash composites the blended colour
+   with the source's alpha: a * 2sd + (1 - a) * d. Both agree when the texel is s * a + (1 - a) / 2:
+   2 * (s*a + (1-a)/2) * d = a * 2sd + (1 - a) * d. Without it a transparent pixel (s*a = 0) made the
+   picture black: Anodyne's HOTEL, CROWD, APARTMENT, BEDROOM, CIRCUS overlays are fully transparent
+   images, whole maps were black on the 3DS (2026-11-20, tests/crawl_translated_3ds.py). A tint alpha
+   below 1 (darkness.alpha) still scales the whole sum. */
+/* texel forms: what the blend unit needs to draw a mode exactly (blend() below) */
+enum { TEXEL_PLAIN, TEXEL_OVERLAY, TEXEL_WHITE_UNDER, TEXEL_ALPHA_WHITE };
+
+static inline uint32_t overlay_px(uint32_t p, bool transparent)
+{
+	uint32_t v = tex_px(p, transparent), a = v & 255, half = (256 - a) >> 1;
+	uint32_t rr = (v >> 24) + half, g = ((v >> 16) & 255) + half, b = ((v >> 8) & 255) + half;
+	return (rr > 255 ? 255 : rr) << 24 | (g > 255 ? 255 : g) << 16 | (b > 255 ? 255 : b) << 8 | a;
+}
+
+static const uint8_t mortonX[8] = {0, 1, 4, 5, 16, 17, 20, 21};
+
+/* DARKEN is min(src, dst): a transparent texel must be white to leave dst alone, so the texel is
+   s * a + (1 - a) (exact at a = 0 and a = 1). INVERT needs only the coverage: (a, a, a, a). */
+static inline uint32_t white_under_px(uint32_t p, bool transparent)
+{
+	uint32_t v = tex_px(p, transparent), a = v & 255, w = 255 - a;
+	return ((v >> 24) + w) << 24 | (((v >> 16) & 255) + w) << 16 | (((v >> 8) & 255) + w) << 8 | a;
+}
+
+static inline uint32_t alpha_white_px(uint32_t p, bool transparent)
+{
+	uint32_t a = transparent ? p >> 24 : 255;
+	return a << 24 | a << 16 | a << 8 | a;
+}
+
+static inline uint32_t texel_of(int form, uint32_t p, bool transparent)
+{
+	switch (form) {
+	case TEXEL_OVERLAY: return overlay_px(p, transparent);
+	case TEXEL_WHITE_UNDER: return white_under_px(p, transparent);
+	case TEXEL_ALPHA_WHITE: return alpha_white_px(p, transparent);
+	default: return tex_px(p, transparent);
+	}
+}
+
+static int form_of(int mode)
+{
+	if (mode == GPUBLEND_OVERLAY || mode == GPUBLEND_HARDLIGHT) {
+		return TEXEL_OVERLAY;
+	}
+	if (mode == GPUBLEND_DARKEN) {
+		return TEXEL_WHITE_UNDER;
+	}
+	if (mode == GPUBLEND_INVERT) {
+		return TEXEL_ALPHA_WHITE;
+	}
+	return TEXEL_PLAIN;
+}
+
+/* Rows of a single colour each (vertical gradients: Kingdom's Sky and Haze, redrawn whenever the
+   weather moves, 288x160 every second frame): one 8 px column is uploaded instead of the whole width
+   and stretched. The same texels, ~36x less upload. From Kingdom's hand port's player
+   (rows_uniform), 2026-11-21. */
+#define NARROW 8
+static bool rows_uniform(const BitmapData *bd)
+{
+	if (bd->width < 64 || bd->width > PAGE || bd->height > PAGE || bd->pixels == NULL) {
+		return false;
+	}
+	if (BitmapData_rowsUniform(bd)) { /* known from how it was painted (flash.h) */
+		return true;
+	}
+	for (int y = 0; y < bd->height; y++) {
+		const uint32_t *row = &bd->pixels[y * bd->width];
+		uint32_t p = row[0];
+		for (int x = 1; x < bd->width; x++)
+			if (row[x] != p) {
+				return false;
+			}
+	}
+	return true;
+}
+
+/* rows_uniform of a PACKED bitmap (flash.h): every row one index. Without it a packed gradient got a
+   full-width texture: 0.8 MB more of the 3DS's linear memory in Snailiad, 80 KB left (2026-11-23) */
+static bool rows_uniform_packed(const BitmapData *bd)
+{
+	if (bd->width < 64 || bd->width > PAGE || bd->height > PAGE || bd->packed == NULL) {
+		return false;
+	}
+	const uint8_t *ix = (const uint8_t *)(bd->packed + 1 + bd->packed[0]);
+	for (int y = 0; y < bd->height; y++) {
+		const uint8_t *row = ix + (size_t)y * (size_t)bd->width;
+		for (int x = 1; x < bd->width; x++)
+			if (row[x] != row[0]) {
+				return false;
+			}
+	}
+	return true;
+}
+
+static Tex *texture_upload(BitmapData *bd, int form);
+
+static Tex *texture_as(BitmapData *bd, int form)
+{
+	Tex *t = texture_upload(bd, form);
+	if (t != NULL) {
+		t->usedFrame = renderFrame;
+	}
+	return t;
+}
+
+/* every 64 game frames: the textures not drawn for TEX_IDLE frames are freed (see texList).
+   Only between frames: none of them is in the GPU's queue. */
+static void sweep_idle(void)
+{
+	if ((renderFrame & 63) != 0) {
+		return;
+	}
+	for (Tex *t = texList, *next; t != NULL; t = next) {
+		next = t->next;
+		if (renderFrame - t->usedFrame > TEX_IDLE) {
+			t->owner->gpu = NULL;
+			free_tex(t);
+		}
+	}
+}
+
+/* No C3D_TexFlush after an upload: the GPU runs nothing of a frame before C3D_FrameEnd (C3D_FrameBegin stops the GX
+   queue, C3D_FrameEnd starts it), and C3D_FrameEnd(0) writes the whole linear heap back from the cache first. One
+   service call per changed texture was 12 % of KingdomGen's time (Azahar, tools/azahar/azahar_profile.py, 2026-12-03). */
+static Tex *texture_upload_now(BitmapData *bd, int form);
+static Tex *texture_upload(BitmapData *bd, int form)
+{
+	int was = prof_to(PROF_UPLOAD);
+	Tex *t = texture_upload_now(bd, form);
+	prof_to(was);
+	return t;
+}
+
+/* a place in a shared texture for a new Tex of one page */
+static bool shared_join(Tex *t)
+{
+	Page *pg = &t->page[0];
+	int cx, cy;
+	Shared *s = NULL;
+	for (int i = 0; i < SHARED_MAX && s == NULL; i++)
+		if (shared[i].count > 0 && shared_place(&shared[i], pg->pw >> 3, pg->ph >> 3, &cx, &cy)) {
+			s = &shared[i];
+		}
+	for (int i = 0; i < SHARED_MAX && s == NULL; i++) {
+		Shared *n = &shared[i];
+		if (n->count > 0 || n->goneFrame == renderFrame + 1) {
+			continue;
+		}
+		if (!C3D_TexInit(&n->tex, SHARED_SIDE, SHARED_SIDE, GPU_RGBA8)) {
+			return false; /* memory is short: a texture of its own, which makes room (tex_init) */
+		}
+		C3D_TexSetFilter(&n->tex, GPU_NEAREST, GPU_NEAREST);
+		C3D_TexSetWrap(&n->tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
+		memset(n->used, 0, sizeof n->used);
+		shared_place(n, pg->pw >> 3, pg->ph >> 3, &cx, &cy);
+		s = n;
+	}
+	if (s == NULL) {
+		return false;
+	}
+	s->count++;
+	t->shared = s;
+	pg->xo = cx * 8, pg->yo = cy * 8, pg->tw = pg->th = SHARED_SIDE;
+	for (int y = 0; y < pg->ph >> 3; y++) /* a row of tiles at a time: 64 texels of 4 bytes each */
+		memset((uint32_t *)s->tex.data + ((((size_t)cy + y) * SHARED_CELLS + cx) << 6), 0, (size_t)(pg->pw >> 3) * 256);
+	return true;
+}
+
+static Tex *texture_upload_now(BitmapData *bd, int form)
+{
+	Tex *t = bd->gpu;
+	/* a PACKED bitmap (flash.h; a palette image is loaded so, tools/port.py) is uploaded from its palette:
+	   its 32-bit pixels are never made for the texture (they were: Snailiad's sprite sheets got their
+	   pixels back on the heap only to be uploaded, 2026-11-23) */
+	bool fromPacked = bd->pixels == NULL && bd->packed != NULL;
+	if (!fromPacked && (t == NULL || bd->gpuGen != bd->gen || t->form != form)) {
+		BITMAP_PIXELS(bd); /* flash.h: made when first used */
+	}
+	bool narrow = (t == NULL || bd->gpuGen != bd->gen) ? (fromPacked ? rows_uniform_packed(bd) : rows_uniform(bd)) : t->narrow;
+	if (t != NULL && (t->w != bd->width || t->h != bd->height || t->narrow != narrow || (t->split && bd->gpuWhole))) {
+		retire_tex(t); /* this frame's commands may still read it */
+		t = bd->gpu = NULL;
+	}
+	if (t == NULL) {
+		int16_t cx[MAX_AXIS + 1], ry[MAX_AXIS + 1];
+		int cw[MAX_AXIS], rh[MAX_AXIS];
+		int cols = axis_pieces(bd->width, false, cx, cw), rows = axis_pieces(bd->height, false, ry, rh);
+		if (cols < 1 || rows < 1 || cols * rows > MAX_PAGES) {
+			return NULL;
+		}
+		bool split = false;
+		if (!narrow && !bd->gpuWhole && (int64_t)sum_of(cw, cols) * sum_of(rh, rows) * 4 >= SPLIT_MIN_BYTES) {
+			int16_t sx[MAX_AXIS + 1], sy[MAX_AXIS + 1];
+			int sw[MAX_AXIS], sh[MAX_AXIS];
+			int scols = axis_pieces(bd->width, true, sx, sw), srows = axis_pieces(bd->height, true, sy, sh);
+			/* cut when it saves an eighth or more */
+			if (scols >= 1 && srows >= 1 && scols * srows <= MAX_PAGES &&
+				(int64_t)sum_of(sw, scols) * sum_of(sh, srows) * 8 <= (int64_t)sum_of(cw, cols) * sum_of(rh, rows) * 7) {
+				split = true;
+				cols = scols, rows = srows;
+				memcpy(cx, sx, sizeof cx), memcpy(ry, sy, sizeof ry), memcpy(cw, sw, sizeof cw), memcpy(rh, sh, sizeof rh);
+			}
+		}
+		int foldH = 0;
+		if (!narrow && !bd->gpuWhole && bd->width > PAGE && bd->height <= PAGE / 2) {
+			int fx = (bd->width + PAGE - 1) / PAGE, ph = pow2(bd->height, 8), th = pow2(fx * ph, 8);
+			if (th <= PAGE && fx <= MAX_AXIS && (int64_t)PAGE * th * 4 <= (int64_t)sum_of(cw, cols) * sum_of(rh, rows) * 5) {
+				foldH = th;
+				split = true;
+				cols = fx, rows = 1;
+				for (int c = 0; c < fx; c++)
+					cx[c] = (int16_t)(c * PAGE), cw[c] = PAGE;
+				cx[fx] = (int16_t)bd->width;
+				ry[0] = 0, ry[1] = (int16_t)bd->height, rh[0] = ph;
+			}
+		}
+		static uint32_t serials;
+		t = calloc(1, sizeof *t);
+		if (t != NULL) {
+			t->serial = ++serials;
+		}
+		if (!t) {
+			return NULL;
+		}
+		t->folded = foldH > 0;
+		t->w = bd->width, t->h = bd->height;
+		memcpy(t->colX, cx, sizeof cx), memcpy(t->rowY, ry, sizeof ry);
+		t->split = split;
+		if (cols * rows == 1 && !narrow && !bd->gpuWhole && cw[0] <= SHARED_LARGEST && rh[0] <= SHARED_LARGEST) {
+			t->page[0].pw = cw[0], t->page[0].ph = rh[0];
+			t->split = shared_join(t); /* (given up when it is drawn smoothed, as a cut one) */
+		}
+		for (int r = 0; r < rows && t->shared == NULL; r++)
+			for (int c = 0; c < cols; c++) {
+				Page *pg = &t->page[r * cols + c];
+				pg->pw = narrow ? NARROW : cw[c];
+				pg->ph = rh[r];
+				pg->tw = pg->pw, pg->th = foldH > 0 ? foldH : pg->ph, pg->yo = foldH > 0 ? c * pg->ph : 0;
+				if (foldH > 0 && c > 0) {
+					continue;
+				}
+				if (!tex_init(&pg->tex, pg->tw, pg->th)) {
+					for (int i = 0; i < r * cols + c; i++)
+						C3D_TexDelete(&t->page[i].tex);
+					free(t);
+					return NULL;
+				}
+				C3D_TexSetFilter(&pg->tex, GPU_NEAREST, GPU_NEAREST);
+				C3D_TexSetWrap(&pg->tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
+				memset(pg->tex.data, 0, pg->tex.size);
+			}
+		t->cols = cols, t->rows = rows, t->narrow = narrow;
+		tex_count(t, +1);
+		t->owner = bd;
+		t->next = texList;
+		if (texList) {
+			texList->prev = t;
+		}
+		texList = t;
+		bd->gpu = t;
+		bd->gpuGen = bd->gen - 1;
+	}
+	if (t->form != form) {
+		t->form = form; /* the same pixels in another texel form: upload again */
+		t->hashed = false;
+		bd->gpuGen = bd->gen - 1;
+	}
+	if (bd->gpuGen != bd->gen && fromPacked) {
+		/* 8x8 Morton tiles from the palette: each colour converted once */
+		const uint32_t *pal = bd->packed + 1;
+		const uint8_t *ix = (const uint8_t *)(pal + bd->packed[0]);
+		uint32_t texel[256];
+		for (uint32_t i = 0; i < bd->packed[0] && i < 256; i++)
+			texel[i] = texel_of(form, pal[i], bd->transparent);
+		if (t->narrow) { /* one colour a row: one 8 px column (rows_uniform) */
+			Page *pg = &t->page[0];
+			uint32_t *dst = (uint32_t *)pg->tex.data;
+			for (int y = 0; y < bd->height; y++) {
+				uint32_t py = (uint32_t)y & 7;
+				uint32_t mortonY = ((py & 1) << 1) | ((py & 2) << 2) | ((py & 4) << 3);
+				uint32_t v = texel[ix[(size_t)y * (size_t)bd->width]];
+				uint32_t *tile = dst + (((uint32_t)y >> 3) << 6) + mortonY;
+				for (int lx = 0; lx < NARROW; lx++)
+					tile[mortonX[lx]] = v;
+			}
+			t->hashed = false;
+			bd->gpuGen = bd->gen;
+			Gpu3ds_uploadedBytes += (uint32_t)(NARROW * bd->height * 4);
+			return t;
+		}
+		for (int y = 0, r = 0; y < bd->height; y++) {
+			const uint8_t *src = ix + (size_t)y * (size_t)bd->width;
+			while (y >= t->rowY[r + 1])
+				r++;
+			int ly = y - t->rowY[r];
+			uint32_t py = (uint32_t)ly & 7;
+			uint32_t mortonY = ((py & 1) << 1) | ((py & 2) << 2) | ((py & 4) << 3);
+			for (int c = 0; c < t->cols; c++) {
+				Page *pg = &t->page[r * t->cols + c];
+				uint32_t *dst = (uint32_t *)tex_of(t, r * t->cols + c)->data;
+				uint32_t tileRow = ((uint32_t)(ly + pg->yo) >> 3) * (uint32_t)(pg->tw >> 3) + (uint32_t)(pg->xo >> 3);
+				int x0 = t->colX[c], x1 = t->colX[c + 1];
+				for (int x = x0; x < x1; x++) {
+					uint32_t lx = (uint32_t)(x - x0);
+					dst[((tileRow + (lx >> 3)) << 6) + mortonY + mortonX[lx & 7]] = texel[src[x]];
+				}
+			}
+		}
+		t->hashed = false; /* the hash is of 32-bit pixels: made again at the next upload from them */
+		bd->gpuGen = bd->gen;
+		Gpu3ds_uploadedBytes += (uint32_t)(bd->width * bd->height * 4);
+		return t;
+	}
+	if (bd->gpuGen != bd->gen && t->hashed && same_pixels(t, bd)) {
+		/* drawn again with the very same pixels (Flixel 2.5: FlxButton.update sets frame and the
+		   label's alpha every frame, so calcFrame redraws framePixels and the label's text each frame;
+		   SaveDemo: 54 such bitmaps, 232 KB converted and uploaded a frame, 7.6 ms, 30 fps instead of 60) */
+		bd->gpuGen = bd->gen;
+		return t;
+	}
+	if (bd->gpuGen != bd->gen && t->narrow) {
+		Page *pg = &t->page[0];
+		uint32_t *dst = (uint32_t *)pg->tex.data;
+		for (int y = 0; y < bd->height; y++) {
+			uint32_t py = (uint32_t)y & 7;
+			uint32_t mortonY = ((py & 1) << 1) | ((py & 2) << 2) | ((py & 4) << 3);
+			uint32_t v = texel_of(form, bd->pixels[y * bd->width], bd->transparent);
+			uint32_t *tile = dst + (((uint32_t)y >> 3) << 6) + mortonY; /* pw = 8: one tile per 8 rows */
+			for (int lx = 0; lx < NARROW; lx++)
+				tile[mortonX[lx]] = v;
+		}
+		bd->gpuGen = bd->gen;
+		Gpu3ds_uploadedBytes += (uint32_t)(NARROW * bd->height * 4);
+	} else if (bd->gpuGen != bd->gen) {
+		/* 8x8 Morton tiles, memory row 0 = top (t = 1), premultiplied */
+		for (int y = 0, r = 0; y < bd->height; y++) {
+			const uint32_t *src = &bd->pixels[y * bd->width];
+			while (y >= t->rowY[r + 1])
+				r++;
+			int ly = y - t->rowY[r];
+			uint32_t py = (uint32_t)ly & 7;
+			uint32_t mortonY = ((py & 1) << 1) | ((py & 2) << 2) | ((py & 4) << 3);
+			for (int c = 0; c < t->cols; c++) {
+				Page *pg = &t->page[r * t->cols + c];
+				uint32_t *dst = (uint32_t *)tex_of(t, r * t->cols + c)->data;
+				uint32_t tileRow = ((uint32_t)(ly + pg->yo) >> 3) * (uint32_t)(pg->tw >> 3) + (uint32_t)(pg->xo >> 3);
+				int x0 = t->colX[c], x1 = t->colX[c + 1], x = x0;
+				if (form == TEXEL_PLAIN) {
+					/* the 8 pixels of a tile's row together: their places in it are fixed (mortonX). 240 KB of a tile
+					   map drawn anew took 7 ms pixel by pixel (KingdomGen, every 32 px of riding, 2026-12-03) */
+					uint32_t *tile = dst + ((size_t)tileRow << 6) + mortonY, force = bd->transparent ? 0 : 0xFF000000u;
+					for (; x + 8 <= x1; x += 8, tile += 64) {
+						const uint32_t *s = src + x;
+						uint32_t p0 = s[0] | force, p1 = s[1] | force, p2 = s[2] | force, p3 = s[3] | force;
+						tile[0] = plain_px(p0), tile[1] = plain_px(p1), tile[4] = plain_px(p2), tile[5] = plain_px(p3);
+						p0 = s[4] | force, p1 = s[5] | force, p2 = s[6] | force, p3 = s[7] | force;
+						tile[16] = plain_px(p0), tile[17] = plain_px(p1), tile[20] = plain_px(p2), tile[21] = plain_px(p3);
+					}
+					if (x >= x1) {
+						continue;
+					}
+				}
+				uint32_t lastP = src[x], lastV = texel_of(form, lastP, bd->transparent);
+				for (; x < x1; x++) {
+					uint32_t p = src[x];
+					if (p != lastP) { /* runs of equal pixels convert once */
+						lastP = p, lastV = texel_of(form, p, bd->transparent);
+					}
+					uint32_t lx = (uint32_t)(x - x0);
+					dst[((tileRow + (lx >> 3)) << 6) + mortonY + mortonX[lx & 7]] = lastV;
+				}
+			}
+		}
+		if (!t->hashed) { /* the first upload: from the next change on, the pixels are compared first */
+			t->hashed = true, pixel_hash(bd, &t->hashA, &t->hashB);
+		}
+		bd->gpuGen = bd->gen;
+		Gpu3ds_uploadedBytes += (uint32_t)(bd->width * bd->height * 4);
+	}
+		return t;
+}
+
+static Tex *texture(BitmapData *bd)
+{
+	return texture_as(bd, TEXEL_PLAIN);
+}
+
+/* ---- render targets: the scene (one per eye) and GPU surfaces ------------------------ */
+
+typedef struct Target {
+	C3D_Tex tex;
+	C3D_RenderTarget *target;
+	int tw, th;
+	int rows; /* the rows of th that have memory (tex_rows) */
+	bool smooth;
+	bool fresh; /* just created: must be cleared before the first use */
+	uintptr_t owner; /* surfaces: AS3_HIDE(the bitmap it stands for), 0 = free slot. Hidden: a weak
+	                    reference, the memory collector must not keep the bitmap alive for it */
+	bool parked;        /* a surface whose texture is in linear memory (tex), without a render target: it can be drawn,
+	                       not drawn into (surfaces_prepare) */
+	uint32_t usedFrame; /* surfaces: renderFrame it was last drawn, or drawn into */
+} Target;
+
+static Target scene[2];
+static Target small; /* the scene at 1/stride size while a mosaic is drawn (GPUCMD_MOSAIC) */
+static Target lower; /* the lower screen's picture (320x240), kept between frames */
+#define MAX_SURFACES 32 /* (16 before parking: video memory ran out first anyway) */
+static Target surfaces[MAX_SURFACES];
+
+/* Gpu_surfaceRoom: two free slots at least (one stays for a bitmap that must become a surface: a GPU
+   surface copied into it), and a block of video memory for its texture (target_make: VRAM only; the
+   two 3 MB banks are separate, so the free total says little: Split Screen had 1373 KB free and no
+   1 MB block). The block is taken and given back at once. */
+static uint32_t vramWanted; /* bytes of a surface that found no video memory: surfaces_prepare makes room */
+
+/* THE EMPTY ROWS OF A RENDER TARGET HAVE NO MEMORY. A texture's sides are powers of two, so a 400x300 canvas took 512x512,
+   1 MB, and half of the video memory held nothing (Split Screen 4.0 MB for 2.4 of pictures, 2026-12-03). The rows of
+   tiles lie one after the other, the first is the top of the picture: the memory ends after the rows the picture has,
+   and one more, which a smoothed draw reads at its edge (0 since the target was cleared). The frame buffer is `rows`
+   high, so nothing is drawn past them. PORT_CFLAGS=-DPORT_WHOLE_TARGETS: all rows, to compare on a console */
+static int rows_of(int h)
+{
+#ifdef PORT_WHOLE_TARGETS
+	return pow2(h, 64);
+#else
+	int rows = (h + 1 + 7) & ~7, th = pow2(h, 64);
+	return rows < th ? rows : th;
+#endif
+}
+static uint32_t target_bytes(int w, int h)
+{
+	return (uint32_t)pow2(w, 64) * (uint32_t)rows_of(h) * 4;
+}
+
+/* a tw x th texture with memory for its first `rows` rows: in video memory, or in the linear heap (a parked surface) */
+/* Video memory is two banks of 3 MB, and a block cannot span both. vramAlloc takes the emptier bank, so the screens and
+   the pictures of the screens ended up half here, half there: FlxTeroids with 3D and a lower screen of its own had 3.6 MB
+   free and no room for its 640x480 canvas (1.9 MB): the canvas went to the CPU, 60 -> 40 fps (Azahar, 2026-12-03).
+   A smaller block goes where a large canvas still fits afterwards; when no bank can keep that, into the bank that has
+   no such room anyway. */
+#define VRAM_LARGE (1024 * 480 * 4)
+static bool vram_fits(size_t bytes, vramAllocPos bank)
+{
+	void *p = vramAllocAt(bytes, bank);
+	if (p != NULL) {
+		vramFree(p);
+	}
+	return p != NULL;
+}
+static vramAllocPos vram_bank(size_t bytes)
+{
+	static const vramAllocPos banks[2] = {VRAM_ALLOC_A, VRAM_ALLOC_B};
+	int any = -1;
+	for (int i = 0; i < 2; i++) {
+		bool before = vram_fits(VRAM_LARGE, banks[i]);
+		void *p = vramAllocAt(bytes, banks[i]);
+		if (p == NULL) {
+			continue;
+		}
+		bool after = vram_fits(VRAM_LARGE, banks[i]);
+		vramFree(p);
+		if (before == after) {
+			return banks[i];
+		}
+		if (any < 0) {
+			any = i;
+		}
+	}
+	return any >= 0 ? banks[any] : VRAM_ALLOC_ANY;
+}
+static void *vram_alloc(size_t bytes)
+{
+	return bytes >= VRAM_LARGE ? vramAlloc(bytes) : vramAllocAt(bytes, vram_bank(bytes));
+}
+/* for a block that citro3d allocates itself (a screen): the other bank is taken meanwhile. vramFree the result (or NULL) */
+void *Gpu3ds_vramSteer(size_t bytes)
+{
+	vramAllocPos bank = vram_bank(bytes), other = bank == VRAM_ALLOC_A ? VRAM_ALLOC_B : VRAM_ALLOC_A;
+	void *hold = NULL;
+	if (bank != VRAM_ALLOC_ANY) {
+		for (size_t n = 3 * 1024 * 1024; n >= 64 * 1024 && hold == NULL; n -= 64 * 1024)
+			hold = vramAllocAt(n, other);
+	}
+	return hold;
+}
+
+static bool tex_rows(C3D_Tex *tex, int tw, int th, int rows, bool vram)
+{
+	if (!(vram ? C3D_TexInitVRAM(tex, (u16)tw, 8, GPU_RGBA8) : C3D_TexInit(tex, (u16)tw, 8, GPU_RGBA8))) {
+		return false;
+	}
+	size_t bytes = (size_t)tw * (size_t)rows * 4;
+	if (vram) {
+		vramFree(tex->data);
+	} else {
+		linearFree(tex->data);
+	}
+	tex->data = vram ? vram_alloc(bytes) : Gpu3ds_linearAlloc(bytes);
+	if (tex->data == NULL) {
+		return false;
+	}
+	tex->height = (u16)th;
+	tex->size = bytes;
+	return true;
+}
+
+static void vram_wanted(int w, int h)
+{
+	uint32_t bytes = target_bytes(w, h);
+	vramWanted = bytes > vramWanted ? bytes : vramWanted;
+}
+static bool surface_room(int w, int h)
+{
+	int open = 0;
+	for (int i = 0; i < MAX_SURFACES; i++)
+		open += surfaces[i].owner == 0;
+	if (open < 2) {
+		Gpu_wantCollect = true; /* dead bitmaps may hold slots */
+		return false;
+	}
+	if (w <= 0 || h <= 0 || w > 1024 || h > 1024) {
+		return true; /* surface_of says why */
+	}
+	void *probe = vramAlloc(target_bytes(w, h));
+	if (probe == NULL) {
+		Gpu_wantCollect = true; /* dead bitmaps may hold video memory */
+		vram_wanted(w, h);
+		return false;
+	}
+	vramFree(probe);
+	return true;
+}
+static int currentBlend = -1;
+
+/* the last quad that went through C2D_DrawImage, for quad_again: what is in citro2d's buffers since is like it */
+static struct { bool on; const C3D_Tex *tex; float tint[4]; u32 firstAt, vtx, idx; } run;
+
+static void blend(int mode)
+{
+	if (mode == currentBlend) {
+		return;
+	}
+	run.on = false;
+	C2D_Flush();
+	/* alpha is source-over for every mode */
+	if (mode == GPUBLEND_MULTIPLY) {
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_DST_COLOR, GPU_ONE_MINUS_SRC_ALPHA, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_SCREEN) {
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE_MINUS_DST_COLOR, GPU_ONE, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_ADD) {
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ONE, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_OVERLAY || mode == GPUBLEND_HARDLIGHT) { /* 2 * source * destination (see flash/gpu.h) */
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_DST_COLOR, GPU_SRC_COLOR, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_LIGHTEN) { /* max(s * a, d): a transparent texel is 0 */
+		C3D_AlphaBlend(GPU_BLEND_MAX, GPU_BLEND_ADD, GPU_ONE, GPU_ONE, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_DARKEN) { /* min(texel, d), texel s * a + (1 - a) (TEXEL_WHITE_UNDER) */
+		C3D_AlphaBlend(GPU_BLEND_MIN, GPU_BLEND_ADD, GPU_ONE, GPU_ONE, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_SUBTRACT || mode == GPUBLEND_DIFFERENCE) { /* d - s * a (DIFFERENCE: see flash/gpu.h) */
+		C3D_AlphaBlend(GPU_BLEND_REVERSE_SUBTRACT, GPU_BLEND_ADD, GPU_ONE, GPU_ONE, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == GPUBLEND_INVERT) { /* a * (1 - d) + (1 - a) * d, texel (a, a, a, a) */
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE_MINUS_DST_COLOR, GPU_ONE_MINUS_SRC_ALPHA, GPU_ZERO, GPU_ONE);
+	} else if (mode == GPUBLEND_ALPHA) { /* the picture's alpha (and premultiplied colour) times the source's */
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ZERO, GPU_SRC_ALPHA, GPU_ZERO, GPU_SRC_ALPHA);
+	} else if (mode == GPUBLEND_ERASE) { /* ... times (1 - the source's) */
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ZERO, GPU_ONE_MINUS_SRC_ALPHA, GPU_ZERO, GPU_ONE_MINUS_SRC_ALPHA);
+	} else if (mode == 100 || mode == GPUBLEND_REPLACE) { /* replace (fillRect into a surface, copyPixels without mergeAlpha) */
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ZERO, GPU_ONE, GPU_ZERO);
+	} else {
+		C3D_AlphaBlend(GPU_BLEND_ADD, GPU_BLEND_ADD, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA, GPU_ONE, GPU_ONE_MINUS_SRC_ALPHA);
+	}
+	currentBlend = mode;
+}
+
+static void target_free(Target *t)
+{
+	if (t->target != NULL) {
+		C3D_RenderTargetDelete(t->target);
+		C3D_TexDelete(&t->tex);
+	} else if (t->parked) {
+		C3D_TexDelete(&t->tex);
+	}
+	memset(t, 0, sizeof *t);
+}
+
+/* surfaces given back by a bitmap's finalizer: the collector may run it while a frame is drawn or its
+   commands still read the surface, and the render target was deleted under them (code scan KS-11). Freed
+   two game frames later, as retired textures (free_retired). */
+#define RETIRED_TARGETS 16
+static Target retiredT[RETIRED_TARGETS];
+static uint32_t retiredTFrame[RETIRED_TARGETS];
+
+static void retire_target(Target *t)
+{
+	if (t->target != NULL || t->parked) {
+		for (int i = 0; i < RETIRED_TARGETS; i++)
+			if (retiredT[i].target == NULL && !retiredT[i].parked) {
+				retiredT[i] = *t;
+				retiredTFrame[i] = renderFrame;
+				memset(t, 0, sizeof *t);
+				return;
+			}
+	}
+	target_free(t); /* no place left (or nothing to keep): at once, as before */
+}
+
+static void free_retired_targets(void)
+{
+	for (int i = 0; i < RETIRED_TARGETS; i++)
+		if ((retiredT[i].target != NULL || retiredT[i].parked) && renderFrame - retiredTFrame[i] >= 2) {
+			target_free(&retiredT[i]);
+		}
+}
+
+/* the texture and render target of a new size into n (t's other fields kept); false: nothing made */
+static bool target_new(Target *n, int tw, int th, int rows)
+{
+	/* video memory (VRAM, 6 MB in two banks of 3 MB; one texture cannot span both) only: citro3d's
+	   C3D_RenderTargetCreateFromTex returns NULL for a texture outside VRAM (it checks the address
+	   first: libcitro3d.a, 2026-11-25). The linear-heap fallback that was here could never make a
+	   render target: it took a block of the linear heap for nothing and said "went to linear memory"
+	   (Split Screen's 320x312 surface, Kingdom's 320x192, audit PF-06). */
+	if (!tex_rows(&n->tex, tw, th, rows, true)) {
+		return false;
+	}
+	C3D_TexSetFilter(&n->tex, GPU_NEAREST, GPU_NEAREST);
+	C3D_TexSetWrap(&n->tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
+	n->target = C3D_RenderTargetCreateFromTex(&n->tex, GPU_TEXFACE_2D, 0, -1);
+	if (n->target == NULL) {
+		C3D_TexDelete(&n->tex);
+		return false;
+	}
+	n->target->frameBuf.height = (u16)rows;
+	n->tw = tw, n->th = th, n->rows = rows;
+	n->smooth = false;
+	n->fresh = true;
+	return true;
+}
+
+static bool target_make(Target *t, int w, int h)
+{
+	int tw = pow2(w, 64), th = pow2(h, 64), rows = rows_of(h);
+	if (t->target != NULL && t->tw == tw && t->th == th && t->rows >= rows) {
+		return true;
+	}
+	/* the size is checked before anything is freed, and the old target is freed only once the new one
+	   exists: a size that cannot be made left the scene without any target, both screens black
+	   (code scan KS-08). Only when video memory is short is the old one freed first, to make room. */
+	if (tw > 1024 || th > 1024) {
+		return false;
+	}
+	Target n = *t;
+	n.target = NULL;
+	if (!target_new(&n, tw, th, rows)) {
+		if (t->target == NULL) {
+			Gpu_wantCollect = true; /* dead bitmaps may hold video memory */
+			return false;
+		}
+		uintptr_t owner = t->owner;
+		target_free(t);
+		t->owner = owner;
+		n = *t;
+		if (!target_new(&n, tw, th, rows)) {
+			Gpu_wantCollect = true;
+			return false;
+		}
+	} else {
+		target_free(t);
+	}
+	*t = n;
+	return true;
+}
+
+int Gpu3ds_frameRestarts; /* how often the GPU frame was ended and begun again in the middle (diagnosis) */
+int Gpu3ds_targetSwitches; /* render target switches (begin), for runtime.log */
+u64 Gpu3ds_restartWaitTicks; /* time in restart_queue: the CPU waiting for the GPU's work so far (runtime.log) */
+
+/* citro2d's vertex and index buffers: the start of them in its context (prebuilt library, no header). Used only when
+   buffers_known() found the sizes given to C2D_Init in their places; else every quad goes through C2D_DrawImage. */
+typedef struct C2dBuffers {
+	u8 before[0x500];
+	float *vtx; /* 8 floats a vertex: x y z, u v, 0 tintBlend, colour; 4 vertices a quad: left top, right top, left bottom, right bottom */
+	u16 *idx;
+	u32 vtxSize, vtxPos, idxSize, idxPos;
+} C2dBuffers;
+extern C2dBuffers __C2Di_Context;
+static bool buffers_known(void)
+{
+	return __C2Di_Context.vtxSize == GPU3DS_MAX_OBJECTS * 4 && __C2Di_Context.idxSize == GPU3DS_MAX_OBJECTS * 6 &&
+		__C2Di_Context.vtxPos <= __C2Di_Context.vtxSize && __C2Di_Context.idxPos <= __C2Di_Context.idxSize;
+}
+
+/* START DRAWING INTO A TARGET. The whole frame is one command list: C2D_SceneBegin puts the change of the frame
+   buffer into it, with the write-back of what was drawn so far (citro3d C3Di_UpdateContext: FRAMEBUFFER_FLUSH), so a
+   picture just drawn can be read by the next draw. Until 2026-12-03 each switch ended the list (C3D_FrameSplit):
+   one GX command each, started one by one through the GSP service (9 % of KingdomGen's time), and citro3d's queue
+   holds 32 of them (one more stops the program), so a frame that switched more often had to be ended in the middle,
+   the CPU waiting for the GPU: 3.6 ms a frame in KingdomGen with 3D.
+   A frame is still ended in the middle when citro2d's vertex buffer (a quad that does not fit is not drawn) or the
+   command buffer (a full one stops the program) is nearly full: nothing linked to a screen has been drawn yet
+   (inRender), so that C3D_FrameEnd shows nothing. Its flag 0: the linear heap is written back, the GPU reads the
+   vertices and the textures of this frame.
+   PORT_CFLAGS=-DPORT_SPLIT_TARGETS: the old way, to compare on a console. */
+static bool inRender;
+static int splits;
+#define SPLIT_BUDGET 24
+#define SPLIT_LEFT 20
+static const C3D_Tex *boundTex; /* the texture of the last quad of this frame */
+static void restart_queue(void)
+{
+	int was = prof_to(PROF_RESTART);
+	u64 t = svcGetSystemTick();
+	run.on = false;
+	C3D_FrameEnd(0);
+	C3D_FrameBegin(0);
+	Gpu3ds_restartWaitTicks += svcGetSystemTick() - t;
+	prof_to(was);
+	splits = 0;
+	Gpu3ds_frameRestarts++;
+}
+
+static bool frame_nearly_full(void)
+{
+	return gpuCmdBufOffset > gpuCmdBufSize / 4 * 3 ||
+		(buffers_known() && __C2Di_Context.vtxPos > __C2Di_Context.vtxSize / 4 * 3);
+}
+
+static bool surfaceClip; /* the scissor of the surface being drawn into is on (surface_cmd) */
+static C3D_RenderTarget *drawingInto;
+static struct { bool on; u32 left, top, right, bottom; } clipNow; /* the scissor, to set it again (room) */
+static void clip_off(void)
+{
+	clipNow.on = false;
+	C3D_SetScissor(GPU_SCISSOR_DISABLE, 0, 0, 0, 0);
+}
+
+static void begin(C3D_RenderTarget *target)
+{
+	int was = prof_to(PROF_BEGIN);
+	surfaceClip = false;
+	run.on = false;
+	drawingInto = target;
+	C2D_Flush();
+	Gpu3ds_targetSwitches++;
+#ifdef PORT_SPLIT_TARGETS
+	if (inRender && ++splits >= SPLIT_BUDGET) {
+		restart_queue();
+	} else {
+		C3D_FrameSplit(0);
+	}
+#else
+	if (inRender && frame_nearly_full()) {
+		restart_queue();
+	}
+	/* the GPU's texture cache is emptied when a texture is bound: a surface read, drawn into and read again without
+	   another texture in between would show its old pixels (citro2d binds only when the texture changes) */
+	else if (boundTex != NULL) {
+		C3D_TexBind(0, (C3D_Tex *)boundTex);
+	}
+#endif
+	C2D_SceneBegin(target);
+	prof_to(was);
+	/* no depth test: commands are drawn in order. The screen targets have a depth buffer, and on a
+	   REAL console it still holds the Homebrew Launcher's values: citro2d's depth test then threw
+	   away our pixels and its picture stayed on the lower screen (Azahar starts with zeros) */
+	C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
+	clip_off();
+	currentBlend = -1;
+	C2D_SetTintMode(C2D_TintMult);
+	blend(GPUBLEND_NORMAL);
+}
+
+/* room for n more quads in the middle of a target: a quad that does not fit is not drawn (C2D_DrawImage), so the frame
+   is ended here and drawing goes on in the same target, with the same clip and blend. begin() alone was not enough: with
+   a small buffer one picture of 1500 strips ran past the end and its last strips were missing (right eye, 2026-12-03).
+   More than the whole buffer in one go: strips_target asks again as it draws. */
+static void room(u32 n)
+{
+	if (!inRender || drawingInto == NULL || !buffers_known()) {
+		return;
+	}
+	const C2dBuffers *b = &__C2Di_Context;
+	if (b->vtxPos + n * 4 <= b->vtxSize && b->idxPos + n * 6 <= b->idxSize && gpuCmdBufOffset < gpuCmdBufSize / 8 * 7) {
+		return;
+	}
+	if (b->vtxPos == 0) {
+		return; /* empty already */
+	}
+	C2D_Flush();
+	restart_queue();
+	C2D_SceneBegin(drawingInto);
+	if (clipNow.on) { /* (C2D_SceneBegin sets the viewport, which takes the scissor away) */
+		C3D_SetScissor(GPU_SCISSOR_NORMAL, clipNow.left, clipNow.top, clipNow.right, clipNow.bottom);
+	}
+}
+
+/* clip to a rectangle of a texture target (picture coordinates, y down). The GPU's
+   scissor box counts rows from the bottom of the frame buffer. */
+static void scissor(const Target *t, float x, float y, float w, float h)
+{
+	int x0 = (int)x, y0 = (int)y, x1 = (int)(x + w), y1 = (int)(y + h);
+	x0 = x0 < 0 ? 0 : x0, y0 = y0 < 0 ? 0 : y0;
+	x1 = x1 > t->tw ? t->tw : x1, y1 = y1 > t->rows ? t->rows : y1;
+	C2D_Flush();
+	clipNow.on = true;
+	if (x1 <= x0 || y1 <= y0) {
+		clipNow.left = clipNow.top = 0, clipNow.right = clipNow.bottom = 1;
+	} else {
+		clipNow.left = (u32)x0, clipNow.top = (u32)(t->rows - y1), clipNow.right = (u32)x1, clipNow.bottom = (u32)(t->rows - y0);
+	}
+	C3D_SetScissor(GPU_SCISSOR_NORMAL, clipNow.left, clipNow.top, clipNow.right, clipNow.bottom);
+}
+
+/* the first time a surface cannot be made, runtime.log says why (once: it is tried every frame) */
+static void surface_failed(const BitmapData *bd, const char *why)
+{
+	static bool said;
+	if (said) {
+		return;
+	}
+	said = true;
+	char line[160];
+	snprintf(line, sizeof line, "GPU surface %dx%d not made: %s (VRAM free %lu KB)", (int)bd->width, (int)bd->height, why,
+		(unsigned long)(vramSpaceFree() / 1024));
+	Port_note(line);
+	/* what holds the video memory: every render target (texture size, and the bitmap of a surface) */
+	char list[512];
+	int n = snprintf(list, sizeof list, "   VRAM render targets: scene %dx%d", scene[0].tw, scene[0].rows);
+	if (scene[1].target != NULL) {
+		n += snprintf(list + n, sizeof list - (size_t)n, ", right eye %dx%d", scene[1].tw, scene[1].rows);
+	}
+	if (lower.target != NULL && n < (int)sizeof list) {
+		n += snprintf(list + n, sizeof list - (size_t)n, ", lower %dx%d", lower.tw, lower.rows);
+	}
+	for (int i = 0; i < MAX_SURFACES && n < (int)sizeof list; i++)
+		if (surfaces[i].target != NULL) {
+			const BitmapData *o = AS3_UNHIDE(const BitmapData *, surfaces[i].owner);
+			n += snprintf(list + n, sizeof list - (size_t)n, ", surface %dx%d (%dx%d)", surfaces[i].tw, surfaces[i].rows,
+				o != NULL ? (int)o->width : 0, o != NULL ? (int)o->height : 0);
+		}
+	Port_note(list);
+}
+
+static Target *surface_of(const BitmapData *bd, bool create)
+{
+	for (int i = 0; i < MAX_SURFACES; i++)
+		if (surfaces[i].owner == AS3_HIDE(bd)) {
+			surfaces[i].usedFrame = renderFrame;
+			return &surfaces[i];
+		}
+	if (!create) {
+		return NULL;
+	}
+	for (int i = 0; i < MAX_SURFACES; i++)
+		if (surfaces[i].owner == 0) {
+			surfaces[i].owner = AS3_HIDE(bd);
+			if (!target_make(&surfaces[i], bd->width, bd->height)) {
+				surfaces[i].owner = 0;
+				if (bd->width > 0 && bd->height > 0 && bd->width <= 1024 && bd->height <= 1024) {
+					vram_wanted(bd->width, bd->height);
+				}
+				surface_failed(bd, bd->width > 1024 || bd->height > 1024 ? "larger than 1024" :
+					bd->width <= 0 || bd->height <= 0 ? "empty bitmap" : "no video memory left");
+				return NULL;
+			}
+			surfaces[i].usedFrame = renderFrame;
+			return &surfaces[i];
+		}
+	surface_failed(bd, "all surface slots in use (a bitmap was not disposed?)");
+	return NULL;
+}
+
+/* Gpu_readSurface: called while the game runs, between two frames of the GPU (C3D_SyncTextureCopy waits for the last
+   one to end). ~1 ms for 160x180 */
+static bool play_early(void);
+static bool read_surface(BitmapData *bd)
+{
+	Target *s = NULL;
+	for (int i = 0; i < MAX_SURFACES && s == NULL; i++)
+		if (surfaces[i].owner == AS3_HIDE(bd)) {
+			s = &surfaces[i];
+		}
+	if (bd->gpuSeed || s == NULL || s->fresh || (s->target == NULL && !s->parked) || s->tw < bd->width || s->rows < bd->height || inRender) {
+		return false;
+	}
+	uint32_t *t = linearAlloc(s->tex.size);
+	if (t == NULL) {
+		return false;
+	}
+	GSPGPU_FlushDataCache(t, s->tex.size); /* no dirty line may be written over the copy */
+	C3D_SyncTextureCopy((u32 *)s->tex.data, 0, (u32 *)t, 0, s->tex.size, 8);
+	GSPGPU_InvalidateDataCache(t, s->tex.size);
+	uint32_t *px = BitmapData_pixelsNow(bd);
+	for (int y = 0; px != NULL && y < bd->height; y++) {
+		uint32_t py = (uint32_t)y & 7;
+		const uint32_t *row = t + (((uint32_t)y >> 3) * (uint32_t)(s->tw >> 3) << 6) + (((py & 1) << 1) | ((py & 2) << 2) | ((py & 4) << 3));
+		uint32_t *out = px + (size_t)y * (size_t)bd->width;
+		for (int x = 0; x < bd->width; x++) {
+			uint32_t v = row[((x >> 3) << 6) + mortonX[x & 7]], a = v & 255; /* r g b a, premultiplied */
+			if (a == 255 || !bd->transparent) {
+				out[x] = 0xFF000000u | v >> 8;
+			} else if (a == 0) {
+				out[x] = 0;
+			} else {
+				uint32_t r = ((v >> 24) * 255 + a / 2) / a, g = ((v >> 16 & 255) * 255 + a / 2) / a, b = ((v >> 8 & 255) * 255 + a / 2) / a;
+				out[x] = a << 24 | (r > 255 ? 255 : r) << 16 | (g > 255 ? 255 : g) << 8 | (b > 255 ? 255 : b);
+			}
+		}
+	}
+	linearFree(t);
+	bd->solid = false;
+	bd->rowsGen = 0;
+	return px != NULL;
+}
+
+static void release_texture(BitmapData *bd)
+{
+	/* (a finalizer: possibly inside a frame) both are freed two frames later (KS-11) */
+	if (bd->gpu) {
+		retire_tex(bd->gpu);
+	}
+	bd->gpu = NULL;
+	Target *s = surface_of(bd, false);
+	if (s != NULL) {
+		retire_target(s);
+	}
+}
+
+bool Gpu3ds_init(void)
+{
+	Gpu_releaseTexture = release_texture;
+	Gpu_surfaceRoom = surface_room;
+	Gpu_readSurface = read_surface;
+	Gpu_playNow = play_early;
+	/* `small` (mosaic effect) is made in Gpu3ds_prepare when a game first uses it: made here it
+	   took VRAM from every game */
+	/* the right eye's scene is made when 3D is first wanted (Gpu3ds_prepare): a game without 3D (a
+	   translated Flash program) keeps that video memory for its own surfaces */
+#ifdef PORT_VRAM_TAKE_KB /* PORT_CFLAGS=-DPORT_VRAM_TAKE_KB=512: less video memory, to test surfaces_prepare */
+	for (int i = 0; i < PORT_VRAM_TAKE_KB; i += 64)
+		(void)vramAlloc(64 * 1024);
+#endif
+	return target_make(&scene[0], 400, 240); /* (`lower`: Gpu3ds_prepare, when it is wanted) */
+}
+
+/* ---- drawing one command ------------------------------------------------------------- */
+
+/* where a command lands: picture pixel = origin + scale * view pixel */
+typedef struct Place {
+	float ox, oy, scale;
+	float tint[4];
+} Place;
+
+static u32 premul(uint32_t argb, const Place *pl)
+{
+	float a = (argb >> 24) / 255.0f * pl->tint[3];
+	return C2D_Color32f(((argb >> 16) & 255) / 255.0f * pl->tint[0] * a, ((argb >> 8) & 255) / 255.0f * pl->tint[1] * a,
+		(argb & 255) / 255.0f * pl->tint[2] * a, a);
+}
+
+/* textured quad: rectangle (sx,sy,sw,sh) of the command's source, found in a texture of
+   size pw x ph whose pixel (0,0) is source pixel (ox,oy), mapped by the command's matrix */
+static bool quadNarrow; /* quad_tex of a narrow texture (rows_uniform) */
+/* A turned picture in a shared texture: its edge pixels may be read a hair outside it, where another picture lies. It is
+   read from this far (texels) inside its rectangle. (Turned pictures had textures of their own: Level Up!'s 130 turned
+   pieces a frame and eye were 130 changes of texture, 2.5 ms each eye, Azahar, 2026-12-04) */
+#define TURNED_INSET (1.0f / 16)
+static bool quadInset;
+
+/* one unturned, unmirrored quad as citro2d writes it; `first`: the first vertex of the first quad of its kind */
+static inline void strip_quad(float *restrict v, const float *restrict first, float x0, float y0, float x1, float y1, float u0, float v0,
+	float u1, float v1)
+{
+	float z = first[2], blendW = first[6]; /* first[7]: the colour, 4 bytes, only copied */
+	v[0] = x0, v[1] = y0, v[2] = z, v[3] = u0, v[4] = v0, v[5] = 0, v[6] = blendW;
+	memcpy(&v[7], &first[7], 4);
+	v[8] = x1, v[9] = y0, v[10] = z, v[11] = u1, v[12] = v0, v[13] = 0, v[14] = blendW;
+	memcpy(&v[15], &first[7], 4);
+	v[16] = x0, v[17] = y1, v[18] = z, v[19] = u0, v[20] = v1, v[21] = 0, v[22] = blendW;
+	memcpy(&v[23], &first[7], 4);
+	v[24] = x1, v[25] = y1, v[26] = z, v[27] = u1, v[28] = v1, v[29] = 0, v[30] = blendW;
+	memcpy(&v[31], &first[7], 4);
+}
+
+static void quad(C3D_Tex *tex, int pw, int ph, float ox, float oy, const GpuCmd *c, float dx, const Place *pl)
+{
+	if (c->sw <= 0 || c->sh <= 0) {
+		return;
+	}
+	room(1);
+	profQuads[profEye]++;
+	float u = c->sx - ox, v = c->sy - oy;
+	Tex3DS_SubTexture sub = {(u16)c->sw, (u16)c->sh, u / pw, 1.0f - v / ph, (u + c->sw) / pw, 1.0f - (v + c->sh) / ph};
+	if (quadNarrow) { /* one colour per row: the middle column */
+		sub.left = sub.right = 0.5f / pw;
+	} else if (quadInset) {
+		sub.left += TURNED_INSET / pw, sub.right -= TURNED_INSET / pw;
+		sub.top -= TURNED_INSET / ph, sub.bottom += TURNED_INSET / ph;
+	}
+	C2D_Image image = {tex, &sub};
+	float scaleX, scaleY, angle;
+	if (c->b == 0 && c->c == 0) { /* axis-aligned: no trig */
+		scaleX = c->a, scaleY = c->d, angle = 0;
+	} else {
+		scaleX = sqrtf(c->a * c->a + c->b * c->b);
+		if (scaleX == 0) {
+			return;
+		}
+		angle = atan2f(c->b, c->a);
+		scaleY = (c->a * c->d - c->b * c->c) / scaleX;
+	}
+	float x = c->a * c->sx + c->c * c->sy + c->tx + dx, y = c->b * c->sx + c->d * c->sy + c->ty;
+	/* Citro2D mirrors a negative-size quad in place (it spans pos .. pos+|size|);
+	   the matrix mirrors around pos: move the anchor. */
+	if (angle == 0) {
+		if (scaleX < 0) {
+			x += c->sw * scaleX;
+		}
+		if (scaleY < 0) {
+			y += c->sh * scaleY;
+		}
+	}
+	C2D_DrawParams params = {{pl->ox + x * pl->scale, pl->oy + y * pl->scale, c->sw * scaleX * pl->scale, c->sh * scaleY * pl->scale},
+		{0, 0}, 0.5f, angle};
+	float ta = c->tint[3] * pl->tint[3];
+	C2D_ImageTint tint;
+	C2D_PlainImageTint(&tint, C2D_Color32f(c->tint[0] * pl->tint[0] * ta, c->tint[1] * pl->tint[1] * ta, c->tint[2] * pl->tint[2] * ta, ta), 1.0f);
+	boundTex = tex;
+	C2dBuffers *b = &__C2Di_Context;
+	u32 at = b->vtxPos, ix = b->idxPos;
+	bool drawn = C2D_DrawImage(image, &params, &tint);
+	run.on = false;
+	static int known; /* 1: citro2d writes a quad as strip_quad does, -1: it does not */
+	if (!drawn || known < 0 || (angle != 0 ? known == 0 : !(scaleX > 0 && scaleY > 0)) || quadNarrow || c->smooth || pl->scale != 1 || pl->ox != 0 ||
+		pl->oy != 0 || pl->tint[0] != 1 || pl->tint[1] != 1 || pl->tint[2] != 1 || pl->tint[3] != 1 || !buffers_known()) {
+		return;
+	}
+	if (b->vtxPos != at + 4 || b->idxPos != ix + 6) {
+		return;
+	}
+	if (known == 0) {
+		float want[32];
+		strip_quad(want, b->vtx + at * 8, params.pos.x, params.pos.y, params.pos.x + params.pos.w, params.pos.y + params.pos.h, sub.left,
+			sub.top, sub.right, sub.bottom);
+		const u16 *i = b->idx + ix;
+		known = memcmp(want, b->vtx + at * 8, sizeof want) == 0 && i[0] == at && i[1] == at + 2 && i[2] == at + 1 && i[3] == at + 1 &&
+			i[4] == at + 2 && i[5] == at + 3 ? 1 : -1;
+		if (known < 0) {
+			Port_note("GPU: citro2d writes its quads in another way: every picture through C2D_DrawImage");
+			return;
+		}
+	}
+	run.on = true;
+	run.tex = tex;
+	memcpy(run.tint, c->tint, sizeof run.tint);
+	run.firstAt = at, run.vtx = at + 4, run.idx = ix + 6;
+}
+
+static int form_of(int mode);
+
+/* AN IMAGE LIKE THE LAST QUAD: the same texture, tint and blend mode, not turned or mirrored, drawn into a surface as
+   it is (surface_cmd): its four vertices are written behind the last ones, the numbers of quad(). A tile map's tiles,
+   sprites of one sheet or of one shared texture: 10 us each the long way, 540 a frame in Level Up!, 900 in Mode with
+   3D (Azahar, 2026-12-03). false: it takes the long way. */
+static bool quad_again(const GpuCmd *c, float dx)
+{
+	bool turned = c->b != 0 || c->c != 0;
+	if (!run.on || c->right != NULL || c->blend != currentBlend || c->segN > 0 || c->smooth || c->src == NULL || (!turned && (!(c->a > 0) || !(c->d > 0))) ||
+		!(c->sw > 0) || !(c->sh > 0)) {
+		return false;
+	}
+	const BitmapData *bd = c->src;
+	Tex *t = bd->gpu;
+	if (t == NULL || bd->gpuSurface || bd->gpuView || bd->stageCanvas || bd->gpuGen != bd->gen || t->narrow || t->w != bd->width ||
+		t->h != bd->height || (t->split && bd->gpuWhole) || t->form != form_of(c->blend) || (turned && t->shared == NULL)) {
+		return false;
+	}
+	C2dBuffers *b = &__C2Di_Context;
+	u32 at = b->vtxPos, ix = b->idxPos;
+	if (at != run.vtx || ix != run.idx || at + 4 > b->vtxSize || ix + 6 > b->idxSize || c->tint[0] != run.tint[0] || c->tint[1] != run.tint[1] ||
+		c->tint[2] != run.tint[2] || c->tint[3] != run.tint[3]) {
+		return false;
+	}
+	int k = 0, r = 0;
+	while (k + 1 < t->cols && c->sx >= t->colX[k + 1])
+		k++;
+	while (r + 1 < t->rows && c->sy >= t->rowY[r + 1])
+		r++;
+	const Page *pg = &t->page[r * t->cols + k];
+	if (tex_of(t, r * t->cols + k) != run.tex) {
+		return false;
+	}
+	float px0 = t->colX[k], py0 = t->rowY[r];
+	float px1 = k == t->cols - 1 ? px0 + (float)pg->pw : t->colX[k + 1], py1 = r == t->rows - 1 ? py0 + (float)pg->ph : t->rowY[r + 1];
+	if (c->sx < px0 || c->sy < py0 || c->sx + c->sw > px1 || c->sy + c->sh > py1) {
+		return false;
+	}
+	t->usedFrame = renderFrame;
+	profQuads[profEye]++;
+	float iw = 1.0f / (float)pg->tw, ih = 1.0f / (float)pg->th; /* powers of two: exact */
+	float u = c->sx - (px0 - (float)pg->xo), v = c->sy - (py0 - (float)pg->yo);
+	if (turned) { /* the corners by the matrix: no angle, sine and cosine */
+		float x0 = c->a * c->sx + c->c * c->sy + c->tx + dx, y0 = c->b * c->sx + c->d * c->sy + c->ty;
+		float ax = c->a * c->sw, ay = c->b * c->sw, bx = c->c * c->sh, by = c->d * c->sh;
+		float *q = b->vtx + at * 8;
+		strip_quad(q, b->vtx + run.firstAt * 8, 0, 0, 0, 0, (u + TURNED_INSET) * iw, 1.0f - (v + TURNED_INSET) * ih, (u + c->sw - TURNED_INSET) * iw,
+			1.0f - (v + c->sh - TURNED_INSET) * ih);
+		q[0] = x0, q[1] = y0;
+		q[8] = x0 + ax, q[9] = y0 + ay;
+		q[16] = x0 + bx, q[17] = y0 + by;
+		q[24] = x0 + ax + bx, q[25] = y0 + ay + by;
+	} else {
+		float x = c->a * c->sx + c->tx + dx, y = c->d * c->sy + c->ty;
+		strip_quad(b->vtx + at * 8, b->vtx + run.firstAt * 8, x, y, x + c->sw * c->a, y + c->sh * c->d, u * iw, 1.0f - v * ih, (u + c->sw) * iw,
+			1.0f - (v + c->sh) * ih);
+	}
+	u16 *i = b->idx + ix;
+	i[0] = (u16)at, i[1] = (u16)(at + 2), i[2] = (u16)(at + 1), i[3] = (u16)(at + 1), i[4] = (u16)(at + 2), i[5] = (u16)(at + 3);
+	run.vtx = b->vtxPos = at + 4;
+	run.idx = b->idxPos = ix + 6;
+	return true;
+}
+
+/* THE PIECES OF A COMMAND (Gpu_copyJoins: a tile map's tiles) from piece k on, written behind the last quad, which came from the
+   same texture with the same tint and blend: the arithmetic of quad_again, with what all share found once. Returns the first
+   piece it could not write (another page of the sheet, the buffer is full): that one takes the long way */
+static int segs_again(const GpuCmd *c, Tex *t, int k, int eye, bool shifted)
+{
+	C2dBuffers *b = &__C2Di_Context;
+	if (!run.on || c->blend != currentBlend || c->smooth || c->c != 0 || !(c->d > 0) || t->narrow || b->vtxPos != run.vtx || b->idxPos != run.idx ||
+		c->tint[0] != run.tint[0] || c->tint[1] != run.tint[1] || c->tint[2] != run.tint[2] || c->tint[3] != run.tint[3]) {
+		return k;
+	}
+	u32 at = b->vtxPos, ix = b->idxPos;
+	float first[8];
+	memcpy(first, b->vtx + run.firstAt * 8, sizeof first);
+	int begun = k, page = -1;
+	float px0 = 0, py0 = 0, px1 = 0, py1 = 0, ox = 0, oy = 0, iw = 0, ih = 0;
+	for (const GpuSeg *g = &Gpu_list.segs[c->seg0 + k]; k < c->segN; k++, g++) {
+		if (g->b != 0 || !(g->a > 0) || !(g->sw > 0) || !(g->sh > 0) || at + 4 > b->vtxSize || ix + 6 > b->idxSize) {
+			break;
+		}
+		if (page < 0 || g->sx < px0 || g->sy < py0 || g->sx + g->sw > px1 || g->sy + g->sh > py1) {
+			int col = 0, row = 0;
+			while (col + 1 < t->cols && g->sx >= t->colX[col + 1])
+				col++;
+			while (row + 1 < t->rows && g->sy >= t->rowY[row + 1])
+				row++;
+			page = row * t->cols + col;
+			if (tex_of(t, page) != run.tex) {
+				break;
+			}
+			const Page *pg = &t->page[page];
+			px0 = t->colX[col], py0 = t->rowY[row];
+			px1 = col == t->cols - 1 ? px0 + (float)pg->pw : t->colX[col + 1], py1 = row == t->rows - 1 ? py0 + (float)pg->ph : t->rowY[row + 1];
+			ox = px0 - (float)pg->xo, oy = py0 - (float)pg->yo;
+			iw = 1.0f / (float)pg->tw, ih = 1.0f / (float)pg->th; /* powers of two: exact */
+			if (g->sx < px0 || g->sy < py0 || g->sx + g->sw > px1 || g->sy + g->sh > py1) {
+				break; /* across two pages */
+			}
+		}
+		float u = g->sx - ox, v = g->sy - oy;
+		float x = g->a * g->sx + g->tx + (shifted && eye ? (float)g->dx : 0), y = c->d * g->sy + g->ty;
+		strip_quad(b->vtx + at * 8, first, x, y, x + g->sw * g->a, y + g->sh * c->d, u * iw, 1.0f - v * ih, (u + g->sw) * iw, 1.0f - (v + g->sh) * ih);
+		u16 *i = b->idx + ix;
+		i[0] = (u16)at, i[1] = (u16)(at + 2), i[2] = (u16)(at + 1), i[3] = (u16)(at + 1), i[4] = (u16)(at + 2), i[5] = (u16)(at + 3);
+		at += 4, ix += 6;
+	}
+	run.vtx = b->vtxPos = at;
+	run.idx = b->idxPos = ix;
+	profQuads[profEye] += (uint32_t)(k - begun);
+	return k;
+}
+
+static void set_filter(C3D_Tex *tex, bool *state, bool smooth)
+{
+	if (*state == smooth) {
+		return;
+	}
+	C2D_Flush();
+	C3D_TexSetFilter(tex, smooth ? GPU_LINEAR : GPU_NEAREST, smooth ? GPU_LINEAR : GPU_NEAREST);
+	*state = smooth;
+}
+
+static void quad_target(Target *t, float ox, float oy, const GpuCmd *c, float dx, const Place *pl)
+{
+	set_filter(&t->tex, &t->smooth, c->smooth);
+	quad(&t->tex, t->tw, t->th, ox, oy, c, dx, pl);
+}
+
+/* a source rectangle may span several pages: one quad per page piece */
+static void quad_tex(Tex *t, const GpuCmd *c, float dx, const Place *pl)
+{
+	for (int r = 0; r < t->rows; r++)
+		for (int k = 0; k < t->cols; k++) {
+			float px0 = t->colX[k], px1 = t->colX[k + 1], py0 = t->rowY[r], py1 = t->rowY[r + 1];
+			/* past the bitmap's edge: the last page's texture (its transparent padding), not further: a page
+			   that is filled to its edge would repeat its last pixels there (clamped), Flash clips */
+			Page *last = &t->page[r * t->cols + k];
+			if (k == t->cols - 1) {
+				px1 = px0 + (t->narrow ? (float)t->w : (float)last->pw);
+			}
+			if (r == t->rows - 1) {
+				py1 = py0 + (float)last->ph;
+			}
+			float x0 = fmaxf(c->sx, px0), x1 = fminf(c->sx + c->sw, px1);
+			float y0 = fmaxf(c->sy, py0), y1 = fminf(c->sy + c->sh, py1);
+			if (x1 <= x0 || y1 <= y0) {
+				continue;
+			}
+			GpuCmd piece = *c;
+			piece.sx = x0, piece.sw = x1 - x0, piece.sy = y0, piece.sh = y1 - y0;
+			Page *pg = &t->page[r * t->cols + k];
+			C3D_Tex *tex = tex_of(t, r * t->cols + k);
+			if (t->shared == NULL) {
+				set_filter(tex, &t->page[t->folded ? 0 : r * t->cols + k].smooth, c->smooth);
+			}
+			quadNarrow = t->narrow;
+			quadInset = t->shared != NULL && (c->b != 0 || c->c != 0);
+			quad(tex, pg->tw, pg->th, px0 - (float)pg->xo, py0 - (float)pg->yo, &piece, dx, pl);
+			quadNarrow = quadInset = false;
+		}
+}
+
+static const PortView *view_of(const BitmapData *buffer)
+{
+	for (int i = 0; i < Port_viewCount; i++)
+		if (Port_views[i].buffer == buffer) {
+			return &Port_views[i];
+		}
+	return NULL;
+}
+
+/* command c's piece k (a command with strips: strip k, its own stereo shift when `shifted`; else c itself) */
+static inline const GpuCmd *piece_of(const GpuCmd *c, int k, float dx, bool shifted, int eye, GpuCmd *buf, float *outDx)
+{
+	if (c->segN <= 0) {
+		*outDx = dx;
+		return c;
+	}
+	*buf = Gpu_segCmd(&Gpu_list, c, k);
+	buf->smooth = c->smooth;
+	*outDx = shifted && eye ? buf->dx : 0;
+	return buf;
+}
+
+/* one unturned, unmirrored quad as citro2d writes it (C2D_DrawImage with angle 0 and no centre); the first vertex of
+   `first` (a quad citro2d wrote) gives what all strips share: depth, tint */
+
+/* the strips of command c (segN > 0) from target t whose pixel (0,0) is source pixel (ox,oy): what every
+   strip shares (filter, tint, texture) is set up once, with the same arithmetic as quad() (the same picture, float
+   for float). The first strip goes through C2D_DrawImage, which puts the texture and the state in place; the others
+   are written next to it in citro2d's vertex buffer, after a check that the first one is there as strip_quad would
+   have written it (another citro2d: all strips through C2D_DrawImage, as before). Through C2D_DrawImage a strip
+   cost 1.6 us, 3200 strips a frame in KingdomGen with 3D (Azahar, 2026-12-03). A strip that is turned (its b or the
+   command's c not 0) or mirrored, or a narrow texture, takes the general path. */
+static void strips_target(Target *t, float ox, float oy, const GpuCmd *c, const Place *pl, int eye, bool shifted)
+{
+	set_filter(&t->tex, &t->smooth, c->smooth);
+	float iw = 1.0f / (float)t->tw, ih = 1.0f / (float)t->th; /* powers of two: exact */
+	float ta = c->tint[3] * pl->tint[3];
+	C2D_ImageTint tint;
+	C2D_PlainImageTint(&tint, C2D_Color32f(c->tint[0] * pl->tint[0] * ta, c->tint[1] * pl->tint[1] * ta, c->tint[2] * pl->tint[2] * ta, ta), 1.0f);
+	Tex3DS_SubTexture sub;
+	C2D_Image image = {&t->tex, &sub};
+	room((u32)c->segN < GPU3DS_MAX_OBJECTS ? (u32)c->segN : GPU3DS_MAX_OBJECTS);
+	boundTex = &t->tex;
+	C2dBuffers *b = &__C2Di_Context;
+	bool direct = false, tried = !buffers_known();
+	u32 firstAt = 0;
+	const GpuSeg *g = &Gpu_list.segs[c->seg0];
+	for (int k = 0; k < c->segN; k++, g++) {
+		float dx = shifted && eye ? (float)g->dx : 0;
+		if (g->b != 0 || c->c != 0 || quadNarrow) {
+			GpuCmd q = Gpu_segCmd(&Gpu_list, c, k);
+			q.smooth = c->smooth;
+			quad(&t->tex, t->tw, t->th, ox, oy, &q, dx, pl);
+			continue;
+		}
+		if (g->sw <= 0 || g->sh <= 0) {
+			continue;
+		}
+		profQuads[profEye]++;
+		float u = g->sx - ox, v = g->sy - oy;
+		float u0 = u * iw, v0 = 1.0f - v * ih, u1 = (u + g->sw) * iw, v1 = 1.0f - (v + g->sh) * ih;
+		float scaleX = g->a, scaleY = c->d;
+		float x = g->a * g->sx + c->c * g->sy + g->tx + dx, y = g->b * g->sx + c->d * g->sy + g->ty;
+		if (scaleX < 0) {
+			x += g->sw * scaleX;
+		}
+		if (scaleY < 0) {
+			y += g->sh * scaleY;
+		}
+		float px = pl->ox + x * pl->scale, py = pl->oy + y * pl->scale, pw = g->sw * scaleX * pl->scale, ph = g->sh * scaleY * pl->scale;
+		bool plain = pw > 0 && ph > 0;
+		if (direct && plain) {
+			u32 at = b->vtxPos, ix = b->idxPos;
+			if (at + 4 > b->vtxSize || ix + 6 > b->idxSize) {
+				direct = tried = false; /* the buffer starts again: the next first strip through C2D_DrawImage */
+				k--, g--;
+				profQuads[profEye]--;
+				room(1);
+				if (b->vtxPos + 4 > b->vtxSize) {
+					return; /* (no new frame can begin here: presenting) */
+				}
+				continue;
+			}
+			strip_quad(b->vtx + at * 8, b->vtx + firstAt * 8, px, py, px + pw, py + ph, u0, v0, u1, v1);
+			u16 *i = b->idx + ix;
+			i[0] = (u16)at, i[1] = (u16)(at + 2), i[2] = (u16)(at + 1), i[3] = (u16)(at + 1), i[4] = (u16)(at + 2), i[5] = (u16)(at + 3);
+			b->vtxPos = at + 4;
+			b->idxPos = ix + 6;
+			continue;
+		}
+		sub = (Tex3DS_SubTexture){(u16)g->sw, (u16)g->sh, u0, v0, u1, v1};
+		C2D_DrawParams params = {{px, py, pw, ph}, {0, 0}, 0.5f, 0};
+		u32 at = b->vtxPos, ix = b->idxPos;
+		bool drawn = C2D_DrawImage(image, &params, &tint);
+		if (!tried && drawn && plain) {
+			tried = true;
+			float want[32];
+			strip_quad(want, b->vtx + at * 8, px, py, px + pw, py + ph, u0, v0, u1, v1);
+			const u16 *i = b->idx + ix;
+			direct = b->vtxPos == at + 4 && b->idxPos == ix + 6 && memcmp(want, b->vtx + at * 8, sizeof want) == 0 && i[0] == at &&
+				i[1] == at + 2 && i[2] == at + 1 && i[3] == at + 1 && i[4] == at + 2 && i[5] == at + 3;
+			firstAt = at;
+			static bool said;
+			if (!direct && !said) {
+				said = true;
+				Port_note("GPU: citro2d writes its quads in another way: strips one by one");
+			}
+		}
+	}
+}
+
+/* draws the picture of command c (whatever its source is). A command with strips (GpuCmd segN: a
+   DisplacementMapFilter) finds its source, blend and filter once and draws every strip in one loop: ~1300
+   commands of their own were looked up and set up one by one (Kingdom's water, 2026-11-27). shifted: dx is
+   the right eye's shift of the command (its strips have their own) */
+static void image_now(const GpuCmd *c, float dx, const Place *pl, int eye, bool shifted);
+static void image(const GpuCmd *c, float dx, const Place *pl, int eye, bool shifted)
+{
+	if (c->src == NULL) {
+		return;
+	}
+	GpuCmd own;
+	if (eye != 0 && c->right != NULL) { /* a picture in relief (Stereo_picture) */
+		own = Gpu_rightCmd(c);
+		c = &own;
+	}
+	int was = prof_to(c->segN > 0 ? PROF_STRIPS : profSlot);
+	if (c->segN > 0) {
+		profCmds[profEye][PROF_STRIPS] += (uint32_t)c->segN;
+	}
+	image_now(c, dx, pl, eye, shifted);
+	prof_to(was);
+}
+
+static void image_now(const GpuCmd *c, float dx, const Place *pl, int eye, bool shifted)
+{
+	if (pl->scale != 1 || pl->ox != 0 || pl->oy != 0 || pl->tint[0] != 1 || pl->tint[1] != 1 || pl->tint[2] != 1 || pl->tint[3] != 1) {
+		run.on = false; /* (segs_again writes the numbers of a plain place) */
+	}
+	blend(c->blend);
+	int n = c->segN > 0 ? c->segN : 1;
+	GpuCmd buf;
+	float d;
+	if (c->src->gpuSurface) {
+		/* a whole picture (a game's canvas) shown at a size that is not a whole multiple: smooth, so
+		   small text stays readable. Not for sprites from sheets: their neighbours would bleed in. */
+		float k = sqrtf(c->a * c->a + c->b * c->b) * pl->scale;
+		GpuCmd smooth;
+		if (!c->smooth && k != floorf(k)) {
+			smooth = *c;
+			smooth.smooth = 1;
+			c = &smooth;
+		}
+		Target *s = surface_of(c->src, false);
+		if (s != NULL) {
+			if (c->segN > 0) {
+				strips_target(s, 0, 0, c, pl, eye, shifted);
+			} else {
+				quad_target(s, 0, 0, c, dx, pl);
+			}
+			Gpu3ds_diag[3]++;
+		} else if (c->src->gpuSeed && BitmapData_pixelsNow(c->src) != NULL) {
+			/* just became a surface and nothing was drawn into it yet: its CPU pixels */
+			if (c->smooth) {
+				c->src->gpuWhole = true; /* not cut into pieces: seams (see PAGE) */
+			}
+			Tex *t = texture(c->src);
+			if (t != NULL) {
+				for (int i = 0; i < n; i++) {
+					const GpuCmd *q = piece_of(c, i, dx, shifted, eye, &buf, &d);
+					quad_tex(t, q, d, pl);
+				}
+			}
+		} else {
+			Gpu3ds_diag[0]++;
+		}
+	} else if (c->src->gpuView) {
+		/* a camera's own picture as the source: its rectangle of the scene (unzoomed cameras only) */
+		const PortView *v = view_of(c->src);
+		if (v != NULL) {
+			if (c->segN > 0) {
+				strips_target(&scene[eye], -v->x, -v->y, c, pl, eye, shifted);
+			} else {
+				quad_target(&scene[eye], -v->x, -v->y, c, dx, pl);
+			}
+		}
+	} else {
+		GpuCmd smooth;
+		if (c->src->stageCanvas && !c->smooth && c->src->width * c->src->height >= 16384) {
+			/* the same canvas while it is a CPU bitmap (its first frames, or one the game writes by pixel) looks the same */
+			float k = sqrtf(c->a * c->a + c->b * c->b) * pl->scale;
+			if (k != floorf(k)) {
+				smooth = *c;
+				smooth.smooth = 1;
+				c = &smooth;
+			}
+		}
+		if (c->smooth) {
+			c->src->gpuWhole = true; /* drawn smoothed: one texture, no seams (see PAGE) */
+		}
+		Tex *t = texture_as(c->src, form_of(c->blend));
+		if (t != NULL) {
+			for (int i = 0; i < n; i++) {
+				if (c->segN > 0) { /* the first one puts the texture and the state in place, the others follow it */
+					i = segs_again(c, t, i, eye, shifted);
+					if (i >= n) {
+						break;
+					}
+				}
+				const GpuCmd *q = piece_of(c, i, dx, shifted, eye, &buf, &d);
+				quad_tex(t, q, d, pl);
+			}
+		}
+	}
+}
+
+static Target copyT;
+
+/* GPUCMD_REFLECT: the camera picture (the view's part of the scene, or a copy of it) drawn through the command's
+   matrix, as an image whose source is in view pixels. The source rectangle and the matrix are scaled to
+   the scene's pixels (the view is at o, k scene pixels a view pixel). The PC player drew it; here it was
+   dropped, in the scene and in a surface (code scan KS-10). */
+static void reflect_from(Target *src, const GpuCmd *c, float ox, float oy, float k, float dx, const Place *pl)
+{
+	if (src == NULL || src->target == NULL || k <= 0) {
+		return;
+	}
+	GpuCmd q = *c;
+	q.op = GPUCMD_IMAGE;
+	q.sx = c->sx * k, q.sy = c->sy * k, q.sw = c->sw * k, q.sh = c->sh * k;
+	q.a = c->a / k, q.b = c->b / k, q.c = c->c / k, q.d = c->d / k;
+	quad_target(src, -ox, -oy, &q, dx, pl);
+}
+
+/* the scene so far -> copyT (a reflection into the scene cannot read the scene it draws into) */
+static bool scene_to_copy(Target *s)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	if (copyT.target == NULL || s->tw > copyT.tw || s->rows > copyT.rows) {
+		return false;
+	}
+	GpuCmd q = {0};
+	q.op = GPUCMD_IMAGE;
+	q.tint[0] = q.tint[1] = q.tint[2] = q.tint[3] = 1;
+	q.sw = (float)s->tw, q.sh = (float)s->rows, q.a = q.d = 1;
+	begin(copyT.target);
+	clip_off();
+	blend(100);
+	quad_target(s, 0, 0, &q, 0, &plain);
+	return true;
+}
+
+static void draw_cmd(const GpuCmd *c, float dx, const Place *pl, int eye)
+{
+	if (c->op == GPUCMD_FILL) {
+		room(1);
+		blend(GPUBLEND_NORMAL);
+		C2D_DrawRectSolid(pl->ox + (c->fx + dx) * pl->scale, pl->oy + c->fy * pl->scale, 0.5f, c->fw * pl->scale, c->fh * pl->scale,
+			premul(c->color, pl));
+	} else if (c->op == GPUCMD_IMAGE) {
+		image(c, dx, pl, eye, true);
+	} else if (c->op == GPUCMD_REFLECT) {
+		reflect_from(&copyT, c, pl->ox, pl->oy, pl->scale, dx, pl); /* play() made the copy */
+	}
+}
+
+/* a command that draws into a GPU surface (a tile map's buffer, FlxBloom's small picture).
+   The caller has already made the surface the current render target. */
+/* a bitmap that became a GPU surface (Gpu_autoSurfaces): its CPU pixels go into the new surface */
+static void seed(Target *s, BitmapData *bd)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	if (!bd->gpuSeed || BitmapData_pixelsNow(bd) == NULL) {
+		return;
+	}
+	bd->gpuSeed = false;
+	Tex *t = texture(bd);
+	if (t == NULL) {
+		return;
+	}
+	GpuCmd c;
+	memset(&c, 0, sizeof c);
+	c.sw = (float)bd->width, c.sh = (float)bd->height, c.a = c.d = 1;
+	c.tint[0] = c.tint[1] = c.tint[2] = c.tint[3] = 1;
+	blend(100);
+	quad_tex(t, &c, 0, &plain);
+	(void)s;
+}
+
+static void color_matrix_surface(const GpuList *list, const GpuCmd *c, Target *s);
+
+static void surface_cmd(const GpuCmd *c, Target *s, int eye)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	int was = prof_to(PROF_SURFACE);
+	profCmds[profEye][PROF_SURFACE]++;
+	if (s->fresh) { /* a new bitmap starts transparent */
+		if (surfaceClip) {
+			C2D_Flush();
+			clip_off();
+			surfaceClip = false;
+		}
+		blend(100);
+		C2D_DrawRectSolid(0, 0, 0.5f, (float)s->tw, (float)s->rows, C2D_Color32(0, 0, 0, 0));
+		s->fresh = false;
+		seed(s, c->target);
+	}
+	if (!surfaceClip) {
+		/* a bitmap ends at its edge; its texture is larger, and what was drawn past the edge stayed there. A picture
+		   drawn smoothed and scaled reads half of the next row: KingdomGen's last row was one of two shades, by what
+		   had piled up below the camera's picture (Azahar, 2026-12-03) */
+		scissor(s, 0, 0, (float)c->target->width, (float)c->target->height);
+		surfaceClip = true;
+	}
+	float dx = eye ? c->dx : 0; /* a surface filled again for the right eye (eye_shifted) */
+	if (c->op == GPUCMD_FILL) {
+		room(1);
+		if (currentBlend != GPUBLEND_NORMAL || (c->color >> 24) != 0xFF) { /* (an opaque colour replaces what is below it there too) */
+			blend(100);
+		}
+		C2D_DrawRectSolid(c->fx + dx, c->fy, 0.5f, c->fw, c->fh, premul(c->color, &plain));
+	} else if (c->op == GPUCMD_IMAGE) {
+		if (!quad_again(c, dx)) {
+			image(c, dx, &plain, eye, true);
+		} /* (strips have shifts of their own: without them KingdomGen's water, which a
+			                                    translated game draws into its canvas, had no depth, 2026-12-03) */
+	}
+	else if (c->op == GPUCMD_MATRIX) {
+		color_matrix_surface(&Gpu_list, c, s);
+	} else if (c->op == GPUCMD_REFLECT && Port_viewCount > 0) {
+		/* the camera picture (the first view's part of the scene) into the surface */
+		const PortView *v = &Port_views[0];
+		blend(GPUBLEND_NORMAL);
+		reflect_from(&scene[eye], c, v->x, v->y, v->scale, 0, &plain);
+	}
+	prof_to(was);
+}
+
+/* GPUCMD_MOSAIC: the view's rectangle of the scene is drawn 1/stride as large into `small`
+   and back at full size, both with nearest sampling: squares of one colour. */
+static void mosaic(const PortView *v, int eye, int stride)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	float k = (float)stride * v->scale; /* square size in scene pixels */
+	/* `small` is made once at start-up (Gpu3ds_init): making a render target while a frame is
+	   drawn hangs the console (docs/PORTING_GUIDE.md, mistake 9) */
+	if (k < 2 || small.target == NULL || v->w / k + 2 > small.tw || v->h / k + 2 > small.rows) {
+		return;
+	}
+	small.fresh = false;
+	GpuCmd c = {0};
+	c.op = GPUCMD_IMAGE;
+	c.tint[0] = c.tint[1] = c.tint[2] = c.tint[3] = 1;
+	/* scene -> small. The sample point of a small pixel is the centre of its square. */
+	begin(small.target);
+	blend(100);
+	c.sx = v->x, c.sy = v->y, c.sw = v->w, c.sh = v->h;
+	c.a = c.d = 1.0f / k;
+	c.tx = -v->x / k, c.ty = -v->y / k;
+	quad_target(&scene[eye], 0, 0, &c, 0, &plain);
+	/* small -> scene */
+	begin(scene[eye].target);
+	scissor(&scene[eye], v->x, v->y, v->w, v->h);
+	blend(100);
+	c.sx = 0, c.sy = 0, c.sw = ceilf(v->w / k), c.sh = ceilf(v->h / k);
+	c.a = c.d = k;
+	c.tx = v->x, c.ty = v->y;
+	quad_target(&small, 0, 0, &c, 0, &plain);
+	blend(GPUBLEND_NORMAL);
+}
+
+/* stereo: is the surface drawn again for the right eye, with each command's shift? A game's canvas
+   (a translated Flixel camera buffer) gets its depth inside the surface: its draws carry Stereo_dx. Only
+   when this frame's first command into it covers it whole (it is drawn new each frame), so drawing it
+   again does not add to what the left eye left in it. */
+static bool eye_shifted(const GpuList *list, const BitmapData *surface)
+{
+	static const BitmapData *lastSurface;
+	static int lastCount;
+	static uint32_t lastFrame;
+	static bool lastAnswer;
+	if (!Port_stereo) {
+		return false;
+	}
+	if (surface == lastSurface && list->count == lastCount && Gpu_frameNo == lastFrame) {
+		return lastAnswer;
+	}
+	lastSurface = surface, lastCount = list->count, lastFrame = Gpu_frameNo, lastAnswer = Gpu_surfaceShifted(list, surface);
+	return lastAnswer;
+}
+
+/* does any command of this frame draw a camera picture into the surface? */
+static bool reads_view(const GpuList *list, const BitmapData *surface)
+{
+	static const BitmapData *lastSurface;
+	static const GpuList *lastList;
+	static int lastCount;
+	static uint32_t lastFrame;
+	static bool lastAnswer;
+	/* the frame too: Gpu_list is the same list every frame, and the same number of other commands gave
+	   last frame's answer to the right eye (audit OF-05, 2026-11-25) */
+	if (surface == lastSurface && list == lastList && list->count == lastCount && Gpu_frameNo == lastFrame) {
+		return lastAnswer;
+	}
+	bool answer = false;
+	for (int i = 0; i < list->count && !answer; i++)
+		answer = list->cmds[i].target == surface && list->cmds[i].src != NULL && list->cmds[i].src->gpuView;
+	lastSurface = surface, lastList = list, lastCount = list->count, lastFrame = Gpu_frameNo, lastAnswer = answer;
+	return answer;
+}
+
+/* GPUCMD_MATRIX: out = M * (r, g, b, a) + offset over the view's rectangle of the scene.
+   The texture combiner has no matrix, but DOT3 is one row of it: 4 * sum over r,g,b of (a_k - 1/2) * (b_k - 1/2)
+   (only r, g, b: DOT3_RGBA just writes the result to alpha too, so an offset cannot ride in alpha; the
+   first version tried and Kingdom's night came out brighter instead of darker).
+     stage 0: a = rgb / 2 + 1/2
+     stage 1: DOT3 with b_k = 1/2 + m_k / (2S)      -> D = sum(m_k c_k) / S   (S = 1, 2 or 4: D stays <= 1)
+     stage 2: D + (m_alpha + offset) / S             (ADD or SUBTRACT a constant)
+     stage 3: times S (the stage scale)              -> the row, clamped to 0..1 as in Flash
+   A row whose sum is below 0 before the offset is cut to 0 there (a positive offset then gives too much:
+   strong saturation matrices only). One pass per colour channel writes only that channel (the write
+   mask), all reading a copy of the scene taken first. Opaque scenes only (alpha = 1). The weights have
+   8 bits: a matrix entry is exact to 2S/255. Kingdom's night colour (its hand port has a shader for its
+   own three-step matrix; this is any matrix). */
+/* the matrix over rectangle x, y, w, h of target `dst` (the scene, or a GPU surface) */
+static void color_matrix_into(const GpuList *list, const GpuCmd *c, Target *dst, float x, float y, float w, float h)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	if (copyT.target == NULL || x + w > copyT.tw || y + h > copyT.rows) {
+		return;
+	}
+	const Number *m = list->matrices[c->color];
+	if (w <= 0 || h <= 0) {
+		return;
+	}
+	GpuCmd q = {0};
+	q.op = GPUCMD_IMAGE;
+	q.tint[0] = q.tint[1] = q.tint[2] = q.tint[3] = 1;
+	q.sx = x, q.sy = y, q.sw = w, q.sh = h, q.a = q.d = 1;
+	/* the picture so far -> copyT (same place) */
+	begin(copyT.target);
+	blend(100);
+	quad_target(dst, 0, 0, &q, 0, &plain);
+	/* copyT -> the picture, one channel at a time */
+	begin(dst->target);
+	scissor(dst, x, y, w, h);
+	blend(100);
+	static const GPU_WRITEMASK masks[3] = {GPU_WRITE_RED, GPU_WRITE_GREEN, GPU_WRITE_BLUE};
+	for (int r = 0; r < 3; r++) {
+		const Number *row = m + r * 5;
+		float bias = (float)(row[3] + row[4] / 255.0);
+		float pos = 0, big = fabsf(bias);
+		for (int k = 0; k < 3; k++) {
+			pos += row[k] > 0 ? (float)row[k] : 0;
+			big = fmaxf(big, fabsf((float)row[k]));
+		}
+		big = fmaxf(big, pos); /* D = sum / S must not pass 1 */
+		float S = big <= 1 ? 1 : big <= 2 ? 2 : 4;
+		quad_target(&copyT, 0, 0, &q, 0, &plain);
+		C3D_TexEnv *env = C3D_GetTexEnv(0);
+		C3D_TexEnvInit(env);
+		C3D_TexEnvSrc(env, C3D_RGB, GPU_TEXTURE0, GPU_CONSTANT, GPU_CONSTANT);
+		C3D_TexEnvFunc(env, C3D_RGB, GPU_MULTIPLY_ADD);
+		C3D_TexEnvSrc(env, C3D_Alpha, GPU_CONSTANT, 0, 0);
+		C3D_TexEnvFunc(env, C3D_Alpha, GPU_REPLACE);
+		C3D_TexEnvColor(env, C2D_Color32(128, 128, 128, 255));
+		env = C3D_GetTexEnv(1);
+		C3D_TexEnvInit(env);
+		C3D_TexEnvSrc(env, C3D_RGB, GPU_PREVIOUS, GPU_CONSTANT, 0);
+		C3D_TexEnvFunc(env, C3D_RGB, GPU_DOT3_RGB);
+		C3D_TexEnvSrc(env, C3D_Alpha, GPU_PREVIOUS, 0, 0);
+		C3D_TexEnvFunc(env, C3D_Alpha, GPU_REPLACE);
+		C3D_TexEnvColor(env, C2D_Color32f(fminf(fmaxf(0.5f + (float)row[0] / (2 * S), 0), 1), fminf(fmaxf(0.5f + (float)row[1] / (2 * S), 0), 1),
+			fminf(fmaxf(0.5f + (float)row[2] / (2 * S), 0), 1), 1));
+		env = C3D_GetTexEnv(2);
+		C3D_TexEnvInit(env);
+		C3D_TexEnvSrc(env, C3D_RGB, GPU_PREVIOUS, GPU_CONSTANT, 0);
+		C3D_TexEnvFunc(env, C3D_RGB, bias < 0 ? GPU_SUBTRACT : GPU_ADD);
+		float b = fminf(fabsf(bias) / S, 1);
+		C3D_TexEnvColor(env, C2D_Color32f(b, b, b, 1));
+		env = C3D_GetTexEnv(3);
+		C3D_TexEnvInit(env); /* REPLACE previous */
+		C3D_TexEnvScale(env, C3D_RGB, S == 1 ? GPU_TEVSCALE_1 : S == 2 ? GPU_TEVSCALE_2 : GPU_TEVSCALE_4);
+		for (int k = 4; k < 6; k++)
+			C3D_TexEnvInit(C3D_GetTexEnv(k));
+		C3D_DepthTest(false, GPU_ALWAYS, masks[r]);
+		C2D_Flush();
+	}
+	/* citro2d's own state back (its texture combiner, the write mask) */
+	C2D_Prepare();
+	C3D_DepthTest(false, GPU_ALWAYS, GPU_WRITE_COLOR);
+	C2D_SetTintMode(C2D_TintMult);
+	currentBlend = -1;
+	blend(GPUBLEND_NORMAL);
+}
+
+static void color_matrix(const GpuList *list, const GpuCmd *c, const PortView *v, int eye)
+{
+	float x = v->x + c->fx * v->scale, y = v->y + c->fy * v->scale, w = c->fw * v->scale, h = c->fh * v->scale;
+	if (x < v->x) {
+		w -= v->x - x, x = v->x;
+	}
+	if (y < v->y) {
+		h -= v->y - y, y = v->y;
+	}
+	if (x + w > v->x + v->w) {
+		w = v->x + v->w - x;
+	}
+	if (y + h > v->y + v->h) {
+		h = v->y + v->h - y;
+	}
+	color_matrix_into(list, c, &scene[eye], x, y, w, h);
+	scissor(&scene[eye], v->x, v->y, v->w, v->h);
+}
+
+/* a GPU surface (a bitmap's own pixels: no view scale) */
+static void color_matrix_surface(const GpuList *list, const GpuCmd *c, Target *s)
+{
+	float x = c->fx < 0 ? 0 : c->fx, y = c->fy < 0 ? 0 : c->fy;
+	float w = c->fx + c->fw - x, h = c->fy + c->fh - y;
+	const BitmapData *bd = c->target;
+	if (x + w > bd->width) {
+		w = (float)bd->width - x;
+	}
+	if (y + h > bd->height) {
+		h = (float)bd->height - y;
+	}
+	color_matrix_into(list, c, s, x, y, w, h);
+	clip_off();
+	begin(s->target);
+}
+
+/* ---- surfaces composed when they are read (as the Kingdom hand port's player: compose_surface) ----
+   Played in list order, every command for another target switched the render target: Kingdom stamps a
+   light into PlayState.darkness between the torches' own draws, and a translated program draws
+   everything into its camera buffer (a surface) as well, so a frame switched targets dozens of times
+   and emptied citro3d's GX queue in the middle of every frame (begin: SPLIT_BUDGET), the CPU waiting for
+   the GPU each time. Now a command into a surface waits until something reads that surface (or the
+   frame ends) and the surface's waiting commands are played together. The order that matters is kept:
+   - a command reading surface U plays U's earlier commands first (and only those);
+   - before a command writes surface T, every waiting command that reads T is played (it must see T
+     as it was);
+   - a command that reads the scene (a camera picture, a reflection) is played at once, since the scene
+     goes on. */
+#define LAZY_MAX (MAX_SURFACES * 2)
+typedef struct Lazy {
+	const BitmapData *bd;
+	Target *t;      /* NULL: no surface could be made (its commands are dropped, the owner is told) */
+	int next;       /* its first command not played yet */
+	uint64_t reads; /* the lazies its waiting commands read (bit = index in lazy[]: LAZY_MAX 64) */
+} Lazy;
+static Lazy lazy[LAZY_MAX];
+static int lazyCount;
+static Target *cur; /* the render target in use: switching is expensive, so only on a change */
+
+static void use_target(Target *t)
+{
+	if (cur != t) {
+		cur = t;
+		begin(t->target);
+	}
+}
+
+/* create: the surface gets a command this frame (a surface only read is not made here: image() then
+   shows a new automatic surface's CPU pixels, gpuSeed) */
+static int lazy_index(const BitmapData *bd, bool create)
+{
+	int k = 0;
+	while (k < lazyCount && lazy[k].bd != bd)
+		k++;
+	if (k == lazyCount) {
+		if (lazyCount == LAZY_MAX) {
+			return -1;
+		}
+		lazy[k].bd = bd, lazy[k].next = 0, lazy[k].reads = 0, lazy[k].t = NULL;
+		lazyCount++;
+	}
+	if (lazy[k].t == NULL) {
+		lazy[k].t = surface_of(bd, create);
+		if (lazy[k].t != NULL && create && lazy[k].t->target == NULL) {
+			lazy[k].t = NULL; /* parked, and surfaces_prepare found no video memory for it */
+		}
+		if (lazy[k].t == NULL && create) {
+			((BitmapData *)bd)->gpuLost = true; /* the owner draws it again next frame */
+			Gpu_wantCollect = true; /* dead bitmaps may hold surface slots */
+		}
+	}
+	return k;
+}
+
+static bool reads_scene(const GpuCmd *c)
+{
+	return c->op == GPUCMD_REFLECT || (c->src != NULL && c->src->gpuView);
+}
+
+static void lazy_flush(const GpuList *list, int li, int upto, int eye)
+{
+	Lazy *L = &lazy[li];
+	for (int k = L->next; k < upto; k++) {
+		const GpuCmd *c = &list->cmds[k];
+		if (c->target != L->bd) {
+			continue;
+		}
+		L->next = k + 1;
+		if (c->src != NULL && c->src != L->bd && c->src->gpuSurface) {
+			int ui = lazy_index(c->src, false);
+			if (ui >= 0) {
+				lazy_flush(list, ui, k, eye);
+			}
+		}
+		if (L->t == NULL) {
+			Gpu3ds_diag[1]++;
+			continue;
+		}
+		Gpu3ds_diag[2]++;
+		use_target(L->t);
+		surface_cmd(c, L->t, eye);
+	}
+	if (upto > L->next) {
+		L->next = upto;
+	}
+}
+
+/* command i draws into a surface: what it needs is noted, and drawn when somebody reads it */
+static void surface_seen(const GpuList *list, int i, int eye)
+{
+	const GpuCmd *c = &list->cmds[i];
+	int li = lazy_index(c->target, true);
+	if (li < 0) {
+		Gpu3ds_diag[1]++;
+		return;
+	}
+	/* waiting readers of this surface first */
+	for (int r = 0; r < lazyCount; r++)
+		if (r != li && (lazy[r].reads & (1ull << li))) {
+			lazy_flush(list, r, i, eye);
+			lazy[r].reads = 0;
+		}
+	if (c->src != NULL && c->src != c->target && c->src->gpuSurface) {
+		int ui = lazy_index(c->src, false);
+		if (ui >= 0) {
+			lazy[li].reads |= 1ull << ui;
+		}
+	}
+	if (reads_scene(c)) {
+		lazy_flush(list, li, i + 1, eye);
+		lazy[li].reads = 0;
+	}
+}
+
+static uint32_t earlyBytes; /* uploaded by play_early in this frame */
+
+/* Gpu_playNow: a GPU frame of its own while the game runs, with the surface commands recorded so far. No screen is
+   linked to a surface, so C3D_FrameEnd shows nothing; the read after it (C3D_SyncTextureCopy) waits for its end */
+static bool play_early(void)
+{
+	if (inRender) {
+		return false;
+	}
+	Gpu3ds_prepare();
+	C3D_FrameBegin(0);
+	uint32_t before = Gpu3ds_uploadedBytes;
+	splits = 0;
+	boundTex = NULL;
+	inRender = true;
+	profEye = 0;
+	lazyCount = 0;
+	cur = NULL;
+	for (int i = 0; i < Gpu_list.count; i++)
+		surface_seen(&Gpu_list, i, 0);
+	for (int k = 0; k < lazyCount; k++)
+		lazy_flush(&Gpu_list, k, Gpu_list.count, 0);
+	C2D_Flush();
+	clip_off();
+	memset(lazy, 0, sizeof lazy);
+	lazyCount = 0;
+	run.on = false;
+	inRender = false;
+	C3D_FrameEnd(0);
+	earlyBytes += Gpu3ds_uploadedBytes - before;
+	return true;
+}
+
+static void play(const GpuList *list, int eye)
+{
+	prof_to(PROF_OTHER);
+	profEye = eye;
+	cur = &scene[eye];
+	begin(cur->target);
+	if (scene[eye].fresh) { /* a new picture starts black */
+		C2D_DrawRectSolid(0, 0, 0.5f, (float)scene[eye].tw, (float)scene[eye].rows, C2D_Color32(0, 0, 0, 255));
+		scene[eye].fresh = false;
+	}
+	lazyCount = 0;
+	for (int vi = 0; vi < Port_viewCount; vi++) {
+		const PortView *v = &Port_views[vi];
+		Place pl = {v->x, v->y, v->scale, {v->tint[0], v->tint[1], v->tint[2], v->tint[3]}};
+		use_target(&scene[eye]);
+		scissor(&scene[eye], v->x, v->y, v->w, v->h);
+		for (int i = 0; i < list->count; i++) {
+			const GpuCmd *c = &list->cmds[i];
+			if (c->target != NULL) {
+				/* surfaces are filled while the first camera is played. The right eye fills a surface
+				   again only if it shows a camera picture (which differs per eye). */
+				if (vi != 0 || (eye != 0 && !reads_view(list, c->target) && !eye_shifted(list, c->target))) {
+					continue;
+				}
+				surface_seen(list, i, eye);
+				continue;
+			}
+			if (c->view != v->buffer) {
+				continue;
+			}
+			if (c->src != NULL && c->src->gpuSurface && vi == 0) {
+				int ui = lazy_index(c->src, false);
+				if (ui >= 0) {
+					lazy_flush(list, ui, i, eye);
+				}
+			}
+			if (cur != &scene[eye]) {
+				use_target(&scene[eye]);
+				scissor(&scene[eye], v->x, v->y, v->w, v->h);
+			}
+			int slot = c->op == GPUCMD_FILL ? PROF_FILL : c->op == GPUCMD_IMAGE ? PROF_IMAGE : c->op == GPUCMD_REFLECT ? PROF_REFLECT
+				: c->op == GPUCMD_MATRIX ? PROF_MATRIX : PROF_MOSAIC;
+			int was = prof_to(slot);
+			profCmds[eye][slot]++;
+			if (c->op == GPUCMD_REFLECT && !c->cont) {
+				scene_to_copy(&scene[eye]);
+				begin(scene[eye].target);
+				cur = &scene[eye];
+				scissor(&scene[eye], v->x, v->y, v->w, v->h);
+				blend(GPUBLEND_NORMAL);
+			}
+			if (c->op == GPUCMD_MOSAIC) {
+				mosaic(v, eye, (int)c->color);
+			} else if (c->op == GPUCMD_MATRIX) {
+				color_matrix(list, c, v, eye);
+			} else {
+				draw_cmd(c, eye ? c->dx : 0, &pl, eye);
+			}
+			if (c->op == GPUCMD_MOSAIC || c->op == GPUCMD_MATRIX) {
+				cur = &scene[eye]; /* both end drawing into the scene again */
+			}
+			prof_to(was);
+		}
+		if (vi == 0) { /* what nothing read this frame: the surfaces keep it for later frames */
+			for (int k = 0; k < lazyCount; k++)
+				lazy_flush(list, k, list->count, eye);
+		}
+	}
+	C2D_Flush();
+	clip_off();
+	/* lazy[] is a root of the collector (.bss): its bitmaps of this frame must not stay alive after it, nor
+	   the surfaces they hold (code scan KS-09: only lazyCount was reset) */
+	memset(lazy, 0, sizeof lazy);
+	lazyCount = 0;
+}
+
+/* PARKED SURFACES. Video memory holds a few large surfaces (6 MB in two banks), and a surface kept it as long as its
+   bitmap lived, also when nothing drew it any more (a menu's picture behind the game): a new one then found no room and
+   went to the CPU, 10 to 50 times slower. Now, when one was refused, the surface not used for the longest time (at
+   least PARK_IDLE frames) moves its texture to linear memory, until a block of the wanted size is free. A parked
+   surface is drawn from there; before a frame that draws INTO it, it moves back. Both copies are made by the GPU
+   between two frames (the same tiles, so a plain copy). */
+#ifndef PARK_IDLE
+#define PARK_IDLE 30
+#endif
+uint32_t Gpu3ds_parks, Gpu3ds_unparks;
+static void tiles_copy(C3D_Tex *from, C3D_Tex *to)
+{
+	C3D_SyncTextureCopy((u32 *)from->data, 0, (u32 *)to->data, 0, from->size, 8); /* 8: copy as it is */
+}
+
+static bool park_one(const Target *keep, uint32_t idle)
+{
+	Target *oldest = NULL;
+	for (int i = 0; i < MAX_SURFACES; i++) {
+		Target *s = &surfaces[i];
+		if (s == keep || s->owner == 0 || s->target == NULL || s->fresh || renderFrame - s->usedFrame < idle) {
+			continue;
+		}
+		if (oldest == NULL || renderFrame - s->usedFrame > renderFrame - oldest->usedFrame) {
+			oldest = s;
+		}
+	}
+	C3D_Tex tex;
+	if (oldest == NULL || !tex_rows(&tex, oldest->tw, oldest->th, oldest->rows, false)) {
+		return false;
+	}
+	/* no dirty line of what was there before may be written over the copy later (the CPU never reads it) */
+	GSPGPU_FlushDataCache(tex.data, tex.size);
+	tiles_copy(&oldest->tex, &tex);
+	C3D_TexSetFilter(&tex, oldest->smooth ? GPU_LINEAR : GPU_NEAREST, oldest->smooth ? GPU_LINEAR : GPU_NEAREST);
+	C3D_TexSetWrap(&tex, GPU_CLAMP_TO_EDGE, GPU_CLAMP_TO_EDGE);
+	C3D_RenderTargetDelete(oldest->target);
+	C3D_TexDelete(&oldest->tex);
+	oldest->target = NULL;
+	oldest->tex = tex;
+	oldest->parked = true;
+	Gpu3ds_parks++;
+	return true;
+}
+
+static void surfaces_prepare(void)
+{
+#ifdef PARK_TEST /* frames: every surface not used for so many is parked: pictures must not change */
+	while (park_one(NULL, PARK_TEST))
+		;
+#endif
+	if (vramWanted != 0) {
+		void *probe;
+		while ((probe = vramAlloc(vramWanted)) == NULL && park_one(NULL, PARK_IDLE))
+			;
+		if (probe != NULL) {
+			vramFree(probe);
+		}
+		vramWanted = 0;
+	}
+	/* the parked ones this frame draws into */
+	for (int i = 0; i < Gpu_list.count; i++) {
+		const BitmapData *bd = Gpu_list.cmds[i].target;
+		if (bd == NULL || (i > 0 && Gpu_list.cmds[i - 1].target == bd)) {
+			continue;
+		}
+		Target *s = NULL;
+		for (int k = 0; k < MAX_SURFACES && s == NULL; k++)
+			if (surfaces[k].parked && surfaces[k].owner == AS3_HIDE(bd)) {
+				s = &surfaces[k];
+			}
+		if (s == NULL) {
+			continue;
+		}
+		Target n = *s;
+		n.target = NULL;
+		bool made;
+		while (!(made = target_new(&n, s->tw, s->th, s->rows)) && park_one(s, PARK_IDLE))
+			;
+		if (!made) {
+			continue; /* (lazy_index: lost, as a surface that could not be made) */
+		}
+		tiles_copy(&s->tex, &n.tex);
+		C3D_TexDelete(&s->tex); /* (the copy is done: C3D_SyncTextureCopy waits; nothing draws between two frames) */
+		n.parked = false;
+		n.fresh = false;
+		*s = n;
+		Gpu3ds_unparks++;
+	}
+}
+
+/* video memory for `bytes` in one piece, if surfaces nobody uses now can make it */
+bool Gpu3ds_vramRoom(size_t bytes)
+{
+	void *probe;
+	while ((probe = vramAlloc(bytes)) == NULL && park_one(NULL, PARK_IDLE))
+		;
+	if (probe == NULL) {
+		Gpu_wantCollect = true;
+		return false;
+	}
+	vramFree(probe);
+	return true;
+}
+
+bool Gpu3ds_wantLower; /* the game has a lower screen of its own: only then its picture has memory (330 KB) */
+
+void Gpu3ds_prepare(void)
+{
+	/* render targets are deleted only here, outside a frame: C3D_RenderTargetDelete inside one is a
+	   panic (svcBreak in citro3d's renderqueue.c; Mode in Azahar, 2026-11-27) */
+	free_retired_targets();
+	if (Gpu3ds_wantLower && lower.target == NULL && Gpu3ds_vramRoom(target_bytes(320, 240))) {
+		target_make(&lower, 320, 240);
+	}
+	surfaces_prepare();
+	/* a game picture of another size (e.g. 400x300) needs bigger scene textures. Textures that
+	   the GPU may still be using must not be deleted in the middle of a frame, so this is done
+	   before C3D_FrameBegin. */
+	if (Port_sceneW <= 0 || Port_sceneH <= 0) {
+		return;
+	}
+	if (!target_make(&scene[0], Port_sceneW, Port_sceneH)) {
+		/* nothing would be shown at all (both screens black): say why, once */
+		static bool said;
+		if (!said) {
+			said = true;
+			char line[120];
+			snprintf(line, sizeof line, "GPU: the %dx%d scene texture could not be made (VRAM free %lu KB)", Port_sceneW, Port_sceneH,
+				(unsigned long)(vramSpaceFree() / 1024));
+			Port_note(line);
+		}
+	}
+	if (Port_stereo || scene[1].target != NULL) {
+		target_make(&scene[1], Port_sceneW, Port_sceneH);
+	}
+	/* `small` (GPUCMD_MOSAIC: the scene, at most 400x240, at half size or less): made the first time
+	   a list has a mosaic, here because a render target must not be made inside a frame */
+	if (small.target == NULL) {
+		for (int i = 0; i < Gpu_list.count; i++)
+			if (Gpu_list.cmds[i].op == GPUCMD_MOSAIC) {
+				target_make(&small, 202, 122);
+				break;
+			}
+	}
+	/* copyT (GPUCMD_MATRIX: a copy of the scene): the first time a list has a colour matrix, then
+	   kept at the scene's size (made before the frame: Gpu_list is already recorded) */
+	bool reflects = false; /* a reflection into the scene reads a copy of it too (draw_cmd, KS-10) */
+	for (int i = 0; i < Gpu_list.count && !reflects; i++)
+		reflects = Gpu_list.cmds[i].op == GPUCMD_REFLECT && Gpu_list.cmds[i].target == NULL;
+	if (copyT.target != NULL || Gpu_list.matrixCount > 0 || reflects) {
+		/* as large as the scene and every surface a matrix goes over */
+		int w = Port_sceneW, h = Port_sceneH;
+		for (int i = 0; i < Gpu_list.count; i++) {
+			const GpuCmd *c = &Gpu_list.cmds[i];
+			if (c->op == GPUCMD_MATRIX && c->target != NULL) {
+				w = c->target->width > w ? c->target->width : w;
+				h = c->target->height > h ? c->target->height : h;
+			}
+		}
+		if (copyT.target == NULL || pow2(w, 64) > copyT.tw || rows_of(h) > copyT.rows) {
+			target_make(&copyT, w > copyT.tw ? w : copyT.tw, h > copyT.rows - 8 ? h : copyT.rows - 8);
+		}
+	}
+}
+
+bool Gpu3ds_showSurfaces;
+
+/* Gpu3ds_showSurfaces: the surfaces into the lower screen's picture, in a 3 x 2 grid of 106 x 120 cells */
+static void show_surfaces(void)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	begin(lower.target);
+	blend(100);
+	C2D_DrawRectSolid(0, 0, 0.5f, (float)lower.tw, (float)lower.rows, C2D_Color32(40, 0, 40, 255));
+	int cell = 0;
+	for (int i = 0; i < MAX_SURFACES && cell < 6; i++) {
+		Target *s = &surfaces[i];
+		const BitmapData *bd = AS3_UNHIDE(const BitmapData *, s->owner);
+		if (s->owner == 0 || (s->target == NULL && !s->parked) || bd == NULL) {
+			continue;
+		}
+		float cw = 106, ch = 120, k = fminf(cw / (float)bd->width, ch / (float)bd->height);
+		GpuCmd c;
+		memset(&c, 0, sizeof c);
+		c.sw = (float)bd->width, c.sh = (float)bd->height, c.a = c.d = k;
+		c.tx = (float)(cell % 3) * cw, c.ty = (float)(cell / 3) * ch;
+		c.tint[0] = c.tint[1] = c.tint[2] = c.tint[3] = 1;
+		c.smooth = 1;
+		blend(GPUBLEND_NORMAL);
+		quad_target(s, 0, 0, &c, 0, &plain);
+		cell++;
+	}
+	C2D_Flush();
+	lower.fresh = false;
+}
+
+/* THE LOWER SCREEN'S PICTURE STAYS WHILE NOTHING IN IT CHANGES. A game's own lower screen (PortHooks_drawBottom) is recorded
+   anew every frame, mostly the same commands with the same pictures: they were all drawn again (Level Up!: 1 ms a frame).
+   `kept`: the commands it was drawn from, with the texture each picture had and the pixels that were in it. */
+static struct Kept {
+	GpuCmd c;
+	uint32_t serial, gen;
+} *kept;
+static GpuSeg *keptSegs;
+static int keptCount = -1, keptCap, keptSegCap, keptAge; /* count -1: the picture is not known */
+#define KEPT_FRAMES 60 /* drawn at least this often all the same */
+uint32_t Gpu3ds_lowerKept;
+
+static bool lower_cmd(const GpuCmd *c, const BitmapData *view)
+{
+	return c->target == NULL && c->view == view;
+}
+
+/* the picture of command c is a plain texture that holds its pixels: which one (0: it is not, its picture may change unseen) */
+static uint32_t lower_serial(const GpuCmd *c)
+{
+	const BitmapData *bd = c->src;
+	const Tex *t = bd != NULL ? bd->gpu : NULL;
+	return t == NULL || bd->gpuSurface || bd->gpuView || bd->stageCanvas || bd->gpuGen != bd->gen ? 0 : t->serial;
+}
+
+static bool lower_same(const GpuList *list, const BitmapData *view)
+{
+	if (keptCount < 0 || ++keptAge >= KEPT_FRAMES) {
+		return false;
+	}
+	int n = 0, s = 0;
+	for (int i = 0; i < list->count; i++) {
+		const GpuCmd *c = &list->cmds[i];
+		if (!lower_cmd(c, view)) {
+			continue;
+		}
+		if (n >= keptCount) {
+			return false;
+		}
+		const struct Kept *k = &kept[n++];
+		GpuCmd is = *c;
+		is.seg0 = 0; /* (where the pieces are in this frame's list) */
+		if (memcmp(&is, &k->c, sizeof is) != 0) {
+			return false;
+		}
+		if (c->op == GPUCMD_IMAGE && (lower_serial(c) != k->serial || c->src->gen != k->gen)) {
+			return false;
+		}
+		if (c->segN > 0) {
+			if (memcmp(&list->segs[c->seg0], &keptSegs[s], sizeof(GpuSeg) * (size_t)c->segN) != 0) {
+				return false;
+			}
+			s += c->segN;
+		}
+	}
+	if (n != keptCount) {
+		return false;
+	}
+	for (int i = 0; i < list->count; i++) /* shown, so not idle (sweep_idle) */
+		if (lower_cmd(&list->cmds[i], view) && list->cmds[i].op == GPUCMD_IMAGE) {
+			((Tex *)list->cmds[i].src->gpu)->usedFrame = renderFrame;
+		}
+	return true;
+}
+
+/* after it was drawn: remember from what */
+static void lower_keep(const GpuList *list, const BitmapData *view)
+{
+	int n = 0, s = 0;
+	keptCount = -1, keptAge = 0;
+	for (int i = 0; i < list->count; i++)
+		if (lower_cmd(&list->cmds[i], view)) {
+			n++, s += list->cmds[i].segN > 0 ? list->cmds[i].segN : 0;
+		}
+	if (n > keptCap) {
+		struct Kept *more = realloc(kept, sizeof *more * (size_t)(n + 64));
+		if (more == NULL) {
+			return;
+		}
+		kept = more, keptCap = n + 64;
+	}
+	if (s > keptSegCap) {
+		GpuSeg *more = realloc(keptSegs, sizeof *more * (size_t)(s + 64));
+		if (more == NULL) {
+			return;
+		}
+		keptSegs = more, keptSegCap = s + 64;
+	}
+	n = s = 0;
+	for (int i = 0; i < list->count; i++) {
+		const GpuCmd *c = &list->cmds[i];
+		if (!lower_cmd(c, view)) {
+			continue;
+		}
+		struct Kept *k = &kept[n++];
+		memcpy(&k->c, c, sizeof *c);
+		k->c.seg0 = 0;
+		k->serial = k->gen = 0;
+		if (c->op == GPUCMD_IMAGE) {
+			k->serial = lower_serial(c);
+			if (k->serial == 0) {
+				return; /* a surface, a camera's picture: drawn every frame */
+			}
+			k->gen = c->src->gen;
+		} else if (c->op != GPUCMD_FILL) {
+			return;
+		}
+		if (c->segN > 0) {
+			memcpy(&keptSegs[s], &list->segs[c->seg0], sizeof(GpuSeg) * (size_t)c->segN);
+			s += c->segN;
+		}
+	}
+	keptCount = n;
+}
+
+void Gpu3ds_render(const GpuList *list, bool game, const BitmapData *bottomView)
+{
+	Gpu3ds_uploadedBytes = earlyBytes;
+	earlyBytes = 0;
+	splits = 0; /* C3D_FrameBegin has just emptied the queue */
+	boundTex = NULL;
+	inRender = true;
+	profT = svcGetSystemTick();
+	profEye = 0, profSlot = PROF_OTHER;
+	profOn = Gpu3ds_profiling;
+	profFrames++;
+	if (game && scene[0].target != NULL) {
+		linear_compact(); /* before the first command: C3D_FrameBegin has waited for the last frame */
+		play(list, 0);
+		if (Port_stereo && scene[1].target != NULL) {
+			play(list, 1);
+		}
+		renderFrame++; /* only drawn game frames age textures: a pause does not free them all */
+		sweep_idle();
+		free_retired();
+	}
+	prof_to(PROF_OTHER);
+	profEye = 0;
+	if (bottomView != NULL && lower.target != NULL && !lower.fresh && !Gpu3ds_showSurfaces && lower_same(list, bottomView)) {
+		Gpu3ds_lowerKept++;
+	} else if (bottomView != NULL && lower.target != NULL) {
+		static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+		prof_to(PROF_BOTTOM);
+		begin(lower.target);
+		/* clear it first: video memory is NOT empty on a real console. Where the panel does not
+		   paint, the Homebrew Launcher's last picture showed through (Azahar starts with zeros,
+		   so only the real 3DS showed it) */
+		blend(100);
+		C2D_DrawRectSolid(0, 0, 0.5f, (float)lower.tw, (float)lower.rows, C2D_Color32(0, 0, 0, 255));
+		blend(GPUBLEND_NORMAL);
+		lower.fresh = false;
+		for (int i = 0; i < list->count; i++)
+			if (list->cmds[i].target == NULL && list->cmds[i].view == bottomView &&
+				(list->cmds[i].op != GPUCMD_IMAGE || !quad_again(&list->cmds[i], 0))) {
+				draw_cmd(&list->cmds[i], 0, &plain, 0);
+			}
+		C2D_Flush();
+		lower_keep(list, bottomView);
+		prof_to(PROF_OTHER);
+	}
+	if (Gpu3ds_showSurfaces && lower.target != NULL) {
+		show_surfaces();
+	}
+	if (splits > SPLIT_LEFT) { /* (PORT_SPLIT_TARGETS only) */
+		restart_queue(); /* room for presenting the screens */
+	}
+	prof_to(PROF_OTHER);
+	profOn = false;
+	inRender = false;
+}
+
+/* the first pixel of something `size` wide in the middle of `room`: a WHOLE pixel. 1:1 the picture is copied with the
+   nearest texel: half a pixel off (a picture of 137 rows), every pixel lies exactly between two texels and the 3DS takes
+   the one or the other as it likes, pixel by pixel: ragged lines and text nobody could read (Canabalt, Save Demo on a
+   New 3DS, 2026-12-04; the emulator always takes the same one). The PC's picture rounds down too */
+static float middle(float room, float size)
+{
+	return floorf((room - size) / 2);
+}
+
+/* the whole scene (or a part of it) as one quad on a screen */
+static void show(int eye, float sx, float sy, float sw, float sh, float x, float y, float scale)
+{
+	static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+	GpuCmd c;
+	memset(&c, 0, sizeof c);
+	c.sx = sx, c.sy = sy, c.sw = sw, c.sh = sh;
+	c.a = c.d = scale;
+	c.tx = x - scale * sx, c.ty = y - scale * sy;
+	c.tint[0] = c.tint[1] = c.tint[2] = c.tint[3] = 1;
+	c.smooth = scale != (float)(int)scale;
+	blend(GPUBLEND_NORMAL);
+	quad_target(&scene[eye], 0, 0, &c, 0, &plain);
+}
+
+void Gpu3ds_present(C3D_RenderTarget *top, C3D_RenderTarget *topRight, C3D_RenderTarget *bottom, bool stretch, bool mirror)
+{
+	if (scene[0].target == NULL) {
+		return;
+	}
+	float w = (float)Port_sceneW, h = (float)Port_sceneH;
+	/* no C2D_TargetClear needed: the screens have no depth buffer (see screen_target in main.c) and
+	   every screen starts with a full black rectangle below, so nothing old can stay */
+	/* the right eye only when it is a target of its own: the translated runtime passes the top screen twice
+	   (no stereo there), and it was drawn twice every frame (audit PF-24 / FPS-09) */
+	int eyes = topRight != NULL && topRight != top ? 2 : 1;
+	for (int i = 0; i < eyes; i++) {
+		begin(i == 0 ? top : topRight);
+		C2D_DrawRectSolid(0, 0, 0.5f, 400, 240, C2D_Color32(0, 0, 0, 255));
+		int eye = (i == 1 && Port_stereo && scene[1].target != NULL) ? 1 : 0;
+		if (scene[eye].fresh) {
+			continue; /* not drawn yet (play() clears it): the black screen, not what video memory held (code scan KS-64) */
+		}
+		if (Port_tall) { /* the part above the lower screen's (which shows the same picture, 240 rows further up) */
+			show(eye, 0, 0, w, h, middle(400, w), 480 - h, 1);
+		} else if (Port_windowed) {
+			/* a sharp 1:1 window of a picture that is larger than the screen (Flash_game.focus), or the part a game
+			   wants to be seen (PortHooks_view), drawn at the size it has on the screen */
+			float ww = (float)Port_windowW, wh = (float)Port_windowH;
+			show(eye, (float)Port_windowX, (float)Port_windowY, ww, wh, middle(400, ww), middle(240, wh), 1);
+		} else {
+			float sx = 400.0f / w, sy = 240.0f / h;
+			if (!stretch) {
+				if (sx > sy) { sx = sy; }
+				/* a picture that is a little smaller than the screen is shown 1:1 (sharp pixels) */
+				if (sx > 1.0f && sx < 2.0f) {
+					sx = 1.0f;
+				}
+				show(eye, 0, 0, w, h, middle(400, w * sx), middle(240, h * sx), sx);
+			} else {
+				/* fill the screen: the two axes may be scaled differently */
+				static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+				GpuCmd c;
+				memset(&c, 0, sizeof c);
+				c.sw = w, c.sh = h, c.a = sx, c.d = sy;
+				c.tint[0] = c.tint[1] = c.tint[2] = c.tint[3] = 1;
+				c.smooth = true;
+				blend(GPUBLEND_NORMAL);
+				quad_target(&scene[eye], 0, 0, &c, 0, &plain);
+			}
+		}
+	}
+	begin(bottom);
+	C2D_DrawRectSolid(0, 0, 0.5f, 320, 240, C2D_Color32(0, 0, 0, 255));
+	if (mirror) { /* PORT_BOTTOM_MIRROR: the game picture again (once drawn: KS-64) */
+		if (!scene[0].fresh) {
+			show(0, 0, 0, w, h, Port_mirrorX, Port_mirrorY, Port_mirrorScale);
+		}
+	}
+	else if (lower.target != NULL && !lower.fresh) {
+		static const Place plain = {0, 0, 1, {1, 1, 1, 1}};
+		GpuCmd c;
+		memset(&c, 0, sizeof c);
+		c.sw = 320, c.sh = 240, c.a = c.d = 1;
+		c.tint[0] = c.tint[1] = c.tint[2] = c.tint[3] = 1;
+		blend(GPUBLEND_NORMAL);
+		quad_target(&lower, 0, 0, &c, 0, &plain);
+	}
+	C2D_Flush();
+	currentBlend = -1;
+}

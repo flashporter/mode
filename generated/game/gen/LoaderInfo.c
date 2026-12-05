@@ -1,0 +1,61 @@
+/* flash/display/LoaderInfo.as (translated by as2c: do not edit, fix the tool) */
+#include "../game.h"
+
+static const GameVT LoaderInfo_gvt = {
+	.EventDispatcher_addEventListener = (void *)EventDispatcher_addEventListener,
+	.EventDispatcher_removeEventListener = (void *)EventDispatcher_removeEventListener,
+	.EventDispatcher_eventParent = (void *)EventDispatcher_eventParent,
+	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
+	.IEventDispatcher_addEventListener = (void *)EventDispatcher_addEventListener,
+	.IEventDispatcher_removeEventListener = (void *)EventDispatcher_removeEventListener,
+	.IEventDispatcher_dispatchEvent = (void *)EventDispatcher_dispatchEvent,
+	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
+	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
+};
+const As3Class LoaderInfo_class = {
+	"LoaderInfo", &EventDispatcher_class, (void *(*)(void))LoaderInfo_new,
+	.gvt = &LoaderInfo_gvt,
+};
+
+LoaderInfo *LoaderInfo_new(void)
+{
+	LoaderInfo *self = as3_alloc_obj(sizeof *self);
+	self->klass = &LoaderInfo_class;
+	EventDispatcher_fields((EventDispatcher *)self);
+	LoaderInfo_fields((LoaderInfo *)self);
+	LoaderInfo_ctor(self);
+	return self;
+}
+
+void LoaderInfo_ctor(LoaderInfo *self)
+{
+	SUPER(EventDispatcher_ctor((EventDispatcher *)self, NULL));
+}
+
+/* the field initialisers of a library class: run by every X_new before the constructors */
+void LoaderInfo_fields(LoaderInfo *self)
+{
+	AS3_STORE_WB(const char *, self->url, "file:///game.swf");
+	AS3_STORE_WB(const char *, self->loaderURL, "file:///game.swf");
+	self->bytesLoaded = 1;
+	self->bytesTotal = 1;
+	AS3_STORE_WB(const char *, self->contentType, "application/x-shockwave-flash");
+	self->frameRate = 30;
+	self->width = 0;
+	self->height = 0;
+	self->swfVersion = 10;
+	self->actionScriptVersion = 3;
+	AS3_STORE_WB_ANY(self->parameters, any_obj(Dict_new()));
+	self->loader = ANY_NULL;
+	AS3_STORE_WB(EventDispatcher *, self->sharedEvents, EventDispatcher_new(NULL));
+	self->applicationDomain = ANY_NULL;
+	self->isURLInaccessible = false;
+	self->childAllowsParent = true;
+	self->parentAllowsChild = true;
+	self->sameDomain = true;
+	self->bytes = ANY_NULL;
+}
+
+void LoaderInfo_static_init(void)
+{
+}

@@ -1,0 +1,83 @@
+/* The per-game hooks of a translated game (docs/PORTING_GUIDE.md section 7.1).
+ *
+ * tools/port.py writes their default versions into translated/game/gen/PortHooks.c, so every game has
+ * them and nothing changes for a game that does not replace them. A game replaces one in its own
+ * port/common/PortHooks.c, port/3ds/PortHooks.c or port/pc/PortHooks.c (the override system,
+ * tools/port_override.py), with the game's own types at hand (the file includes game.h).
+ *
+ *   PortHooks_drawBottom   the lower screen (320 x 240), drawn after every game frame into dst (an opaque
+ *                          CPU bitmap, its last picture still in it). false = the default: the stage
+ *                          again, as large as fits, and the stylus points at it (Flash_fitBottom).
+ *                          While a game draws its own lower screen, the stylus is not a mouse.
+ *
+ * The helpers below draw into such a picture; text uses the Flash layer's fonts ("system" is Flixel's
+ * nokiafc22; the sizes tools/port.py makes: 8, 10, 12, 16, 20, 24, 32, ...).
+ */
+#ifndef PORT_HOOKS_H
+#define PORT_HOOKS_H
+#include "game/game.h"
+#include "../common/mapview.h"
+#include "../common/relief.h"
+
+bool PortHooks_drawBottom(BitmapData *dst);
+
+/*   PortHooks_layer        (Flixel 2.5) asked for every FlxSprite (texts, buttons, particles too) and FlxTilemap before
+ *                          it is drawn: false = not drawn (the lower screen shows it already); else *depth, 0 when it
+ *                          is asked: -1 = out of the screen .. 0 = on it .. +1 = far away (the 3D slider; flash.h
+ *                          Stereo_enter). A thing drawn over another is never behind it: the eyes would not agree.
+ *                          Only a game whose port/ defines it is asked (tools/port_override.py puts
+ *                          platform/flash/flixel25/ around the generated draw functions then).
+ */
+bool PortHooks_layer(void *object, float *depth);
+
+/* FlxG.state when it is a T, else NULL (also while the preloader runs; Flixel 2.5) */
+#define PORT_STATE(T) ((T *)(FlxG__game != NULL && FlxG__game->_state != NULL && as3_is(FlxG__game->_state, &T##_class) ? FlxG__game->_state : NULL))
+
+/* a filled rectangle (colour 0xAARRGGBB; an alpha below 0xFF is blended) */
+void PortHooks_rect(BitmapData *dst, int x, int y, int w, int h, uint32_t color);
+/* text in the box x .. x + w, lines split at '\n'; align "left", "center" or "right"; font NULL = "system" */
+void PortHooks_text(BitmapData *dst, int x, int y, int w, const char *text, int size, uint32_t color, const char *align,
+	const char *font);
+/* a framed bar, full at value = max */
+void PortHooks_bar(BitmapData *dst, int x, int y, int w, int h, Number value, Number max, uint32_t color);
+/* Touch buttons on a game's own lower screen. A touch there is the mouse button on the Flixel button with this label
+   text, as a FLASH_KEY_MOUSE key line with a label (flash_port.h); a touch anywhere else is the console button TOUCH of
+   the key lines. Call it in PortHooks_drawBottom for each area, every time; true while it is touched. */
+bool PortHooks_touchArea(int x, int y, int w, int h, const char *label);
+/* This part of the lower screen stands for a part of the stage (in the SWF's own pixels): the stylus there is the mouse at
+   that place. For buttons with pictures of their own, drawn here instead of above, and for a map to tap or to draw on. Call it
+   every time as PortHooks_touchArea; the first area that has the touch takes it. True while it is touched. */
+bool PortHooks_touchStage(int x, int y, int w, int h, Number stageX, Number stageY, Number stageW, Number stageH);
+/* this key (flash.ui.Keyboard code) is down until the next picture: if (PortHooks_touchArea(..., "jump")) PortHooks_key(38); */
+void PortHooks_key(uint32_t keyCode);
+/* The top screen shows this part of the stage (in the SWF's own pixels), as large as fits but never enlarged, instead of the
+   whole of it: for what is left when a panel went to the lower screen. It stays until it is changed; w = 0: the whole. */
+void PortHooks_view(Number x, Number y, Number w, Number h);
+/* a whole picture with its top-left corner at x, y (a sprite's framePixels, a text's) */
+void PortHooks_picture(BitmapData *dst, const BitmapData *picture, Number x, Number y, Number scale, Number alpha);
+/* The game's own sprites on the lower screen, as the game draws them (colours, transparency, animation): a transparent picture
+   of this size (the camera's), empty at the beginning of each frame. While a sprite is drawn that belongs to the lower screen,
+   the port/ file puts it in the place of the camera's buffer. PortHooks_drawBottom then shows it, at any place and size:
+   PortHooks_picture(dst, PortHooks_canvasPicture(), x, y, scale, 1). One size for the whole game; _canvasPicture: NULL when
+   nothing was drawn into it in this frame. */
+BitmapData *PortHooks_canvas(int w, int h);
+BitmapData *PortHooks_canvasPicture(void);
+/* text in lines of at most w pixels, split between words; returns its height (dst NULL: only that) */
+int PortHooks_textBox(BitmapData *dst, int x, int y, int w, const char *text, int size, uint32_t color, const char *align);
+/* one big touch button (PortHooks_touchArea) with this text (NULL = the label); on: drawn as the chosen one. The label of a
+   Flixel button: a touch is a click on it. Another label: the game does what it wants while this is true. */
+bool PortHooks_button(BitmapData *dst, int x, int y, int w, int h, const char *label, const char *text, bool on);
+/* the whole lower screen for a title screen that waits for a click: a touch anywhere is one */
+void PortHooks_start(BitmapData *dst, const char *title, const char *keys);
+/* every Flixel button of the state as a big touch button in this part of the screen; returns how many */
+int PortHooks_buttons(BitmapData *dst, int x, int y, int w, int h);
+/* A map in a window of the lower screen, larger than it (mapview.h): it follows hereX, hereY (in units of the map, mapW x mapH of
+   them), the stylus pulls it, MapView_zoom(v, zooms, count, +1 or -1) makes it larger or smaller. *left, *top: where the corner of
+   the map is on the screen, v->zoom: the pixels for one unit. The buttons in front of it (+ and -) are asked for before it. */
+void PortHooks_map(MapView *v, int x, int y, int w, int h, Number mapW, Number mapH, Number hereX, Number hereY, int *left, int *top);
+/* a picture with its corner at left, top, only what is in the window x, y, w, h */
+void PortHooks_pictureIn(BitmapData *dst, const BitmapData *picture, Number left, Number top, Number scale, int x, int y, int w, int h);
+/* frames shown so far (blinking) */
+extern uint32_t PortHooks_frame;
+
+#endif

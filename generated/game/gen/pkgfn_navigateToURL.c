@@ -1,0 +1,27 @@
+/* flash/net/navigateToURL.as (translated by as2c: do not edit, fix the tool) */
+#include "../game.h"
+
+const As3Class pkgfn_navigateToURL_class = {
+	"pkgfn_navigateToURL", NULL, (void *(*)(void))pkgfn_navigateToURL_new,
+};
+
+pkgfn_navigateToURL *pkgfn_navigateToURL_new(void)
+{
+	pkgfn_navigateToURL *self = as3_alloc_obj(sizeof *self);
+	self->klass = &pkgfn_navigateToURL_class;
+	pkgfn_navigateToURL_ctor(self);
+	return self;
+}
+
+void pkgfn_navigateToURL_ctor(pkgfn_navigateToURL *self)
+{
+}
+
+void pkgfn_navigateToURL_call(URLRequest *request, const char *window)
+{
+	As3_traceOn ? as3_trace(AS3_CAT("navigateToURL: ", (((request != NULL) ? AS3_NN(URLRequest *, request)->url : "null")))) : (void)0;
+}
+
+void pkgfn_navigateToURL_static_init(void)
+{
+}

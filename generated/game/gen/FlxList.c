@@ -1,0 +1,40 @@
+/* org/flixel/system/FlxList.as (translated by as2c: do not edit, fix the tool) */
+#include "../game.h"
+
+const As3Class FlxList_class = {
+	"FlxList", NULL, (void *(*)(void))FlxList_new,
+};
+
+FlxList *FlxList_new(void)
+{
+	FlxList *self = as3_alloc_obj(sizeof *self);
+	self->klass = &FlxList_class;
+	FlxList_ctor(self);
+	return self;
+}
+
+/**
+ * Creates a new link, and sets <code>object</code> and <code>next</code> to <code>null</code>.
+ */
+void FlxList_ctor(FlxList *self)
+{
+	AS3_STORE_WB(FlxObject *, self->object, NULL);
+	AS3_STORE_WB(FlxList *, self->next, NULL);
+}
+
+/**
+ * Clean up memory.
+ */
+void FlxList_destroy(FlxList *self)
+{
+	AS3_SELF(self);
+	AS3_STORE_WB(FlxObject *, self->object, NULL);
+	if (self->next != NULL) {
+		FlxList_destroy((FlxList *)self->next);
+	}
+	AS3_STORE_WB(FlxList *, self->next, NULL);
+}
+
+void FlxList_static_init(void)
+{
+}

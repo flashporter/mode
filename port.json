@@ -1,0 +1,22 @@
+{
+  "_about": "Settings read by FlashPorter's tools/port.py (docs/PORTING_GUIDE.md); \"translated\": how the game is translated, \"3ds\": what belongs to that console.",
+  "name": "mode",
+  "title": "Mode",
+  "description": "Mode (Flixel) for Nintendo 3DS",
+  "author": "Adam Atomic / FlashPorter",
+  "original_repo": "AdamAtomic/Mode",
+  "asset_root": "original/src",
+  "3ds": {
+    "keys": [
+      ["LEFT", 37, null, null],
+      ["RIGHT", 39, null, null],
+      ["UP", 38, null, null],
+      ["DOWN", 40, null, null],
+      ["B", 88, null, null],
+      ["A", 88, null, null],
+      ["Y", 67, null, null],
+      ["R", 67, null, null],
+      ["A", 67, "MenuState", null]
+    ]
+  }
+}

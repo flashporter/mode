@@ -1,0 +1,12 @@
+{"frame": "#d8eca0",
+ "icon": [
+  {"fill": "#13191a"},
+  {"pic": "original/src/data/dirt_top.png", "at": [12, 44], "scale": 2},
+  {"pic": "original/src/data/dirt_top.png", "at": [44, 44], "scale": 2},
+  {"pic": "original/src/data/spaceman.png", "crop": [0, 0, 8, 8], "at": [20, 20], "scale": 4},
+  {"rects": [[38, 18, 8, 4, "#d8eca0"]]}
+ ],
+ "banner": [
+  {"pic": "home/3ds/title.png", "crop": [72, 30, 256, 128]},
+  {"rects": [[84, 102, 92, 26, "#13191a"]]}
+ ]}
