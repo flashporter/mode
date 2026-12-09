@@ -1,6 +1,11 @@
 /* MenuState.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+static As3DynSite _dx4; /* a dynamic access's site */
+
 const char MenuState_ImgEnemy[] = "data/bot.png";
 const char MenuState_ImgGibs[] = "data/spawner_gibs.png";
 const char MenuState_ImgCursor[] = "data/cursor.png";
@@ -40,12 +45,6 @@ void MenuState_ctor(MenuState *self)
 
 void MenuState_create(MenuState *self)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
-	static As3DynSite _ds5;
-	static As3DynSite _ds6;
 	FlxSave *save = NULL;
 	Number _t1;
 	AS3_SELF(self);
@@ -54,12 +53,12 @@ void MenuState_create(MenuState *self)
 	/* Tracks number of times the game has been played. */
 	save = FlxSave_new();
 	if (FlxSave_bind((FlxSave *)save, "Mode")) {
-		if (any_is_null(dyn_get_site(&_ds1, NULL, AS3_NN(FlxSave *, save)->data, "plays"))) {
-			dyn_set_site(&_ds2, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_as_prim(any_num(0), 'n'));
+		if (any_is_null(dyn_get_site(&_dx1, NULL, AS3_NN(FlxSave *, save)->data, "plays"))) {
+			dyn_set_site(&_dx2, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_as_prim(any_num(0), 'n'));
 		} else {
-			_t1 = any_to_num(dyn_get_site(&_ds3, NULL, AS3_NN(FlxSave *, save)->data, "plays")), dyn_set_site(&_ds4, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_add(dyn_get_site(&_ds5, NULL, AS3_NN(FlxSave *, save)->data, "plays"), any_num(1))), _t1;
+			_t1 = any_to_num(dyn_get_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays")), dyn_set_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_add(dyn_get_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays"), any_num(1))), _t1;
 		}
-		FlxG_log(any_str(AS3_CAT("Number of plays: ", any_to_str(dyn_get_site(&_ds6, NULL, AS3_NN(FlxSave *, save)->data, "plays")))));
+		FlxG_log(any_str(AS3_CAT("Number of plays: ", any_to_str(dyn_get_site(&_dx4, NULL, AS3_NN(FlxSave *, save)->data, "plays")))));
 		/* save.erase(); */
 		FlxSave_close((FlxSave *)save, 0, any_obj(NULL));
 	}

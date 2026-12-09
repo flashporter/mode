@@ -231,11 +231,11 @@ Number DisplayObject_get_mouseY(DisplayObject *self)
 	return NAN;
 }
 
-/* a Shader as the blend mode (Pixel Bender): kept; drawn as BlendMode.NORMAL */
+/* ADAPTATION: a Shader as the blend mode (Pixel Bender) is not run on the console and there is */
+/* no blendShader getter: the value is dropped; it draws as BlendMode.NORMAL. */
 void DisplayObject_set_blendShader(DisplayObject *self, Shader *value)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Shader *, self->_blendShader, value);
 	AS3_STORE_WB(const char *, self->blendMode, "shader");
 }
 
@@ -723,6 +723,16 @@ bool DisplayObject_hitTestPoint(DisplayObject *self, Number x, Number y, bool sh
 	return false;
 }
 
+/* What the mouse goes to (DisplayObjectContainer.mouseTargetAt): the same as */
+/* hitTestPoint, except where the mouse's area is not what is drawn -- a SimpleButton's */
+/* is its hitTestState (Flash: mouse picking and hitTestPoint differ there). */
+bool DisplayObject_mouseHitTest(DisplayObject *self, Number x, Number y)
+{
+	AS3_SELF(self);
+	return DisplayObject_hitTestPoint((DisplayObject *)self, x, y, false);
+	return false;
+}
+
 /* ---- drawing (the Stage onto the screen, BitmapData.draw(displayObject)) -------------------- */
 /* m: this object's space -> the target's pixels [a, b, c, d, tx, ty]; ct: the colour */
 /* transform so far [redMul, greenMul, blueMul, alphaMul, redOff, greenOff, blueOff, alphaOff]. */
@@ -790,8 +800,8 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, As3Lis
 	if (b == NULL) {
 		return;
 	}
-	x0 = AS3_INT(Math_max(0, floor(any_to_num(List_get(b, 0)))));
-	y0_ = AS3_INT(Math_max(0, floor(any_to_num(List_get(b, 1)))));
+	x0 = AS3_INT(Math_max(0, as3_floor(any_to_num(List_get(b, 0)))));
+	y0_ = AS3_INT(Math_max(0, as3_floor(any_to_num(List_get(b, 1)))));
 	x1 = AS3_INT(Math_min(target->width, ceil(any_to_num(List_get(b, 2)))));
 	y1_ = AS3_INT(Math_min(target->height, ceil(any_to_num(List_get(b, 3)))));
 	if ((x1 <= x0) || (y1_ <= y0_)) {
@@ -918,8 +928,8 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, As3List 
 		return;
 	}
 	/* a stroke reaches past the path: a margin */
-	x0 = AS3_INT(Math_max(0, (floor(any_to_num(List_get(b, 0))) - 2)));
-	y0_ = AS3_INT(Math_max(0, (floor(any_to_num(List_get(b, 1))) - 2)));
+	x0 = AS3_INT(Math_max(0, (as3_floor(any_to_num(List_get(b, 0))) - 2)));
+	y0_ = AS3_INT(Math_max(0, (as3_floor(any_to_num(List_get(b, 1))) - 2)));
 	x1 = AS3_INT(Math_min(target->width, (ceil(any_to_num(List_get(b, 2))) + 2)));
 	y1_ = AS3_INT(Math_min(target->height, (ceil(any_to_num(List_get(b, 3))) + 2)));
 	if ((x1 <= x0) || (y1_ <= y0_)) {

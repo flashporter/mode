@@ -1,6 +1,8 @@
 /* org/flixel/FlxSave.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+
 uint32_t FlxSave_SUCCESS = 0;
 uint32_t FlxSave_PENDING = 1;
 uint32_t FlxSave_ERROR = 2;
@@ -162,10 +164,9 @@ bool FlxSave_erase(FlxSave *self)
  */
 void FlxSave_onFlushStatus(FlxSave *self, NetStatusEvent *E)
 {
-	static As3DynSite _ds1;
 	AS3_SELF(self);
 	V_EventDispatcher_removeEventListener(self->_sharedObject, NetStatusEvent_NET_STATUS, any_fn(self, (void *)FlxSave_onFlushStatus), false);
-	FlxSave_onDone((FlxSave *)self, ((as3_streq(any_to_str(dyn_get_site(&_ds1, NULL, AS3_NN(NetStatusEvent *, E)->info, "code")), "SharedObject.Flush.Success")) ? FlxSave_SUCCESS : FlxSave_ERROR));
+	FlxSave_onDone((FlxSave *)self, ((as3_streq(any_to_str(dyn_get_site(&_dx1, NULL, AS3_NN(NetStatusEvent *, E)->info, "code")), "SharedObject.Flush.Success")) ? FlxSave_SUCCESS : FlxSave_ERROR));
 }
 
 /**

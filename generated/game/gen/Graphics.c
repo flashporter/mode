@@ -1,6 +1,9 @@
 /* flash/display/Graphics.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+
 const As3Class Graphics_class = {
 	"Graphics", NULL, (void *(*)(void))Graphics_new,
 };
@@ -274,6 +277,88 @@ void Graphics_drawEllipse(Graphics *self, Number x, Number y, Number width, Numb
 	}
 }
 
+/* flash.display.GraphicsPathCommand: a path as commands and the numbers they take */
+void Graphics_drawPath(Graphics *self, As3List *commands, As3List *data, const char *winding)
+{
+	int32_t i = 0;
+	int32_t d = 0;
+	int32_t command = 0;
+	As3List *_t1;
+	int32_t _t2;
+	AS3_SELF(self);
+	if ((commands == NULL) || (data == NULL)) {
+		return;
+	}
+	i = 0;
+	d = 0;
+	while ((int64_t)i < (int64_t)(AS3_NN(As3List *, commands)->length)) {
+		command = (_t1 = commands, _t2 = i++, AS3_INT(any_to_num(List_get(_t1, _t2))));
+		if (command == GraphicsPathCommand_MOVE_TO) {
+			Graphics_moveTo((Graphics *)self, any_to_num(List_get(data, d)), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 1)))));
+			d += 2;
+		} else if (command == GraphicsPathCommand_LINE_TO) {
+			Graphics_lineTo((Graphics *)self, any_to_num(List_get(data, d)), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 1)))));
+			d += 2;
+		} else if (command == GraphicsPathCommand_CURVE_TO) {
+			Graphics_curveTo((Graphics *)self, any_to_num(List_get(data, d)), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 1)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 2)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 3)))));
+			d += 4;
+		} else if (command == GraphicsPathCommand_WIDE_MOVE_TO) {
+			/* a WIDE_* command has four numbers: x and y as 32-bit fixed, then the real x and y */
+			Graphics_moveTo((Graphics *)self, any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 2)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 3)))));
+			d += 4;
+		} else if (command == GraphicsPathCommand_WIDE_LINE_TO) {
+			Graphics_lineTo((Graphics *)self, any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 2)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 3)))));
+			d += 4;
+		} else if (command == 6) {
+			/* CUBIC_CURVE_TO (Flash Player 11): six numbers; left unread, every later point was off */
+			Graphics_cubicCurveTo((Graphics *)self, any_to_num(List_get(data, d)), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 1)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 2)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 3)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 4)))), any_to_num(List_get(data, (int32_t)(uint32_t)(((int64_t)d + 5)))));
+			d += 6;
+		}
+	}
+}
+
+/* fills, strokes and paths in one call (the items of a GraphicsPath drawing) */
+void Graphics_drawGraphicsData(Graphics *self, As3List *graphicsData)
+{
+	int32_t i = 0;
+	Any item = ANY_NULL;
+	GraphicsSolidFill *fill = NULL;
+	GraphicsBitmapFill *bitmapFill = NULL;
+	GraphicsStroke *stroke = NULL;
+	uint32_t color = 0;
+	Number alpha = NAN;
+	GraphicsPath *path = NULL;
+	AS3_SELF(self);
+	if (graphicsData == NULL) {
+		return;
+	}
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, graphicsData)->length); i++) {
+		item = any_obj(((void *)List_getObj(graphicsData, i)));
+		if (as3_is(any_to_inst(item), &GraphicsSolidFill_class)) {
+			fill = AS3_AS(any_to_inst(item), GraphicsSolidFill);
+			Graphics_beginFill((Graphics *)self, AS3_NN(GraphicsSolidFill *, fill)->color, AS3_NN(GraphicsSolidFill *, fill)->alpha);
+		} else if (as3_is(any_to_inst(item), &GraphicsBitmapFill_class)) {
+			bitmapFill = AS3_AS(any_to_inst(item), GraphicsBitmapFill);
+			Graphics_beginBitmapFill((Graphics *)self, AS3_NN(GraphicsBitmapFill *, bitmapFill)->bitmapData, AS3_NN(GraphicsBitmapFill *, bitmapFill)->matrix, AS3_NN(GraphicsBitmapFill *, bitmapFill)->repeat, AS3_NN(GraphicsBitmapFill *, bitmapFill)->smooth);
+		} else if (as3_is(any_to_inst(item), &GraphicsEndFill_class)) {
+			Graphics_endFill((Graphics *)self);
+		} else if (as3_is(any_to_inst(item), &GraphicsStroke_class)) {
+			stroke = AS3_AS(any_to_inst(item), GraphicsStroke);
+			color = 0;
+			alpha = 1;
+			if (as3_is(AS3_NN(GraphicsStroke *, stroke)->fill, &GraphicsSolidFill_class)) {
+				color = AS3_NN(GraphicsSolidFill *, (AS3_AS(AS3_NN(GraphicsStroke *, stroke)->fill, GraphicsSolidFill)))->color;
+				alpha = AS3_NN(GraphicsSolidFill *, (AS3_AS(AS3_NN(GraphicsStroke *, stroke)->fill, GraphicsSolidFill)))->alpha;
+			}
+			Graphics_lineStyle((Graphics *)self, AS3_NN(GraphicsStroke *, stroke)->thickness, color, alpha, AS3_NN(GraphicsStroke *, stroke)->pixelHinting, AS3_NN(GraphicsStroke *, stroke)->scaleMode, AS3_NN(GraphicsStroke *, stroke)->caps, AS3_NN(GraphicsStroke *, stroke)->joints, AS3_NN(GraphicsStroke *, stroke)->miterLimit);
+		} else if (as3_is(any_to_inst(item), &GraphicsPath_class)) {
+			path = AS3_AS(any_to_inst(item), GraphicsPath);
+			Graphics_drawPath((Graphics *)self, AS3_NN(GraphicsPath *, path)->commands, AS3_NN(GraphicsPath *, path)->data, AS3_NN(GraphicsPath *, path)->winding);
+		}
+		/* GraphicsTrianglePath: this raster path fills no textured triangles */
+	}
+}
+
 void Graphics_copyFrom(Graphics *self, Graphics *source)
 {
 	AS3_SELF(self);
@@ -348,7 +433,6 @@ As3List *Graphics_boundsNow(Graphics *self)
 /* render() goes straight into target, with no layer of its own (DisplayObject.drawContent) */
 bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3List *ct)
 {
-	static As3DynSite _ds1;
 	int32_t p = 0;
 	As3List *path = NULL;
 	As3List *pts = NULL;
@@ -370,7 +454,7 @@ bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3Li
 			continue;
 		}
 		pts = List_new();
-		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_ds1, &Graphics_class, List_get(path, 2), "length")); i += 2) {
+		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_dx1, &Graphics_class, List_get(path, 2), "length")); i += 2) {
 			x = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(i)));
 			y = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(((int64_t)i + 1))));
 			if (isnan(x)) {
@@ -389,7 +473,6 @@ bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3Li
 
 void Graphics_render(Graphics *self, BitmapData *target, As3List *m, As3List *ct)
 {
-	static As3DynSite _ds1;
 	int32_t p = 0;
 	As3List *path = NULL;
 	As3List *pts = NULL;
@@ -405,7 +488,7 @@ void Graphics_render(Graphics *self, BitmapData *target, As3List *m, As3List *ct
 	for (p = 0; (int64_t)p < (int64_t)(AS3_NN(As3List *, self->_paths)->length); p++) {
 		path = ((As3List *)List_getObj(self->_paths, p));
 		pts = List_new();
-		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_ds1, &Graphics_class, List_get(path, 2), "length")); i += 2) {
+		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_dx2, &Graphics_class, List_get(path, 2), "length")); i += 2) {
 			x = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(i)));
 			y = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(((int64_t)i + 1))));
 			if (isnan(x)) {
@@ -504,10 +587,10 @@ void Graphics_strokePolygon(BitmapData *target, As3List *pts, As3List *line, Num
 		if (isnan(any_to_num(List_get(pts, i))) || isnan(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 2)))))) {
 			continue;
 		}
-		x0 = AS3_INT(floor(any_to_num(List_get(pts, i))));
-		y0_ = AS3_INT(floor(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 1))))));
-		x1 = AS3_INT(floor(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 2))))));
-		y1_ = AS3_INT(floor(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 3))))));
+		x0 = AS3_INT(as3_floor(any_to_num(List_get(pts, i))));
+		y0_ = AS3_INT(as3_floor(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 1))))));
+		x1 = AS3_INT(as3_floor(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 2))))));
+		y1_ = AS3_INT(as3_floor(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 3))))));
 		dx = AS3_INT(Math_abs((Number)(((int64_t)x1 - x0))));
 		dy = AS3_INT((-(Math_abs((Number)(((int64_t)y1_ - y0_))))));
 		sx = ((x0 < x1) ? 1 : (-1));

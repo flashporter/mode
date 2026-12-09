@@ -105,7 +105,7 @@ InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *
 			if (inner != NULL) {
 				hit = (AS3_NN(DisplayObjectContainer *, ((DisplayObjectContainer *)as3_cast((void *)c, &DisplayObjectContainer_class)))->mouseChildren ? inner : (InteractiveObject *)((DisplayObjectContainer *)as3_cast((void *)c, &DisplayObjectContainer_class)));
 			}
-		} else if (DisplayObject_hitTestPoint((DisplayObject *)c, qx, qy, false)) {
+		} else if (DisplayObject_mouseHitTest((DisplayObject *)c, qx, qy)) {
 			hit = (as3_is((void *)c, &InteractiveObject_class) ? ((InteractiveObject *)as3_cast((void *)c, &InteractiveObject_class)) : (InteractiveObject *)self);
 		}
 		while ((hit != NULL) && !(AS3_NN(InteractiveObject *, hit)->mouseEnabled)) {
@@ -120,8 +120,9 @@ InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *
 	return NULL;
 }
 
-/* flash.display.DisplayObjectContainer.getObjectsUnderPoint: every object whose picture covers */
-/* the stage point, the deepest first under each child, in drawing order */
+/* flash.display.DisplayObjectContainer.getObjectsUnderPoint: every object whose hit box covers */
+/* the stage point (visible and mask are not checked), in drawing order; a child comes before */
+/* the objects inside it */
 As3List *DisplayObjectContainer_getObjectsUnderPoint(DisplayObjectContainer *self, Point *point)
 {
 	As3List *out = NULL;

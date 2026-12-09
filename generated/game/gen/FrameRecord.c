@@ -1,6 +1,11 @@
 /* org/flixel/system/replay/FrameRecord.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+static As3DynSite _dx4; /* a dynamic access's site */
+
 const As3Class FrameRecord_class = {
 	"FrameRecord", NULL, (void *(*)(void))FrameRecord_new,
 };
@@ -60,8 +65,6 @@ void FrameRecord_destroy(FrameRecord *self)
  */
 const char *FrameRecord_save(FrameRecord *self)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
 	const char *output = NULL;
 	Any object = ANY_NULL;
 	uint32_t i = 0;
@@ -79,7 +82,7 @@ const char *FrameRecord_save(FrameRecord *self)
 				output = AS3_CAT_OWN(&output_own, output, ",");
 			}
 			object = (_t1 = self->keys, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
-			output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_get_site(&_ds1, NULL, object, "code")), ":", any_to_str(dyn_get_site(&_ds2, NULL, object, "value"))));
+			output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_get_site(&_dx1, NULL, object, "code")), ":", any_to_str(dyn_get_site(&_dx2, NULL, object, "value"))));
 		}
 	}
 	output = AS3_CAT_OWN(&output_own, output, "m");
@@ -97,8 +100,6 @@ const char *FrameRecord_save(FrameRecord *self)
  */
 FrameRecord *FrameRecord_load(FrameRecord *self, const char *Data)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
 	uint32_t i = 0;
 	uint32_t l = 0;
 	As3List *array = NULL;
@@ -116,7 +117,7 @@ FrameRecord *FrameRecord_load(FrameRecord *self, const char *Data)
 	array = as3_str_split(AS3_NN(const char *, Data), "k", 0x7fffffff);
 	self->frame = AS3_INT(any_to_num(any_as_prim(List_get(array, 0), 's')));
 	/* split up keyboard and mouse data */
-	array = ((As3List *)any_to_obj(dyn_callv_site(&_ds1, NULL, (any_as_prim(List_get(array, 1), 's')), "split", 1, (Any[]){any_str("m")})));
+	array = ((As3List *)any_to_obj(dyn_callv_site(&_dx3, NULL, (any_as_prim(List_get(array, 1), 's')), "split", 1, (Any[]){any_str("m")})));
 	keyData = any_coerce_str(List_get(array, 0));
 	mouseData = any_coerce_str(List_get(array, 1));
 	/* parse keyboard data */
@@ -127,7 +128,7 @@ FrameRecord *FrameRecord_load(FrameRecord *self, const char *Data)
 		i = 0;
 		l = AS3_NN(As3List *, array)->length;
 		while (i < l) {
-			keyPair = ((As3List *)any_to_obj(dyn_callv_site(&_ds2, NULL, (any_as_prim((_t1 = array, _t2 = i++, List_get(_t1, (int32_t)(_t2))), 's')), "split", 1, (Any[]){any_str(":")})));
+			keyPair = ((As3List *)any_to_obj(dyn_callv_site(&_dx4, NULL, (any_as_prim((_t1 = array, _t2 = i++, List_get(_t1, (int32_t)(_t2))), 's')), "split", 1, (Any[]){any_str(":")})));
 			if ((int64_t)(AS3_NN(As3List *, keyPair)->length) == (int64_t)2) {
 				if (self->keys == NULL) {
 					AS3_STORE_WB(As3List *, self->keys, List_new());

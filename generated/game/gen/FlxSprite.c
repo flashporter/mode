@@ -1,6 +1,8 @@
 /* org/flixel/FlxSprite.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+
 const char FlxSprite_ImgDefault[] = "org/flixel/data/default.png";
 static const GameVT FlxSprite_gvt = {
 	.FlxBasic_destroy = (void *)FlxSprite_destroy,
@@ -578,8 +580,6 @@ void FlxSprite_addAnimationCallback(FlxSprite *self, Any AnimationCallback)
  */
 void FlxSprite_play(FlxSprite *self, const char *AnimName, bool Force)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
 	uint32_t i = 0;
 	uint32_t l = 0;
 	AS3_SELF(self);
@@ -592,10 +592,7 @@ void FlxSprite_play(FlxSprite *self, const char *AnimName, bool Force)
 	i = 0;
 	l = AS3_NN(As3List *, self->_animations)->length;
 	while (i < l) {
-		i = List_seek_site(&_ds1, NULL, self->_animations, i, l, "name", AnimName);
-		if (!(i < l))
-			break;
-		if (as3_streq(any_to_str(dyn_get_site(&_ds2, NULL, List_get(self->_animations, (int32_t)(i)), "name")), AnimName)) {
+		if (as3_streq(any_to_str(dyn_get_site(&_dx1, NULL, List_get(self->_animations, (int32_t)(i)), "name")), AnimName)) {
 			AS3_STORE_WB(FlxAnim *, self->_curAnim, ((FlxAnim *)List_getObj(self->_animations, (int32_t)(i))));
 			if (AS3_NN(FlxAnim *, self->_curAnim)->delay <= 0) {
 				self->finished = true;

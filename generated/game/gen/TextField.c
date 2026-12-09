@@ -48,6 +48,12 @@ void TextField_ctor(TextField *self)
 	SUPER(InteractiveObject_ctor((InteractiveObject *)self));
 	AS3_STORE_WB(TextFormat *, self->_default, TextFormat_new("Times New Roman", any_num(12), any_num(0), any_bool(false), any_bool(false), any_bool(false), "", "", "left", any_num(0), any_num(0), any_num(0), any_num(0)));
 	AS3_STORE_WB(TextFormat *, self->_format, TextFormat_copy((TextFormat *)self->_default));
+	/* the platform sends a key event to stage.focus when it is set (platform/flash/flash_port.c): */
+	/* an INPUT field that has it edits its text here */
+	V_EventDispatcher_addEventListener(self, KeyboardEvent_KEY_DOWN, any_fn(self, (void *)TextField_keyDown), false, 0, false);
+	V_EventDispatcher_addEventListener(self, MouseEvent_MOUSE_DOWN, any_fn(self, (void *)TextField_mouseDown), false, 0, false);
+	V_EventDispatcher_addEventListener(self, MouseEvent_MOUSE_MOVE, any_fn(self, (void *)TextField_mouseMove), false, 0, false);
+	V_EventDispatcher_addEventListener(self, MouseEvent_MOUSE_UP, any_fn(self, (void *)TextField_mouseUp), false, 0, false);
 }
 
 /* ---- the format ------------------------------------------------------------------------ */
@@ -138,6 +144,10 @@ void TextField_set_text(TextField *self, const char *value)
 		return;
 	}
 	AS3_STORE_WB(const char *, self->_text, cr);
+	self->_scrollV = 1;
+	/* a new text starts at its top (an old scroll position showed nothing) */
+	self->scrollH = 0;
+	self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, cr)));
 	if (!self->_formatIsDefault) {
 		AS3_STORE_WB(TextFormat *, self->_format, TextFormat_copy((TextFormat *)self->_default));
 		self->_formatIsDefault = true;
@@ -150,6 +160,7 @@ void TextField_appendText(TextField *self, const char *newText)
 {
 	AS3_SELF(self);
 	AS3_STORE_WB(const char *, self->_text, AS3_CAT(self->_text, TextField_toCR(newText)));
+	self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, self->_text)));
 	AS3_STORE_WB(As3List *, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
@@ -171,13 +182,16 @@ void TextField_insertXMLText(TextField *self, int32_t beginIndex, int32_t endInd
 	int32_t _t1;
 	int32_t _t2;
 	AS3_SELF(self);
-	_t1 = beginIndex, _t2 = endIndex, TextField_replaceText((TextField *)self, _t1, _t2, RegExp_stringReplace(richText, RegExp_new(any_str("<[^>]*>"), "g"), any_str("")));
+	_t1 = beginIndex, _t2 = endIndex, TextField_replaceText((TextField *)self, _t1, _t2, ((RegExp_inited ? (void)0 : RegExp_static_init()), RegExp_stringReplace(richText, RegExp_new(any_str("<[^>]*>"), "g"), any_str(""))));
 }
 
 void TextField_replaceText(TextField *self, int32_t beginIndex, int32_t endIndex, const char *newText)
 {
 	AS3_SELF(self);
 	AS3_STORE_WB(const char *, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, beginIndex), newText, as3_str_substring(AS3_NN(const char *, self->_text), endIndex, 0x7fffffff)));
+	self->_scrollV = 1;
+	self->scrollH = 0;
+	self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, self->_text)));
 	AS3_STORE_WB(As3List *, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
@@ -377,24 +391,15 @@ void TextField_autoSizeNow(TextField *self)
 /* ---- layout ------------------------------------------------------------------------------ */
 int32_t TextField_widthOf(TextField *self, const char *s)
 {
-	int32_t w = 0;
 	const char *f = NULL;
 	int32_t size = 0;
 	int32_t spacing = 0;
-	int32_t i = 0;
-	const char *_t1;
-	int32_t _t2;
-	int32_t _t3;
-	Number _t4;
 	AS3_SELF(self);
-	w = 0;
 	f = TextField_fontName((TextField *)self);
 	size = TextField_fontSize((TextField *)self);
 	spacing = (any_is_null(AS3_NN(TextFormat *, self->_format)->letterSpacing) ? 0 : AS3_INT(any_to_num(AS3_NN(TextFormat *, self->_format)->letterSpacing)));
-	for (i = 0; i < as3_strlen(AS3_NN(const char *, s)); i++) {
-		_t4 = (_t3 = w, ((int64_t)_t3 + ((int64_t)(_t1 = f, _t2 = size, TextRender_advance(_t1, _t2, AS3_INT(as3_str_charCodeAt(AS3_NN(const char *, s), i)))) + spacing))), w = AS3_INT(_t4), _t4;
-	}
-	return w;
+	/* the font's advances over the UTF-8 text (a code point may take more than one byte) */
+	return AS3_INT((TextRender_advanceText(f, size, s) + ((Number)spacing * (as3_strlen(AS3_NN(const char *, s))))));
 	return 0;
 }
 
@@ -614,28 +619,408 @@ int32_t TextField_get_maxScrollH(TextField *self)
 
 void TextField_setSelection(TextField *self, int32_t beginIndex, int32_t endIndex)
 {
+	int32_t n = 0;
 	AS3_SELF(self);
+	n = as3_strlen(AS3_NN(const char *, self->_text));
+	self->_selBegin = ((beginIndex < 0) ? 0 : ((beginIndex > n) ? n : beginIndex));
+	self->_selEnd = ((endIndex < 0) ? 0 : ((endIndex > n) ? n : endIndex));
+	TextField_ensureCaretVisible((TextField *)self);
 }
 
 int32_t TextField_get_selectionBeginIndex(TextField *self)
 {
 	AS3_SELF(self);
-	return 0;
+	return ((self->_selBegin < self->_selEnd) ? self->_selBegin : self->_selEnd);
 	return 0;
 }
 
 int32_t TextField_get_selectionEndIndex(TextField *self)
 {
 	AS3_SELF(self);
-	return 0;
+	return ((self->_selBegin < self->_selEnd) ? self->_selEnd : self->_selBegin);
 	return 0;
 }
 
 int32_t TextField_get_caretIndex(TextField *self)
 {
 	AS3_SELF(self);
+	return self->_selEnd;
 	return 0;
+}
+
+/* ---- input (type INPUT, with the stage's focus) ------------------------------------------ */
+/* the platform sends a key event to stage.focus (platform/flash/flash_port.c key_event) */
+void TextField_keyDown(TextField *self, KeyboardEvent *e)
+{
+	int32_t code = 0;
+	Point *pt = NULL;
+	As3List *last = NULL;
+	Number _t1;
+	Number _t2;
+	AS3_SELF(self);
+	if ((!as3_streq(self->type, TextFieldType_INPUT) || (DisplayObject_get_stage((DisplayObject *)self) == NULL)) || ((void *)AS3_NN(Stage *, DisplayObject_get_stage((DisplayObject *)self))->focus != (void *)self)) {
+		return;
+	}
+	code = (int32_t)(AS3_NN(KeyboardEvent *, e)->keyCode);
+	if (code == 8) {
+		/* BACKSPACE */
+		TextField_edited((TextField *)self, true);
+		return;
+	}
+	if (code == 46) {
+		/* DELETE */
+		TextField_edited((TextField *)self, false);
+		return;
+	}
+	if (code == 37) {
+		/* LEFT */
+		TextField_moveCaret((TextField *)self, (-1));
+		return;
+	}
+	if (code == 39) {
+		/* RIGHT */
+		TextField_moveCaret((TextField *)self, 1);
+		return;
+	}
+	if ((code == 38) || (code == 40)) {
+		/* UP / DOWN: the same x on the line above/below */
+		if (!self->_multiline) {
+			return;
+		}
+		pt = TextField_caretPoint((TextField *)self);
+		self->_selBegin = (self->_selEnd = (_t1 = pt->x, TextField_indexAt((TextField *)self, _t1, (_t2 = pt->y, (_t2 + (((code == 38) ? (-(Number)(TextField_lineHeight((TextField *)self))) : TextField_lineHeight((TextField *)self))))))));
+		TextField_ensureCaretVisible((TextField *)self);
+		return;
+	}
+	if (code == 36) {
+		/* HOME: the line's start (the whole text when not multiline) */
+		self->_selBegin = (self->_selEnd = AS3_INT(any_to_num((self->_multiline ? List_get(TextField_lineOf((TextField *)self, TextField_get_selectionEndIndex(self)), 0) : any_num(0)))));
+		TextField_ensureCaretVisible((TextField *)self);
+		return;
+	}
+	if (code == 35) {
+		/* END: the line's end */
+		if (self->_multiline) {
+			last = TextField_lineOf((TextField *)self, TextField_get_selectionEndIndex(self));
+			self->_selBegin = (self->_selEnd = AS3_INT(any_to_num(any_add(List_get(last, 0), List_get(last, 1)))));
+		} else {
+			self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, self->_text)));
+		}
+		TextField_ensureCaretVisible((TextField *)self);
+		return;
+	}
+	if ((code == 13) && !self->_multiline) {
+		return;
+	}
+	if ((int64_t)(AS3_NN(KeyboardEvent *, e)->charCode) == (int64_t)0) {
+		return;
+	}
+	TextField_insert((TextField *)self, as3_fromCharCode((int32_t)(AS3_NN(KeyboardEvent *, e)->charCode)));
+}
+
+/* the layout line a character index is on (the \r at a line's end counts as that line) */
+As3List *TextField_lineOf(TextField *self, int32_t index_)
+{
+	As3List *lines = NULL;
+	int32_t i = 0;
+	AS3_SELF(self);
+	lines = TextField_layout((TextField *)self);
+	if ((int64_t)(AS3_NN(As3List *, lines)->length) == (int64_t)0) {
+		return LIST(any_num(0), any_num(0), any_num(0));
+	}
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, lines)->length); i++) {
+		if (index_ < any_to_num(any_add(any_add(dyn_index_in(&TextField_class, List_get(lines, i), any_num(0)), dyn_index_in(&TextField_class, List_get(lines, i), any_num(1))), any_num(1)))) {
+			return ((As3List *)List_getObj(lines, i));
+		}
+	}
+	return ((As3List *)List_getObj(lines, (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, lines)->length) - 1))));
+	return NULL;
+}
+
+/* the caret's line in view: scrollV follows it (as Flash does while typing or moving) */
+void TextField_ensureCaretVisible(TextField *self)
+{
+	As3List *lines = NULL;
+	As3List *line = NULL;
+	int32_t row = 0;
+	int32_t i = 0;
+	int32_t visible = 0;
+	Number caretX = NAN;
+	int32_t w = 0;
+	Number _t1;
+	AS3_SELF(self);
+	lines = TextField_layout((TextField *)self);
+	line = TextField_lineOf((TextField *)self, TextField_get_selectionEndIndex(self));
+	row = 0;
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, lines)->length); i++) {
+		if (any_eq(List_get(lines, i), any_obj(line))) {
+			row = i;
+			break;
+		}
+	}
+	visible = AS3_INT(Math_max(1, AS3_INT((_t1 = ((self->_height - 4)), ((Number)_t1 / (Math_max(1, TextField_lineHeight((TextField *)self))))))));
+	if (row < ((int64_t)self->_scrollV - 1)) {
+		TextField_set_scrollV((TextField *)self, (int32_t)(uint32_t)(((int64_t)row + 1)));
+	} else if (row >= ((int64_t)((int64_t)self->_scrollV - 1) + visible)) {
+		TextField_set_scrollV((TextField *)self, (int32_t)(uint32_t)(((int64_t)((int64_t)row - visible) + 2)));
+	}
+	/* the same sideways: the caret stays inside the field's width */
+	caretX = TextField_widthOf((TextField *)self, as3_str_substr(AS3_NN(const char *, self->_text), any_to_num(List_get(line, 0)), (TextField_get_selectionEndIndex(self) - any_to_num(List_get(line, 0)))));
+	w = (int32_t)(uint32_t)(((int64_t)(AS3_INT(self->_width)) - 4));
+	if (caretX < self->scrollH) {
+		self->scrollH = AS3_INT(caretX);
+	} else if ((w > 0) && (caretX > ((int64_t)self->scrollH + w))) {
+		self->scrollH = AS3_INT((caretX - w));
+	}
+}
+
+/* the caret's place in the field (x: the line's left edge plus its text before the caret) */
+Point *TextField_caretPoint(TextField *self)
+{
+	As3List *lines = NULL;
+	As3List *line = NULL;
+	int32_t row = 0;
+	int32_t i = 0;
+	const char *prefix = NULL;
+	Number _t1;
+	Number _t2;
+	int32_t _t3;
+	Number _t4;
+	AS3_SELF(self);
+	lines = TextField_layout((TextField *)self);
+	line = TextField_lineOf((TextField *)self, TextField_get_selectionEndIndex(self));
+	row = 0;
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, lines)->length); i++) {
+		if (any_eq(List_get(lines, i), any_obj(line))) {
+			row = i;
+			break;
+		}
+	}
+	prefix = as3_str_substr(AS3_NN(const char *, self->_text), any_to_num(List_get(line, 0)), (TextField_get_selectionEndIndex(self) - any_to_num(List_get(line, 0))));
+	return (_t2 = (_t1 = TextField_lineX((TextField *)self, any_to_num(List_get(line, 2))), (_t1 + TextField_widthOf((TextField *)self, prefix))), Point_alloc(_t2, (_t4 = (2 + (_t3 = row, ((Number)_t3 * (TextField_lineHeight((TextField *)self))))), (_t4 + ((Number)(TextField_lineHeight((TextField *)self)) / 2)))));
+	return NULL;
+}
+
+/* the character place nearest to a point of the field (the caret after a click) */
+int32_t TextField_indexAt(TextField *self, Number x, Number y)
+{
+	As3List *lines = NULL;
+	int32_t lh = 0;
+	int32_t row = 0;
+	int32_t start = 0;
+	int32_t len = 0;
+	Number w = NAN;
+	const char *f = NULL;
+	int32_t size = 0;
+	int32_t spacing = 0;
+	int32_t k = 0;
+	int32_t a = 0;
+	const char *_t1;
+	int32_t _t2;
+	AS3_SELF(self);
+	lines = TextField_layout((TextField *)self);
+	if ((int64_t)(AS3_NN(As3List *, lines)->length) == (int64_t)0) {
+		return 0;
+	}
+	lh = TextField_lineHeight((TextField *)self);
+	row = ((lh > 0) ? AS3_INT(((Number)((y - 2)) / lh)) : 0);
+	row = AS3_INT(((row < 0) ? 0 : (((int64_t)row >= (int64_t)(AS3_NN(As3List *, lines)->length)) ? (Number)(((int64_t)(AS3_NN(As3List *, lines)->length) - 1)) : row)));
+	start = AS3_INT(any_to_num(dyn_index_in(&TextField_class, List_get(lines, row), any_num(0))));
+	len = AS3_INT(any_to_num(dyn_index_in(&TextField_class, List_get(lines, row), any_num(1))));
+	w = TextField_lineX((TextField *)self, any_to_num(dyn_index_in(&TextField_class, List_get(lines, row), any_num(2))));
+	f = TextField_fontName((TextField *)self);
+	size = TextField_fontSize((TextField *)self);
+	spacing = (any_is_null(AS3_NN(TextFormat *, self->_format)->letterSpacing) ? 0 : AS3_INT(any_to_num(AS3_NN(TextFormat *, self->_format)->letterSpacing)));
+	for (k = 0; k < len; k++) {
+		a = (int32_t)(uint32_t)(((int64_t)(_t1 = f, _t2 = size, TextRender_advance(_t1, _t2, AS3_INT(as3_str_charCodeAt(AS3_NN(const char *, self->_text), (Number)(((int64_t)start + k)))))) + spacing));
+		if (x < (w + ((Number)a / 2))) {
+			break;
+		}
+		w += a;
+	}
+	return (int32_t)(uint32_t)(((int64_t)start + k));
 	return 0;
+}
+
+void TextField_mouseDown(TextField *self, MouseEvent *e)
+{
+	AS3_SELF(self);
+	if (DisplayObject_get_stage((DisplayObject *)self) == NULL) {
+		return;
+	}
+	if (as3_streq(self->type, TextFieldType_INPUT)) {
+		AS3_STORE_WB(InteractiveObject *, AS3_NN(Stage *, DisplayObject_get_stage((DisplayObject *)self))->focus, (InteractiveObject *)self);
+	}
+	/* as Flash: a click on an input field focuses it */
+	if (self->selectable || as3_streq(self->type, TextFieldType_INPUT)) {
+		self->_selBegin = (self->_selEnd = (self->_anchor = TextField_indexAt((TextField *)self, AS3_NN(MouseEvent *, e)->localX, AS3_NN(MouseEvent *, e)->localY)));
+		self->_dragging = true;
+		TextField_ensureCaretVisible((TextField *)self);
+	} else {
+		self->_dragging = false;
+	}
+	if (as3_streq(self->type, TextFieldType_INPUT)) {
+		TextField_requestKeyboard((TextField *)self);
+	}
+	/* after the caret: the text goes in where it was clicked */
+}
+
+void TextField_mouseMove(TextField *self, MouseEvent *e)
+{
+	AS3_SELF(self);
+	if (!self->_dragging || !(AS3_NN(MouseEvent *, e)->buttonDown)) {
+		return;
+	}
+	self->_selBegin = self->_anchor;
+	self->_selEnd = TextField_indexAt((TextField *)self, AS3_NN(MouseEvent *, e)->localX, AS3_NN(MouseEvent *, e)->localY);
+	TextField_ensureCaretVisible((TextField *)self);
+}
+
+void TextField_mouseUp(TextField *self, MouseEvent *e)
+{
+	AS3_SELF(self);
+	self->_dragging = false;
+}
+
+/* the console's on-screen keyboard (SoftKeyboard, the platform): what it gives is typed in, */
+/* so maxChars and restrict are applied as for a key */
+void TextField_requestKeyboard(TextField *self)
+{
+	const char *got = NULL;
+	int32_t i = 0;
+	AS3_SELF(self);
+	if (!as3_streq(self->type, TextFieldType_INPUT)) {
+		return;
+	}
+	got = SoftKeyboard_ask(self->_text, self->maxChars, self->restrict_);
+	if (got == NULL) {
+		return;
+	}
+	for (i = 0; i < as3_strlen(AS3_NN(const char *, got)); i++) {
+		TextField_insert((TextField *)self, as3_str_charAt(AS3_NN(const char *, got), i));
+	}
+}
+
+/* removes the selection, or one character beside the caret (back: before it) */
+void TextField_edited(TextField *self, bool back)
+{
+	int32_t b = 0;
+	int32_t e = 0;
+	AS3_SELF(self);
+	b = TextField_get_selectionBeginIndex(self);
+	e = TextField_get_selectionEndIndex(self);
+	if (b == e) {
+		if (back) {
+			if (b == 0) {
+				return;
+			}
+			b--;
+		} else {
+			if (e >= as3_strlen(AS3_NN(const char *, self->_text))) {
+				return;
+			}
+			e++;
+		}
+	}
+	AS3_STORE_WB(const char *, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, b), as3_str_substring(AS3_NN(const char *, self->_text), e, 0x7fffffff)));
+	self->_selBegin = (self->_selEnd = b);
+	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	TextField_autoSizeNow((TextField *)self);
+	TextField_ensureCaretVisible((TextField *)self);
+	EventDispatcher_dispatchEvent((EventDispatcher *)self, Event_new(Event_CHANGE, false, false));
+}
+
+void TextField_moveCaret(TextField *self, int32_t by)
+{
+	int32_t c = 0;
+	AS3_SELF(self);
+	c = ((by < 0) ? TextField_get_selectionBeginIndex(self) : TextField_get_selectionEndIndex(self));
+	c += by;
+	c = ((c < 0) ? 0 : ((c > as3_strlen(AS3_NN(const char *, self->_text))) ? as3_strlen(AS3_NN(const char *, self->_text)) : c));
+	self->_selBegin = (self->_selEnd = c);
+	TextField_ensureCaretVisible((TextField *)self);
+}
+
+void TextField_insert(TextField *self, const char *ch)
+{
+	int32_t b = 0;
+	int32_t e = 0;
+	int32_t room = 0;
+	Number _t1;
+	AS3_SELF(self);
+	b = TextField_get_selectionBeginIndex(self);
+	e = TextField_get_selectionEndIndex(self);
+	if (self->maxChars > 0) {
+		room = (int32_t)(uint32_t)(((int64_t)self->maxChars - (((int64_t)(as3_strlen(AS3_NN(const char *, self->_text))) - (((int64_t)e - b))))));
+		if (room <= 0) {
+			return;
+		}
+		if (as3_strlen(AS3_NN(const char *, ch)) > room) {
+			ch = as3_str_substring(AS3_NN(const char *, ch), 0, room);
+		}
+	}
+	if (!(TextField_allowed((TextField *)self, ch))) {
+		return;
+	}
+	/* TEXT_INPUT first: a listener may prevent it (preventDefault) */
+	if (!(EventDispatcher_dispatchEvent((EventDispatcher *)self, (Event *)TextEvent_new(TextEvent_TEXT_INPUT, false, true, ch)))) {
+		return;
+	}
+	AS3_STORE_WB(const char *, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, b), ch, as3_str_substring(AS3_NN(const char *, self->_text), e, 0x7fffffff)));
+	self->_selBegin = AS3_INT((_t1 = ((int64_t)b + (as3_strlen(AS3_NN(const char *, ch)))), self->_selEnd = AS3_INT(_t1), _t1));
+	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	TextField_autoSizeNow((TextField *)self);
+	TextField_ensureCaretVisible((TextField *)self);
+	EventDispatcher_dispatchEvent((EventDispatcher *)self, Event_new(Event_CHANGE, false, false));
+}
+
+/* restrict: the characters allowed, ranges "a-z"; ^ first: all but them; \ escapes */
+bool TextField_allowed(TextField *self, const char *s)
+{
+	const char *pat = NULL;
+	bool negate = false;
+	int32_t i = 0;
+	const char *_t1;
+	AS3_SELF(self);
+	if ((self->restrict_ == NULL) || (as3_strlen(AS3_NN(const char *, self->restrict_)) == 0)) {
+		return true;
+	}
+	pat = self->restrict_;
+	negate = as3_streq(as3_str_charAt(AS3_NN(const char *, pat), 0), "^");
+	if (negate) {
+		pat = as3_str_substring(AS3_NN(const char *, pat), 1, 0x7fffffff);
+	}
+	for (i = 0; i < as3_strlen(AS3_NN(const char *, s)); i++) {
+		if ((_t1 = as3_str_charAt(AS3_NN(const char *, s), i), TextField_allowedOne(_t1, pat)) == negate) {
+			return false;
+		}
+	}
+	return true;
+	return false;
+}
+
+bool TextField_allowedOne(const char *ch, const char *pat)
+{
+	int32_t k = 0;
+	const char *c = NULL;
+	for (k = 0; k < as3_strlen(AS3_NN(const char *, pat)); k++) {
+		c = as3_str_charAt(AS3_NN(const char *, pat), k);
+		if (as3_streq(c, "\\") && (((int64_t)k + 1) < as3_strlen(AS3_NN(const char *, pat)))) {
+			k++;
+			if (as3_streq(as3_str_charAt(AS3_NN(const char *, pat), k), ch)) {
+				return true;
+			}
+		} else if ((((int64_t)k + 2) < as3_strlen(AS3_NN(const char *, pat))) && as3_streq(as3_str_charAt(AS3_NN(const char *, pat), (Number)(((int64_t)k + 1))), "-")) {
+			if ((as3_str_compare(ch, c) >= 0) && (as3_str_compare(ch, as3_str_charAt(AS3_NN(const char *, pat), (Number)(((int64_t)k + 2)))) <= 0)) {
+				return true;
+			}
+			k += 2;
+		} else if (as3_streq(c, ch)) {
+			return true;
+		}
+	}
+	return false;
+	return false;
 }
 
 Number TextField_lineX(TextField *self, Number lineWidth)
@@ -644,7 +1029,7 @@ Number TextField_lineX(TextField *self, Number lineWidth)
 	AS3_SELF(self);
 	align = AS3_NN(TextFormat *, self->_format)->align;
 	if (as3_streq(align, "center")) {
-		return (2 + floor(((Number)(((self->_width - 4) - lineWidth)) / 2)));
+		return (2 + as3_floor(((Number)(((self->_width - 4) - lineWidth)) / 2)));
 	}
 	if (as3_streq(align, "right") || as3_streq(align, "end")) {
 		return ((self->_width - 2) - lineWidth);
@@ -800,6 +1185,10 @@ void TextField_fields(TextField *self)
 	self->_width = 100;
 	self->_height = 100;
 	self->_scrollV = 1;
+	self->_selBegin = 0;
+	self->_selEnd = 0;
+	self->_anchor = 0;
+	self->_dragging = false;
 }
 
 bool TextField_inited;

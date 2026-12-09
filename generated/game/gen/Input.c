@@ -1,6 +1,28 @@
 /* org/flixel/system/input/Input.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+static As3DynSite _dx4; /* a dynamic access's site */
+static As3DynSite _dx5; /* a dynamic access's site */
+static As3DynSite _dx6; /* a dynamic access's site */
+static As3DynSite _dx7; /* a dynamic access's site */
+static As3DynSite _dx8; /* a dynamic access's site */
+static As3DynSite _dx9; /* a dynamic access's site */
+static As3DynSite _dx10; /* a dynamic access's site */
+static As3DynSite _dx11; /* a dynamic access's site */
+static As3DynSite _dx12; /* a dynamic access's site */
+static As3DynSite _dx13; /* a dynamic access's site */
+static As3DynSite _dx14; /* a dynamic access's site */
+static As3DynSite _dx15; /* a dynamic access's site */
+static As3DynSite _dx16; /* a dynamic access's site */
+static As3DynSite _dx17; /* a dynamic access's site */
+static As3DynSite _dx18; /* a dynamic access's site */
+static As3DynSite _dx19; /* a dynamic access's site */
+static As3DynSite _dx20; /* a dynamic access's site */
+static As3DynSite _dx21; /* a dynamic access's site */
+
 const As3Class Input_class = {
 	"Input", NULL, (void *(*)(void))Input_new,
 };
@@ -29,14 +51,6 @@ void Input_ctor(Input *self)
  */
 void Input_update(Input *self)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
-	static As3DynSite _ds5;
-	static As3DynSite _ds6;
-	static As3DynSite _ds7;
-	static As3DynSite _ds8;
 	uint32_t i = 0;
 	Any o = ANY_NULL;
 	As3List *_t1;
@@ -48,12 +62,12 @@ void Input_update(Input *self)
 		if (any_is_null(o)) {
 			continue;
 		}
-		if ((any_eq(dyn_get_site(&_ds1, NULL, o, "last"), any_num((-1)))) && (any_eq(dyn_get_site(&_ds2, NULL, o, "current"), any_num((-1))))) {
-			dyn_set_site(&_ds3, NULL, o, "current", any_num(0));
-		} else if ((any_eq(dyn_get_site(&_ds4, NULL, o, "last"), any_num(2))) && (any_eq(dyn_get_site(&_ds5, NULL, o, "current"), any_num(2)))) {
-			dyn_set_site(&_ds6, NULL, o, "current", any_num(1));
+		if ((any_eq(dyn_get_site(&_dx1, NULL, o, "last"), any_num((-1)))) && (any_eq(dyn_get_site(&_dx2, NULL, o, "current"), any_num((-1))))) {
+			dyn_set_site(&_dx3, NULL, o, "current", any_num(0));
+		} else if ((any_eq(dyn_get_site(&_dx4, NULL, o, "last"), any_num(2))) && (any_eq(dyn_get_site(&_dx5, NULL, o, "current"), any_num(2)))) {
+			dyn_set_site(&_dx6, NULL, o, "current", any_num(1));
 		}
-		dyn_set_site(&_ds7, NULL, o, "last", dyn_get_site(&_ds8, NULL, o, "current"));
+		dyn_set_site(&_dx8, NULL, o, "last", dyn_get_site(&_dx7, NULL, o, "current"));
 	}
 }
 
@@ -62,9 +76,6 @@ void Input_update(Input *self)
  */
 void Input_reset(Input *self)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
 	uint32_t i = 0;
 	Any o = ANY_NULL;
 	As3List *_t1;
@@ -76,9 +87,9 @@ void Input_reset(Input *self)
 		if (any_is_null(o)) {
 			continue;
 		}
-		dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_ds1, NULL, o, "name"), any_bool(false));
-		dyn_set_site(&_ds2, NULL, o, "current", any_num(0));
-		dyn_set_site(&_ds3, NULL, o, "last", any_num(0));
+		dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_dx9, NULL, o, "name"), any_bool(false));
+		dyn_set_site(&_dx10, NULL, o, "current", any_num(0));
+		dyn_set_site(&_dx11, NULL, o, "last", any_num(0));
 	}
 }
 
@@ -105,9 +116,8 @@ bool Input_pressed(Input *self, const char *Key)
  */
 bool Input_justPressed(Input *self, const char *Key)
 {
-	static As3DynSite _ds1;
 	AS3_SELF(self);
-	return any_eq(dyn_get_site(&_ds1, NULL, dyn_index_in(NULL, any_obj(self->_map), dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num(2));
+	return any_eq(dyn_get_site(&_dx12, NULL, dyn_index_in(NULL, any_obj(self->_map), dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num(2));
 	return false;
 }
 
@@ -120,9 +130,8 @@ bool Input_justPressed(Input *self, const char *Key)
  */
 bool Input_justReleased(Input *self, const char *Key)
 {
-	static As3DynSite _ds1;
 	AS3_SELF(self);
-	return any_eq(dyn_get_site(&_ds1, NULL, dyn_index_in(NULL, any_obj(self->_map), dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num((-1)));
+	return any_eq(dyn_get_site(&_dx13, NULL, dyn_index_in(NULL, any_obj(self->_map), dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num((-1)));
 	return false;
 }
 
@@ -135,8 +144,6 @@ bool Input_justReleased(Input *self, const char *Key)
  */
 As3List *Input_record(Input *self)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
 	As3List *data = NULL;
 	uint32_t i = 0;
 	Any o = ANY_NULL;
@@ -147,13 +154,13 @@ As3List *Input_record(Input *self)
 	i = 0;
 	while (i < self->_total) {
 		o = (_t1 = self->_map, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
-		if ((any_is_null(o)) || (any_eq(dyn_get_site(&_ds1, NULL, o, "current"), any_num(0)))) {
+		if ((any_is_null(o)) || (any_eq(dyn_get_site(&_dx14, NULL, o, "current"), any_num(0)))) {
 			continue;
 		}
 		if (data == NULL) {
 			data = List_new();
 		}
-		List_push(AS3_NN(As3List *, data), any_obj(Dict_of(2, "code", any_num(((int64_t)i - 1)), "value", dyn_get_site(&_ds2, NULL, o, "current"))));
+		List_push(AS3_NN(As3List *, data), any_obj(Dict_of(2, "code", any_num(((int64_t)i - 1)), "value", dyn_get_site(&_dx15, NULL, o, "current"))));
 	}
 	return data;
 	return NULL;
@@ -167,11 +174,6 @@ As3List *Input_record(Input *self)
  */
 void Input_playback(Input *self, As3List *Record)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
-	static As3DynSite _ds5;
 	uint32_t i = 0;
 	uint32_t l = 0;
 	Any o = ANY_NULL;
@@ -183,10 +185,10 @@ void Input_playback(Input *self, As3List *Record)
 	l = AS3_NN(As3List *, Record)->length;
 	while (i < l) {
 		o = (_t1 = Record, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
-		o2 = dyn_index_in(NULL, any_obj(self->_map), dyn_get_site(&_ds1, NULL, o, "code"));
-		dyn_set_site(&_ds2, NULL, o2, "current", dyn_get_site(&_ds3, NULL, o, "value"));
-		if (any_to_num(dyn_get_site(&_ds4, NULL, o, "value")) > 0) {
-			dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_ds5, NULL, o2, "name"), any_bool(true));
+		o2 = dyn_index_in(NULL, any_obj(self->_map), dyn_get_site(&_dx16, NULL, o, "code"));
+		dyn_set_site(&_dx18, NULL, o2, "current", dyn_get_site(&_dx17, NULL, o, "value"));
+		if (any_to_num(dyn_get_site(&_dx19, NULL, o, "value")) > 0) {
+			dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_dx20, NULL, o2, "name"), any_bool(true));
 		}
 	}
 }
@@ -212,7 +214,6 @@ int32_t Input_getKeyCode(Input *self, const char *KeyName)
  */
 bool Input_any(Input *self)
 {
-	static As3DynSite _ds1;
 	uint32_t i = 0;
 	Any o = ANY_NULL;
 	As3List *_t1;
@@ -221,7 +222,7 @@ bool Input_any(Input *self)
 	i = 0;
 	while (i < self->_total) {
 		o = (_t1 = self->_map, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
-		if ((!any_is_null(o)) && ((any_to_num(dyn_get_site(&_ds1, NULL, o, "current")) > 0))) {
+		if ((!any_is_null(o)) && ((any_to_num(dyn_get_site(&_dx21, NULL, o, "current")) > 0))) {
 			return true;
 		}
 	}

@@ -1,6 +1,10 @@
 /* org/flixel/FlxG.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+
 const char *FlxG_LIBRARY_NAME = "flixel";
 uint32_t FlxG_LIBRARY_MAJOR_VERSION = 2;
 uint32_t FlxG_LIBRARY_MINOR_VERSION = 55;
@@ -610,9 +614,6 @@ BitmapData *FlxG_createBitmap(uint32_t Width, uint32_t Height, uint32_t Color, b
  */
 BitmapData *FlxG_addBitmap(const void *Graphic, bool Reverse, bool Unique, const char *Key)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
 	bool needReverse = false;
 	uint32_t inc = 0;
 	const char *ukey = NULL;
@@ -636,13 +637,13 @@ BitmapData *FlxG_addBitmap(const void *Graphic, bool Reverse, bool Unique, const
 	}
 	/* If there is no data for this key, generate the requested graphic */
 	if (!(FlxG_checkBitmapCache(Key))) {
-		_t1 = FlxG__cache, _t2 = Key, _t3 = dyn_get_site(&_ds1, NULL, (as3_newv(Graphic, 0, NULL)), "bitmapData"), dyn_index_set_in(NULL, _t1, any_str(_t2), _t3);
+		_t1 = FlxG__cache, _t2 = Key, _t3 = dyn_get_site(&_dx1, NULL, (as3_newv(Graphic, 0, NULL)), "bitmapData"), dyn_index_set_in(NULL, _t1, any_str(_t2), _t3);
 		if (Reverse) {
 			needReverse = true;
 		}
 	}
 	pixels = ((BitmapData *)any_to_obj(dyn_index_in(NULL, FlxG__cache, any_str(Key))));
-	if ((!needReverse && Reverse) && ((_t4 = pixels->width, any_eq(any_num(_t4), dyn_get_site(&_ds2, NULL, dyn_get_site(&_ds3, NULL, (as3_newv(Graphic, 0, NULL)), "bitmapData"), "width"))))) {
+	if ((!needReverse && Reverse) && ((_t4 = pixels->width, any_eq(any_num(_t4), dyn_get_site(&_dx3, NULL, dyn_get_site(&_dx2, NULL, (as3_newv(Graphic, 0, NULL)), "bitmapData"), "width"))))) {
 		needReverse = true;
 	}
 	if (needReverse) {

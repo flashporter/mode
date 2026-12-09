@@ -1,6 +1,15 @@
 /* org/flixel/system/input/Keyboard.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+static As3DynSite _dx4; /* a dynamic access's site */
+static As3DynSite _dx5; /* a dynamic access's site */
+static As3DynSite _dx6; /* a dynamic access's site */
+static As3DynSite _dx7; /* a dynamic access's site */
+static As3DynSite _dx8; /* a dynamic access's site */
+
 const As3Class Keyboard_class = {
 	"Keyboard", &Input_class, (void *(*)(void))Keyboard_new,
 };
@@ -97,22 +106,18 @@ void Keyboard_ctor(Keyboard *self)
  */
 void Keyboard_handleKeyDown(Keyboard *self, KeyboardEvent *FlashEvent)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
 	Any object = ANY_NULL;
 	AS3_SELF(self);
 	object = List_get(self->_map, (int32_t)(AS3_NN(KeyboardEvent *, FlashEvent)->keyCode));
 	if (any_is_null(object)) {
 		return;
 	}
-	if (any_to_num(dyn_get_site(&_ds1, NULL, object, "current")) > 0) {
-		dyn_set_site(&_ds2, NULL, object, "current", any_num(1));
+	if (any_to_num(dyn_get_site(&_dx1, NULL, object, "current")) > 0) {
+		dyn_set_site(&_dx2, NULL, object, "current", any_num(1));
 	} else {
-		dyn_set_site(&_ds3, NULL, object, "current", any_num(2));
+		dyn_set_site(&_dx3, NULL, object, "current", any_num(2));
 	}
-	dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_ds4, NULL, object, "name"), any_bool(true));
+	dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_dx4, NULL, object, "name"), any_bool(true));
 }
 
 /**
@@ -122,22 +127,18 @@ void Keyboard_handleKeyDown(Keyboard *self, KeyboardEvent *FlashEvent)
  */
 void Keyboard_handleKeyUp(Keyboard *self, KeyboardEvent *FlashEvent)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
 	Any object = ANY_NULL;
 	AS3_SELF(self);
 	object = List_get(self->_map, (int32_t)(AS3_NN(KeyboardEvent *, FlashEvent)->keyCode));
 	if (any_is_null(object)) {
 		return;
 	}
-	if (any_to_num(dyn_get_site(&_ds1, NULL, object, "current")) > 0) {
-		dyn_set_site(&_ds2, NULL, object, "current", any_num((-1)));
+	if (any_to_num(dyn_get_site(&_dx5, NULL, object, "current")) > 0) {
+		dyn_set_site(&_dx6, NULL, object, "current", any_num((-1)));
 	} else {
-		dyn_set_site(&_ds3, NULL, object, "current", any_num(0));
+		dyn_set_site(&_dx7, NULL, object, "current", any_num(0));
 	}
-	dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_ds4, NULL, object, "name"), any_bool(false));
+	dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_dx8, NULL, object, "name"), any_bool(false));
 }
 
 void Keyboard_static_init(void)

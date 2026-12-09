@@ -1,6 +1,8 @@
 /* org/flixel/system/FlxReplay.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+
 const As3Class FlxReplay_class = {
 	"FlxReplay", NULL, (void *(*)(void))FlxReplay_new,
 };
@@ -118,7 +120,6 @@ void FlxReplay_init(FlxReplay *self)
  */
 const char *FlxReplay_save(FlxReplay *self)
 {
-	static As3DynSite _ds1;
 	const char *output = NULL;
 	uint32_t i = 0;
 	As3List *_t1;
@@ -131,7 +132,7 @@ const char *FlxReplay_save(FlxReplay *self)
 	output = AS3_CAT(as3_num_str(self->seed), "\n");
 	i = 0;
 	while ((int64_t)i < (int64_t)self->frameCount) {
-		output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_callv_site(&_ds1, NULL, (_t1 = self->_frames, _t2 = i++, List_get(_t1, (int32_t)(_t2))), "save", 0, NULL)), "\n"));
+		output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_callv_site(&_dx1, NULL, (_t1 = self->_frames, _t2 = i++, List_get(_t1, (int32_t)(_t2))), "save", 0, NULL)), "\n"));
 	}
 	return output;
 	return NULL;

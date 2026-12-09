@@ -1,6 +1,12 @@
 /* org/flixel/FlxTilemap.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+static As3DynSite _dx4; /* a dynamic access's site */
+static As3DynSite _dx5; /* a dynamic access's site */
+
 const char FlxTilemap_ImgAuto[] = "org/flixel/data/autotiles.png";
 const char FlxTilemap_ImgAutoAlt[] = "org/flixel/data/autotiles_alt.png";
 uint32_t FlxTilemap_OFF = 0;
@@ -520,10 +526,6 @@ FlxPath *FlxTilemap_findPath(FlxTilemap *self, FlxPoint *Start, FlxPoint *End, b
  */
 void FlxTilemap_simplifyPath(FlxTilemap *self, As3List *Points)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
 	Number deltaPrevious = NAN;
 	Number deltaNext = NAN;
 	FlxPoint *last = NULL;
@@ -537,8 +539,8 @@ void FlxTilemap_simplifyPath(FlxTilemap *self, As3List *Points)
 	while (i < l) {
 		node = ((FlxPoint *)List_getObj(Points, (int32_t)(i)));
 		deltaPrevious = ((Number)((AS3_NN(FlxPoint *, node)->x - AS3_NN(FlxPoint *, last)->x)) / ((AS3_NN(FlxPoint *, node)->y - AS3_NN(FlxPoint *, last)->y)));
-		deltaNext = ((Number)((AS3_NN(FlxPoint *, node)->x - any_to_num(dyn_get_site(&_ds1, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "x")))) / ((AS3_NN(FlxPoint *, node)->y - any_to_num(dyn_get_site(&_ds2, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "y")))));
-		if (((any_eq(any_num(AS3_NN(FlxPoint *, last)->x), dyn_get_site(&_ds3, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "x"))) || (any_eq(any_num(AS3_NN(FlxPoint *, last)->y), dyn_get_site(&_ds4, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "y")))) || ((deltaPrevious == deltaNext))) {
+		deltaNext = ((Number)((AS3_NN(FlxPoint *, node)->x - any_to_num(dyn_get_site(&_dx1, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "x")))) / ((AS3_NN(FlxPoint *, node)->y - any_to_num(dyn_get_site(&_dx2, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "y")))));
+		if (((any_eq(any_num(AS3_NN(FlxPoint *, last)->x), dyn_get_site(&_dx3, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "x"))) || (any_eq(any_num(AS3_NN(FlxPoint *, last)->y), dyn_get_site(&_dx4, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "y")))) || ((deltaPrevious == deltaNext))) {
 			List_set(Points, (int32_t)(i), any_obj(NULL));
 		} else {
 			last = node;
@@ -1484,9 +1486,8 @@ const char *FlxTilemap_bitmapToCSV(BitmapData *bitmapData, bool Invert, uint32_t
  */
 const char *FlxTilemap_imageToCSV(const void *ImageFile, bool Invert, uint32_t Scale)
 {
-	static As3DynSite _ds1;
 	BitmapData *_t1;
-	return (_t1 = ((BitmapData *)any_to_obj(dyn_get_site(&_ds1, NULL, (as3_newv(ImageFile, 0, NULL)), "bitmapData"))), FlxTilemap_bitmapToCSV(_t1, Invert, Scale));
+	return (_t1 = ((BitmapData *)any_to_obj(dyn_get_site(&_dx5, NULL, (as3_newv(ImageFile, 0, NULL)), "bitmapData"))), FlxTilemap_bitmapToCSV(_t1, Invert, Scale));
 	return NULL;
 }
 

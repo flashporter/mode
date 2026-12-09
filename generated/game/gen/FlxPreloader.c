@@ -243,7 +243,7 @@ void FlxPreloader_update(FlxPreloader *self, Number Percent)
 {
 	AS3_SELF(self);
 	AS3_NN(Bitmap *, self->_bmpBar)->scaleX = (Percent * (((int64_t)self->_width - 8)));
-	TextField_set_text(self->_text, AS3_CAT("FLX v", as3_num_str(FlxG_LIBRARY_MAJOR_VERSION), ".", as3_num_str(FlxG_LIBRARY_MINOR_VERSION), " ", as3_num_str(floor((Percent * 100))), "%"));
+	TextField_set_text(self->_text, AS3_CAT("FLX v", as3_num_str(FlxG_LIBRARY_MAJOR_VERSION), ".", as3_num_str(FlxG_LIBRARY_MINOR_VERSION), " ", as3_num_str(as3_floor((Percent * 100))), "%"));
 	TextField_setTextFormat((TextField *)self->_text, TextField_get_defaultTextFormat(self->_text), (-1), (-1));
 	if (Percent < 0.1) {
 		AS3_NN(Bitmap *, self->_logoGlow)->alpha = 0;

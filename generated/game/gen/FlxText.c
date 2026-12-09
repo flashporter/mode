@@ -322,7 +322,7 @@ void FlxText_calcFrame(FlxText *self)
 		if ((as3_streq(AS3_NN(TextFormat *, format)->align, "center")) && ((TextField_get_numLines(self->_textField) == 1))) {
 			formatAdjusted = TextFormat_new(AS3_NN(TextFormat *, format)->font, AS3_NN(TextFormat *, format)->size, AS3_NN(TextFormat *, format)->color, any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, "left", any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL));
 			TextField_setTextFormat((TextField *)self->_textField, formatAdjusted, (-1), (-1));
-			_t2 = floor(((Number)((_t1 = self->width, (_t1 - AS3_NN(TextLineMetrics *, TextField_getLineMetrics((TextField *)self->_textField, 0))->width))) / 2)), Matrix_translate((Matrix *)self->_matrix, _t2, 0);
+			_t2 = as3_floor(((Number)((_t1 = self->width, (_t1 - AS3_NN(TextLineMetrics *, TextField_getLineMetrics((TextField *)self->_textField, 0))->width))) / 2)), Matrix_translate((Matrix *)self->_matrix, _t2, 0);
 		}
 		/* Render a single pixel shadow beneath the text */
 		if ((int64_t)self->_shadow > (int64_t)0) {

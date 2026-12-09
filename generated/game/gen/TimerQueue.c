@@ -1,6 +1,8 @@
 /* flash/utils/TimerQueue.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+
 As3List *TimerQueue__entries;
 uint32_t TimerQueue__nextId = 1;
 
@@ -51,7 +53,6 @@ void TimerQueue_remove(uint32_t id)
 
 void TimerQueue_tick(void)
 {
-	static As3DynSite _ds1;
 	int32_t now = 0;
 	As3List *due = NULL;
 	int32_t i = 0;
@@ -98,7 +99,7 @@ void TimerQueue_tick(void)
 		} else {
 			TimerQueue_remove(AS3_UINT(any_to_num(List_get(e, 0))));
 		}
-		dyn_callv_site(&_ds1, &TimerQueue_class, (List_get(e, 1)), "apply", 2, (Any[]){any_obj(NULL), List_get(e, 2)});
+		dyn_callv_site(&_dx1, &TimerQueue_class, (List_get(e, 1)), "apply", 2, (Any[]){any_obj(NULL), List_get(e, 2)});
 	}
 }
 

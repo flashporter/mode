@@ -1,6 +1,13 @@
 /* org/flixel/FlxSound.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+static As3DynSite _dx2; /* a dynamic access's site */
+static As3DynSite _dx3; /* a dynamic access's site */
+static As3DynSite _dx4; /* a dynamic access's site */
+static As3DynSite _dx5; /* a dynamic access's site */
+static As3DynSite _dx6; /* a dynamic access's site */
+
 static const GameVT FlxSound_gvt = {
 	.FlxBasic_destroy = (void *)FlxSound_destroy,
 	.FlxBasic_preUpdate = (void *)FlxBasic_preUpdate,
@@ -482,19 +489,13 @@ void FlxSound_stopped(FlxSound *self, Event *event)
  */
 void FlxSound_gotID3(FlxSound *self, Event *event)
 {
-	static As3DynSite _ds1;
-	static As3DynSite _ds2;
-	static As3DynSite _ds3;
-	static As3DynSite _ds4;
-	static As3DynSite _ds5;
-	static As3DynSite _ds6;
 	AS3_SELF(self);
 	FlxG_log(any_str("got ID3 info!"));
-	if (any_to_num(dyn_get_site(&_ds1, NULL, dyn_get_site(&_ds2, NULL, AS3_NN(Sound *, self->_sound)->id3, "songName"), "length")) > 0) {
-		AS3_STORE_WB(const char *, self->name, any_coerce_str(dyn_get_site(&_ds3, NULL, AS3_NN(Sound *, self->_sound)->id3, "songName")));
+	if (any_to_num(dyn_get_site(&_dx2, NULL, dyn_get_site(&_dx1, NULL, AS3_NN(Sound *, self->_sound)->id3, "songName"), "length")) > 0) {
+		AS3_STORE_WB(const char *, self->name, any_coerce_str(dyn_get_site(&_dx3, NULL, AS3_NN(Sound *, self->_sound)->id3, "songName")));
 	}
-	if (any_to_num(dyn_get_site(&_ds4, NULL, dyn_get_site(&_ds5, NULL, AS3_NN(Sound *, self->_sound)->id3, "artist"), "length")) > 0) {
-		AS3_STORE_WB(const char *, self->artist, any_coerce_str(dyn_get_site(&_ds6, NULL, AS3_NN(Sound *, self->_sound)->id3, "artist")));
+	if (any_to_num(dyn_get_site(&_dx5, NULL, dyn_get_site(&_dx4, NULL, AS3_NN(Sound *, self->_sound)->id3, "artist"), "length")) > 0) {
+		AS3_STORE_WB(const char *, self->artist, any_coerce_str(dyn_get_site(&_dx6, NULL, AS3_NN(Sound *, self->_sound)->id3, "artist")));
 	}
 	V_EventDispatcher_removeEventListener(self->_sound, Event_ID3, any_fn(self, (void *)FlxSound_gotID3), false);
 }

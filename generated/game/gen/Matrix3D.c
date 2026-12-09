@@ -242,6 +242,39 @@ void Matrix3D_prependRotation(Matrix3D *self, Number degrees, Vector3D *axis, Ve
 	Matrix3D_prepend((Matrix3D *)self, Matrix3D_rotation(degrees, axis, pivot));
 }
 
+/* the matrix that puts pos at the origin of a frame whose +z axis points to at */
+/* (rawData is column-major: the first column is the x axis) */
+void Matrix3D_pointAt(Matrix3D *self, Vector3D *pos, Vector3D *at, Vector3D *up)
+{
+	Vector3D *dir = NULL;
+	Vector3D *upAxis = NULL;
+	Vector3D *right = NULL;
+	Vector3D *trueUp = NULL;
+	AS3_SELF(self);
+	dir = Vector3D_subtract((Vector3D *)at, pos);
+	Vector3D_normalize((Vector3D *)dir);
+	upAxis = ((up != NULL) ? up : Vector3D_new(0, 1, 0, 0));
+	right = Vector3D_crossProduct((Vector3D *)upAxis, dir);
+	Vector3D_normalize((Vector3D *)right);
+	trueUp = Vector3D_crossProduct((Vector3D *)dir, right);
+	List_set(self->m, 0, any_num(AS3_NN(Vector3D *, right)->x));
+	List_set(self->m, 1, any_num(AS3_NN(Vector3D *, right)->y));
+	List_set(self->m, 2, any_num(AS3_NN(Vector3D *, right)->z));
+	List_set(self->m, 3, any_num(0));
+	List_set(self->m, 4, any_num(AS3_NN(Vector3D *, trueUp)->x));
+	List_set(self->m, 5, any_num(AS3_NN(Vector3D *, trueUp)->y));
+	List_set(self->m, 6, any_num(AS3_NN(Vector3D *, trueUp)->z));
+	List_set(self->m, 7, any_num(0));
+	List_set(self->m, 8, any_num(AS3_NN(Vector3D *, dir)->x));
+	List_set(self->m, 9, any_num(AS3_NN(Vector3D *, dir)->y));
+	List_set(self->m, 10, any_num(AS3_NN(Vector3D *, dir)->z));
+	List_set(self->m, 11, any_num(0));
+	List_set(self->m, 12, any_num(AS3_NN(Vector3D *, pos)->x));
+	List_set(self->m, 13, any_num(AS3_NN(Vector3D *, pos)->y));
+	List_set(self->m, 14, any_num(AS3_NN(Vector3D *, pos)->z));
+	List_set(self->m, 15, any_num(1));
+}
+
 Vector3D *Matrix3D_transformVector(Matrix3D *self, Vector3D *v)
 {
 	AS3_SELF(self);

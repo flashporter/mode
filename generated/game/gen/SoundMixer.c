@@ -50,6 +50,20 @@ bool SoundMixer_areSoundsInaccessible(void)
 
 void SoundMixer_computeSpectrum(Any outputArray, bool FFTMode, int32_t stretchFactor)
 {
+	As3Bytes *ba = NULL;
+	int32_t i = 0;
+	/* The backend gives no PCM to the CPU (the 3DS's DSP decodes it), so no sound is mixed */
+	/* here: Flash then fills the array with zeros - 256 values per channel, 512 floats */
+	/* (2048 bytes). A real spectrum needs a software mixer (audit/plans/AUDIO_SPECTRUM_DESIGN.md). */
+	ba = ((As3Bytes *)any_to_obj(outputArray));
+	if (ba == NULL) {
+		return;
+	}
+	As3Bytes_set_length(ba, 0);
+	AS3_NN(As3Bytes *, ba)->position = 0;
+	for (i = 0; i < 512; i++) {
+		As3Bytes_writeFloat(ba, 0);
+	}
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

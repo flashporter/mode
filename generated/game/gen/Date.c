@@ -25,6 +25,8 @@ void Date_ctor(Date *self, Any yearOrTimevalue, Number month, Number date, Numbe
 	Number y = NAN;
 	Number _t1;
 	Number _t2;
+	/* (by isNaN(month): reading arguments.length here exposed an as3_argc */
+	/* quirk in a compound expression - see audit/reports/DATE_AUDIT_2026-12-08.md) */
 	if (any_is_null(yearOrTimevalue) && isnan(month)) {
 		self->_t = NativeClock_now();
 	} else if (isnan(month)) {
@@ -35,7 +37,7 @@ void Date_ctor(Date *self, Any yearOrTimevalue, Number month, Number date, Numbe
 		}
 	} else {
 		y = any_to_num(yearOrTimevalue);
-		if (((y >= 0) && (y <= 99)) && (_t1 = y, (_t1 == floor(y)))) {
+		if (((y >= 0) && (y <= 99)) && (_t1 = y, (_t1 == as3_floor(y)))) {
 			y += 1900;
 		}
 		self->_t = Date_timeClip((_t2 = Date_makeDay(y, month, date), Date_makeDate(_t2, Date_makeTime(hour, minute, second, millisecond))));
@@ -45,7 +47,7 @@ void Date_ctor(Date *self, Any yearOrTimevalue, Number month, Number date, Numbe
 /* ---- ECMA-262 15.9.1 ------------------------------------------------------------------------ */
 Number Date_floorDiv(Number a, Number b)
 {
-	return floor(((Number)a / b));
+	return as3_floor(((Number)a / b));
 	return NAN;
 }
 
@@ -89,7 +91,7 @@ Number Date_timeFromYear(Number y)
 Number Date_yearFromTime(Number t)
 {
 	Number y = NAN;
-	y = (floor(((Number)t / ((Date_MS_PER_DAY * 365.2425)))) + 1970);
+	y = (as3_floor(((Number)t / ((Date_MS_PER_DAY * 365.2425)))) + 1970);
 	while (Date_timeFromYear(y) > t) {
 		y--;
 	}
@@ -156,19 +158,19 @@ Number Date_weekDay(Number t)
 
 Number Date_hourFromTime(Number t)
 {
-	return floor(((Number)(Date_timeWithinDay(t)) / 3600000));
+	return as3_floor(((Number)(Date_timeWithinDay(t)) / 3600000));
 	return NAN;
 }
 
 Number Date_minFromTime(Number t)
 {
-	return as3_mod(floor(((Number)(Date_timeWithinDay(t)) / 60000)), 60);
+	return as3_mod(as3_floor(((Number)(Date_timeWithinDay(t)) / 60000)), 60);
 	return NAN;
 }
 
 Number Date_secFromTime(Number t)
 {
-	return as3_mod(floor(((Number)(Date_timeWithinDay(t)) / 1000)), 60);
+	return as3_mod(as3_floor(((Number)(Date_timeWithinDay(t)) / 1000)), 60);
 	return NAN;
 }
 
@@ -201,14 +203,14 @@ Number Date_makeDay(Number year, Number month, Number date)
 	if ((!(isfinite(year)) || !(isfinite(month))) || !(isfinite(date))) {
 		return NAN;
 	}
-	year = floor(year);
-	month = floor(month);
+	year = as3_floor(year);
+	month = as3_floor(month);
 	y = (_t1 = year, (_t1 + Date_floorDiv(month, 12)));
 	mn = as3_mod(month, 12);
 	if (mn < 0) {
 		mn += 12;
 	}
-	return ((_t4 = (_t2 = Date_dayFromYear(y), (_t2 + (_t3 = AS3_INT(mn), Date_monthStart(_t3, (Date_daysInYear(y) == 366))))), (_t4 + floor(date))) - 1);
+	return ((_t4 = (_t2 = Date_dayFromYear(y), (_t2 + (_t3 = AS3_INT(mn), Date_monthStart(_t3, (Date_daysInYear(y) == 366))))), (_t4 + as3_floor(date))) - 1);
 	return NAN;
 }
 
@@ -223,7 +225,7 @@ Number Date_timeClip(Number t)
 	if (!(isfinite(t)) || (Math_abs(t) > 8.64e15)) {
 		return NAN;
 	}
-	return ((t < 0) ? ceil(t) : floor(t));
+	return ((t < 0) ? ceil(t) : as3_floor(t));
 	return NAN;
 }
 
@@ -232,7 +234,7 @@ Number Date_UTC(Number year, Number month, Number date, Number hour, Number minu
 {
 	Number _t1;
 	Number _t2;
-	if (((year >= 0) && (year <= 99)) && (_t1 = year, (_t1 == floor(year)))) {
+	if (((year >= 0) && (year <= 99)) && (_t1 = year, (_t1 == as3_floor(year)))) {
 		year += 1900;
 	}
 	return Date_timeClip((_t2 = Date_makeDay(year, month, date), Date_makeDate(_t2, Date_makeTime(hour, minute, second, millisecond))));
@@ -242,6 +244,22 @@ Number Date_UTC(Number year, Number month, Number date, Number hour, Number minu
 /* the forms toString / toUTCString write, "YYYY/MM/DD [HH:MM[:SS]]" and "Mon DD YYYY [HH:MM:SS]" */
 Number Date_parse(const char *s)
 {
+	Number yy = NAN;
+	Number mo = NAN;
+	Number dd = NAN;
+	Number hh = NAN;
+	Number mm = NAN;
+	Number ss = NAN;
+	Number ms = NAN;
+	Number zone = NAN;
+	const char *rest = NULL;
+	int32_t plus = 0;
+	int32_t minus = 0;
+	int32_t zAt = 0;
+	int32_t zoneAt = 0;
+	const char *timePart = NULL;
+	As3List *zp = NULL;
+	As3List *tp = NULL;
 	As3List *words = NULL;
 	Number y = NAN;
 	Number m = NAN;
@@ -253,8 +271,44 @@ Number Date_parse(const char *s)
 	const char *w = NULL;
 	int32_t mon = 0;
 	As3List *p = NULL;
-	As3List *tp = NULL;
 	Number _t1;
+	Number _t2;
+	Number _t3;
+	Number _t4;
+	Number _t5;
+	/* ISO 8601 too: "YYYY-MM-DD", "YYYY-MM-DDThh:mm[:ss[.mmm]]", a "Z" or +hh:mm / -hh:mm zone */
+	if (((as3_strlen(AS3_NN(const char *, s)) >= 10) && as3_streq(as3_str_charAt(AS3_NN(const char *, s), 4), "-")) && as3_streq(as3_str_charAt(AS3_NN(const char *, s), 7), "-")) {
+		yy = as3_str_num(as3_str_substring(AS3_NN(const char *, s), 0, 4));
+		mo = (as3_str_num(as3_str_substring(AS3_NN(const char *, s), 5, 7)) - 1);
+		dd = as3_str_num(as3_str_substring(AS3_NN(const char *, s), 8, 10));
+		hh = 0;
+		mm = 0;
+		ss = 0;
+		ms = 0;
+		zone = 0;
+		rest = as3_str_substring(AS3_NN(const char *, s), 10, 0x7fffffff);
+		if (as3_streq(as3_str_charAt(AS3_NN(const char *, rest), 0), "T") || as3_streq(as3_str_charAt(AS3_NN(const char *, rest), 0), " ")) {
+			rest = as3_str_substring(AS3_NN(const char *, rest), 1, 0x7fffffff);
+		}
+		if (as3_strlen(AS3_NN(const char *, rest)) > 0) {
+			plus = as3_str_lastIndexOf(AS3_NN(const char *, rest), "+", 0x7fffffff);
+			minus = as3_str_lastIndexOf(AS3_NN(const char *, rest), "-", 0x7fffffff);
+			zAt = as3_str_indexOf(AS3_NN(const char *, rest), "Z", 0);
+			zoneAt = ((zAt >= 0) ? zAt : ((plus > 0) ? plus : ((minus > 0) ? minus : (-1))));
+			timePart = ((zoneAt >= 0) ? as3_str_substring(AS3_NN(const char *, rest), 0, zoneAt) : rest);
+			if ((zoneAt >= 0) && !as3_streq(as3_str_charAt(AS3_NN(const char *, rest), zoneAt), "Z")) {
+				zp = as3_split_nums(any_str(as3_str_substring(AS3_NN(const char *, rest), (Number)(((int64_t)zoneAt + 1)), 0x7fffffff)), ":", &Date_class);
+				zone = (_t2 = ((_t1 = (any_to_num(List_get(zp, 0)) * 60), (_t1 + ((((int64_t)(AS3_NN(As3List *, zp)->length) > (int64_t)1) ? any_to_num(List_get(zp, 1)) : 0))))), (_t2 * ((as3_streq(as3_str_charAt(AS3_NN(const char *, rest), zoneAt), "-") ? (-1) : 1))));
+			}
+			tp = as3_split_nums(any_str(timePart), ":", &Date_class);
+			hh = any_to_num(List_get(tp, 0));
+			mm = (((int64_t)(AS3_NN(As3List *, tp)->length) > (int64_t)1) ? any_to_num(List_get(tp, 1)) : 0);
+			ss = (((int64_t)(AS3_NN(As3List *, tp)->length) > (int64_t)2) ? any_to_num(List_get(tp, 2)) : 0);
+			ms = Math_round((((_t3 = ss, (_t3 - as3_floor(ss)))) * 1000));
+			ss = as3_floor(ss);
+		}
+		return Date_timeClip(((_t4 = Date_makeDay(yy, mo, dd), Date_makeDate(_t4, Date_makeTime(hh, mm, ss, ms))) - (zone * 60000)));
+	}
 	words = as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, s), ",", 0x7fffffff)), " ")), "  ", 0x7fffffff)), " ")), " ", 0x7fffffff);
 	y = NAN;
 	m = NAN;
@@ -299,7 +353,7 @@ Number Date_parse(const char *s)
 	if ((isnan(y) || isnan(m)) || isnan(d)) {
 		return NAN;
 	}
-	return Date_timeClip((_t1 = Date_makeDay(y, m, d), Date_makeDate(_t1, Date_makeTime(h, mi, se, 0))));
+	return Date_timeClip((_t5 = Date_makeDay(y, m, d), Date_makeDate(_t5, Date_makeTime(h, mi, se, 0))));
 	return NAN;
 }
 
@@ -711,6 +765,12 @@ Number Date_get_fullYearUTC(Date *self)
 	return NAN;
 }
 
+void Date_set_fullYearUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCFullYear((Date *)self, v, NAN, NAN);
+}
+
 Number Date_get_monthUTC(Date *self)
 {
 	AS3_SELF(self);
@@ -718,11 +778,23 @@ Number Date_get_monthUTC(Date *self)
 	return NAN;
 }
 
+void Date_set_monthUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCMonth((Date *)self, v, NAN);
+}
+
 Number Date_get_dateUTC(Date *self)
 {
 	AS3_SELF(self);
 	return Date_getDate((Date *)self);
 	return NAN;
+}
+
+void Date_set_dateUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCDate((Date *)self, v);
 }
 
 Number Date_get_dayUTC(Date *self)
@@ -739,11 +811,23 @@ Number Date_get_hoursUTC(Date *self)
 	return NAN;
 }
 
+void Date_set_hoursUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCHours((Date *)self, v, NAN, NAN, NAN);
+}
+
 Number Date_get_minutesUTC(Date *self)
 {
 	AS3_SELF(self);
 	return Date_getMinutes((Date *)self);
 	return NAN;
+}
+
+void Date_set_minutesUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCMinutes((Date *)self, v, NAN, NAN);
 }
 
 Number Date_get_secondsUTC(Date *self)
@@ -753,11 +837,23 @@ Number Date_get_secondsUTC(Date *self)
 	return NAN;
 }
 
+void Date_set_secondsUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCSeconds((Date *)self, v, NAN);
+}
+
 Number Date_get_millisecondsUTC(Date *self)
 {
 	AS3_SELF(self);
 	return Date_getMilliseconds((Date *)self);
 	return NAN;
+}
+
+void Date_set_millisecondsUTC(Date *self, Number v)
+{
+	AS3_SELF(self);
+	Date_setUTCMilliseconds((Date *)self, v);
 }
 
 /* ---- text (the forms Flash Player writes) ------------------------------------------------------ */
@@ -770,6 +866,9 @@ const char *Date_two(Number n)
 const char *Date_toTimeString(Date *self)
 {
 	AS3_SELF(self);
+	if (isnan(self->_t)) {
+		return "Invalid Date";
+	}
 	return AS3_CAT(Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " GMT+0000");
 	return NULL;
 }
@@ -781,6 +880,9 @@ const char *Date_toDateString(Date *self)
 	As3List *_t3;
 	Number _t4;
 	AS3_SELF(self);
+	if (isnan(self->_t)) {
+		return "Invalid Date";
+	}
 	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)));
 	return NULL;
 }
