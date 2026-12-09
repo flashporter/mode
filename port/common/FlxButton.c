@@ -1,6 +1,6 @@
-/* Mode: the title screen's three mouse buttons are not drawn (as the hand port, game/port.c hidden()):
+/* Mode: the title screen's three mouse buttons are not drawn:
    two only open web pages and the third only makes a sound, and the console has no mouse pointer.
-   ADAPTATION: the game is started with A (port.json / game/port.c keys). */
+   ADAPTATION: the game is started with A (port.json "3ds" keys). */
 #include "platform/flash/port_hooks.h"
 
 /* FlxG.state, NULL while the preloader runs (FlxG._game is not made yet: the getter would throw #1009) */

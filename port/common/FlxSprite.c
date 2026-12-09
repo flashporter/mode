@@ -1,4 +1,4 @@
-/* Mode: what the hand port (game/port.c depth, hidden) did, around Flixel's own FlxSprite.draw.
+/* Mode: the 3D depth and what the lower screen shows, around Flixel's own FlxSprite.draw.
    ADAPTATION: Flash has no stereo picture and no second screen. */
 #include "platform/flash/port_hooks.h"
 

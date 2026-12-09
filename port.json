@@ -1,5 +1,13 @@
 {
-  "_about": "Settings read by FlashPorter's tools/port.py (docs/PORTING_GUIDE.md); \"translated\": how the game is translated, \"3ds\": what belongs to that console.",
+  "hooks": {
+    "state": {"class": "FlxG", "member": "state", "game": "_game"},
+    "camera": {"class": "FlxG", "member": "camera"},
+    "mouse": {"class": "FlxG", "member": "mouse"},
+    "stageWidth": {"class": "FlxG", "member": "width"},
+    "score": {"class": "FlxG", "member": "score"}
+  },
+
+  "_about": "Settings read by FlashPorter's tools/port.py (docs/PORTING_GUIDE.md); \"translated\": how the game is translated, \"hooks\"/\"layers\": the framework members and draw functions the port wraps, \"3ds\": what belongs to that console.",
   "name": "mode",
   "title": "Mode",
   "description": "Mode (Flixel) for Nintendo 3DS",
