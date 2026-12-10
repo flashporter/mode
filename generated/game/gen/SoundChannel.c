@@ -35,7 +35,7 @@ void SoundChannel_ctor(SoundChannel *self)
 {
 	SUPER(EventDispatcher_ctor((EventDispatcher *)self, NULL));
 	self->_voice = (-1);
-	AS3_STORE_WB(SoundTransform *, self->_transform, SoundTransform_new(1, 0));
+	AS3_STORE_FIELD(SoundTransform *, self, self->_transform, SoundTransform_new(1, 0));
 }
 
 SoundChannel *SoundChannel_start(int32_t voice, SoundTransform *transform)
@@ -43,7 +43,7 @@ SoundChannel *SoundChannel_start(int32_t voice, SoundTransform *transform)
 	SoundChannel *c = NULL;
 	c = SoundChannel_new();
 	AS3_NN(SoundChannel *, c)->_voice = voice;
-	AS3_STORE_WB(SoundTransform *, AS3_NN(SoundChannel *, c)->_transform, SoundTransform_new(AS3_NN(SoundTransform *, transform)->volume, AS3_NN(SoundTransform *, transform)->pan));
+	AS3_STORE_FIELD(SoundTransform *, AS3_NN(SoundChannel *, c), AS3_NN(SoundChannel *, c)->_transform, SoundTransform_new(AS3_NN(SoundTransform *, transform)->volume, AS3_NN(SoundTransform *, transform)->pan));
 	AS3_NN(SoundChannel *, c)->_sentVolume = (AS3_NN(SoundTransform *, transform)->volume * AS3_NN(SoundTransform *, ((SoundMixer_inited ? (void)0 : SoundMixer_static_init()), SoundMixer_get_soundTransform()))->volume);
 	AS3_NN(SoundChannel *, c)->_sentPan = AS3_NN(SoundTransform *, transform)->pan;
 	List_push(AS3_NN(As3List *, SoundChannel__live), any_obj(c));
@@ -69,7 +69,7 @@ void SoundChannel_set_soundTransform(SoundChannel *self, SoundTransform *t)
 {
 	Number v = NAN;
 	AS3_SELF(self);
-	AS3_STORE_WB(SoundTransform *, self->_transform, SoundTransform_new(AS3_NN(SoundTransform *, t)->volume, AS3_NN(SoundTransform *, t)->pan));
+	AS3_STORE_FIELD(SoundTransform *, self, self->_transform, SoundTransform_new(AS3_NN(SoundTransform *, t)->volume, AS3_NN(SoundTransform *, t)->pan));
 	v = (AS3_NN(SoundTransform *, t)->volume * AS3_NN(SoundTransform *, ((SoundMixer_inited ? (void)0 : SoundMixer_static_init()), SoundMixer_get_soundTransform()))->volume);
 	if ((self->_voice >= 0) && (((v != self->_sentVolume) || (AS3_NN(SoundTransform *, t)->pan != self->_sentPan)))) {
 		self->_sentVolume = v;

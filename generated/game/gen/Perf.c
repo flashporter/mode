@@ -63,7 +63,7 @@ void Perf_ctor(Perf *self, const char *Title, Number Width, Number Height, bool 
 	FlxWindow_resize((FlxWindow *)self, 90, 66);
 	self->_lastTime = 0;
 	self->_updateTimer = 0;
-	AS3_STORE_WB(TextField *, self->_text, TextField_new());
+	AS3_STORE_FIELD(TextField *, self, self->_text, TextField_new());
 	V_DisplayObject_set_width(self->_text, (Number)(self->_width));
 	AS3_NN(TextField *, self->_text)->x = 2;
 	AS3_NN(TextField *, self->_text)->y = 15;
@@ -72,15 +72,15 @@ void Perf_ctor(Perf *self, const char *Title, Number Width, Number Height, bool 
 	AS3_NN(TextField *, self->_text)->selectable = true;
 	TextField_set_defaultTextFormat(self->_text, TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_text);
-	AS3_STORE_WB(As3List *, self->_flixelUpdate, List_newLength(32));
+	AS3_STORE_FIELD(As3List *, self, self->_flixelUpdate, List_newLength(32));
 	self->_flixelUpdateMarker = 0;
-	AS3_STORE_WB(As3List *, self->_flixelDraw, List_newLength(32));
+	AS3_STORE_FIELD(As3List *, self, self->_flixelDraw, List_newLength(32));
 	self->_flixelDrawMarker = 0;
-	AS3_STORE_WB(As3List *, self->_flash, List_newLength(32));
+	AS3_STORE_FIELD(As3List *, self, self->_flash, List_newLength(32));
 	self->_flashMarker = 0;
-	AS3_STORE_WB(As3List *, self->_activeObject, List_newLength(32));
+	AS3_STORE_FIELD(As3List *, self, self->_activeObject, List_newLength(32));
 	self->_objectMarker = 0;
-	AS3_STORE_WB(As3List *, self->_visibleObject, List_newLength(32));
+	AS3_STORE_FIELD(As3List *, self, self->_visibleObject, List_newLength(32));
 	self->_visibleObjectMarker = 0;
 }
 
@@ -91,12 +91,12 @@ void Perf_destroy(Perf *self)
 {
 	AS3_SELF(self);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_text);
-	AS3_STORE_WB(TextField *, self->_text, NULL);
-	AS3_STORE_WB(As3List *, self->_flixelUpdate, NULL);
-	AS3_STORE_WB(As3List *, self->_flixelDraw, NULL);
-	AS3_STORE_WB(As3List *, self->_flash, NULL);
-	AS3_STORE_WB(As3List *, self->_activeObject, NULL);
-	AS3_STORE_WB(As3List *, self->_visibleObject, NULL);
+	AS3_STORE_FIELD(TextField *, self, self->_text, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_flixelUpdate, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_flixelDraw, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_flash, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_activeObject, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_visibleObject, NULL);
 	SUPER(FlxWindow_destroy((FlxWindow *)self));
 }
 

@@ -42,7 +42,7 @@ void Stage3D_requestContext3D(Stage3D *self, const char *renderMode, const char 
 		return;
 		/* Flash: a call after the context exists has no effect */
 	}
-	AS3_STORE_WB(Context3D *, self->context3D, Context3D_new(self));
+	AS3_STORE_FIELD(Context3D *, self, self->context3D, Context3D_new(self));
 	EventDispatcher_dispatchEvent((EventDispatcher *)self, Event_new("context3DCreate", false, false));
 }
 

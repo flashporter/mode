@@ -24,12 +24,12 @@ FlxAnim *FlxAnim_new(const char *Name, As3List *Frames, Number FrameRate, bool L
  */
 void FlxAnim_ctor(FlxAnim *self, const char *Name, As3List *Frames, Number FrameRate, bool Looped)
 {
-	AS3_STORE_WB(const char *, self->name, Name);
+	AS3_STORE_FIELD(const char *, self, self->name, Name);
 	self->delay = 0;
 	if (FrameRate > 0) {
 		self->delay = ((Number)1.0 / FrameRate);
 	}
-	AS3_STORE_WB(As3List *, self->frames, Frames);
+	AS3_STORE_FIELD(As3List *, self, self->frames, Frames);
 	self->looped = Looped;
 }
 
@@ -39,7 +39,7 @@ void FlxAnim_ctor(FlxAnim *self, const char *Name, As3List *Frames, Number Frame
 void FlxAnim_destroy(FlxAnim *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3List *, self->frames, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->frames, NULL);
 }
 
 void FlxAnim_static_init(void)

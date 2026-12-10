@@ -18,11 +18,11 @@ void GraphicsStroke_ctor(GraphicsStroke *self, Number thickness, bool pixelHinti
 {
 	self->thickness = thickness;
 	self->pixelHinting = pixelHinting;
-	AS3_STORE_WB(const char *, self->scaleMode, scaleMode);
-	AS3_STORE_WB(const char *, self->caps, caps);
-	AS3_STORE_WB(const char *, self->joints, joints);
+	AS3_STORE_FIELD(const char *, self, self->scaleMode, scaleMode);
+	AS3_STORE_FIELD(const char *, self, self->caps, caps);
+	AS3_STORE_FIELD(const char *, self, self->joints, joints);
 	self->miterLimit = miterLimit;
-	AS3_STORE_WB(void *, self->fill, fill);
+	AS3_STORE_FIELD(void *, self, self->fill, fill);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

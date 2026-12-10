@@ -48,7 +48,7 @@ Preloader *Preloader_new(void)
 
 void Preloader_ctor(Preloader *self)
 {
-	AS3_STORE_WB(const char *, self->className, "Mode");
+	AS3_STORE_FIELD(const char *, self, self->className, "Mode");
 	SUPER(FlxPreloader_ctor((FlxPreloader *)self));
 }
 

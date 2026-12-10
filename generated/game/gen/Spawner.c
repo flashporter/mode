@@ -62,11 +62,11 @@ void Spawner_ctor(Spawner *self, int32_t X, int32_t Y, FlxEmitter *Gibs, FlxGrou
 {
 	SUPER(FlxSprite_ctor((FlxSprite *)self, X, Y, NULL));
 	FlxSprite_loadGraphic((FlxSprite *)self, Spawner_ImgSpawner, true, false, 0, 0, false);
-	AS3_STORE_WB(FlxEmitter *, self->_gibs, Gibs);
-	AS3_STORE_WB(FlxGroup *, self->_bots, Bots);
-	AS3_STORE_WB(FlxGroup *, self->_botBullets, BotBullets);
-	AS3_STORE_WB(FlxEmitter *, self->_botGibs, BotGibs);
-	AS3_STORE_WB(Player *, self->_player, ThePlayer);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_gibs, Gibs);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bots, Bots);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_botBullets, BotBullets);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_botGibs, BotGibs);
+	AS3_STORE_FIELD(Player *, self, self->_player, ThePlayer);
 	self->_timer = (FlxG_random() * 20);
 	self->_open = false;
 	self->health = 8;
@@ -79,11 +79,11 @@ void Spawner_destroy(Spawner *self)
 {
 	AS3_SELF(self);
 	SUPER(FlxSprite_destroy((FlxSprite *)self));
-	AS3_STORE_WB(FlxGroup *, self->_bots, NULL);
-	AS3_STORE_WB(FlxEmitter *, self->_botGibs, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_botBullets, NULL);
-	AS3_STORE_WB(FlxEmitter *, self->_gibs, NULL);
-	AS3_STORE_WB(Player *, self->_player, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bots, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_botGibs, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_botBullets, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_gibs, NULL);
+	AS3_STORE_FIELD(Player *, self, self->_player, NULL);
 }
 
 void Spawner_update(Spawner *self)

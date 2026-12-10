@@ -16,7 +16,7 @@ Error *Error_new(const char *message, int32_t id)
 
 void Error_ctor(Error *self, const char *message, int32_t id)
 {
-	AS3_STORE_WB(const char *, self->message, message);
+	AS3_STORE_FIELD(const char *, self, self->message, message);
 	self->_errorID = id;
 }
 
@@ -44,7 +44,7 @@ const char *Error_toString(Error *self)
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void Error_fields(Error *self)
 {
-	AS3_STORE_WB(const char *, self->name, "Error");
+	AS3_STORE_FIELD(const char *, self, self->name, "Error");
 }
 
 void Error_static_init(void)

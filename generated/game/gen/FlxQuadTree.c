@@ -62,8 +62,8 @@ void FlxQuadTree_ctor(FlxQuadTree *self, Number X, Number Y, Number Width, Numbe
 	FlxList *iterator = NULL;
 	FlxList *ot = NULL;
 	SUPER(FlxRect_ctor((FlxRect *)self, X, Y, Width, Height));
-	AS3_STORE_WB(FlxList *, self->_headA, (AS3_STORE_WB(FlxList *, self->_tailA, FlxList_new())));
-	AS3_STORE_WB(FlxList *, self->_headB, (AS3_STORE_WB(FlxList *, self->_tailB, FlxList_new())));
+	AS3_STORE_FIELD(FlxList *, self, self->_headA, (AS3_STORE_FIELD(FlxList *, self, self->_tailA, FlxList_new())));
+	AS3_STORE_FIELD(FlxList *, self, self->_headB, (AS3_STORE_FIELD(FlxList *, self, self->_tailB, FlxList_new())));
 	/* Copy the parent's children (if there are any) */
 	if (Parent != NULL) {
 		if (AS3_NN(FlxList *, AS3_NN(FlxQuadTree *, Parent)->_headA)->object != NULL) {
@@ -71,8 +71,8 @@ void FlxQuadTree_ctor(FlxQuadTree *self, Number X, Number Y, Number Width, Numbe
 			while (iterator != NULL) {
 				if (AS3_NN(FlxList *, self->_tailA)->object != NULL) {
 					ot = self->_tailA;
-					AS3_STORE_WB(FlxList *, self->_tailA, FlxList_new());
-					AS3_STORE_WB(FlxList *, AS3_NN(FlxList *, ot)->next, self->_tailA);
+					AS3_STORE_FIELD(FlxList *, self, self->_tailA, FlxList_new());
+					AS3_STORE_FIELD(FlxList *, AS3_NN(FlxList *, ot), AS3_NN(FlxList *, ot)->next, self->_tailA);
 				}
 				AS3_STORE_WB(FlxObject *, AS3_NN(FlxList *, self->_tailA)->object, AS3_NN(FlxList *, iterator)->object);
 				iterator = AS3_NN(FlxList *, iterator)->next;
@@ -83,8 +83,8 @@ void FlxQuadTree_ctor(FlxQuadTree *self, Number X, Number Y, Number Width, Numbe
 			while (iterator != NULL) {
 				if (AS3_NN(FlxList *, self->_tailB)->object != NULL) {
 					ot = self->_tailB;
-					AS3_STORE_WB(FlxList *, self->_tailB, FlxList_new());
-					AS3_STORE_WB(FlxList *, AS3_NN(FlxList *, ot)->next, self->_tailB);
+					AS3_STORE_FIELD(FlxList *, self, self->_tailB, FlxList_new());
+					AS3_STORE_FIELD(FlxList *, AS3_NN(FlxList *, ot), AS3_NN(FlxList *, ot)->next, self->_tailB);
 				}
 				AS3_STORE_WB(FlxObject *, AS3_NN(FlxList *, self->_tailB)->object, AS3_NN(FlxList *, iterator)->object);
 				iterator = AS3_NN(FlxList *, iterator)->next;
@@ -95,10 +95,10 @@ void FlxQuadTree_ctor(FlxQuadTree *self, Number X, Number Y, Number Width, Numbe
 	}
 	self->_canSubdivide = (((self->width > FlxQuadTree__min)) || ((self->height > FlxQuadTree__min)));
 	/* Set up comparison/sort helpers */
-	AS3_STORE_WB(FlxQuadTree *, self->_northWestTree, NULL);
-	AS3_STORE_WB(FlxQuadTree *, self->_northEastTree, NULL);
-	AS3_STORE_WB(FlxQuadTree *, self->_southEastTree, NULL);
-	AS3_STORE_WB(FlxQuadTree *, self->_southWestTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_northWestTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_northEastTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_southEastTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_southWestTree, NULL);
 	self->_leftEdge = self->x;
 	self->_rightEdge = (self->x + self->width);
 	self->_halfWidth = ((Number)self->width / 2);
@@ -116,29 +116,29 @@ void FlxQuadTree_destroy(FlxQuadTree *self)
 {
 	AS3_SELF(self);
 	FlxList_destroy((FlxList *)self->_headA);
-	AS3_STORE_WB(FlxList *, self->_headA, NULL);
+	AS3_STORE_FIELD(FlxList *, self, self->_headA, NULL);
 	FlxList_destroy((FlxList *)self->_tailA);
-	AS3_STORE_WB(FlxList *, self->_tailA, NULL);
+	AS3_STORE_FIELD(FlxList *, self, self->_tailA, NULL);
 	FlxList_destroy((FlxList *)self->_headB);
-	AS3_STORE_WB(FlxList *, self->_headB, NULL);
+	AS3_STORE_FIELD(FlxList *, self, self->_headB, NULL);
 	FlxList_destroy((FlxList *)self->_tailB);
-	AS3_STORE_WB(FlxList *, self->_tailB, NULL);
+	AS3_STORE_FIELD(FlxList *, self, self->_tailB, NULL);
 	if (self->_northWestTree != NULL) {
 		FlxQuadTree_destroy((FlxQuadTree *)self->_northWestTree);
 	}
-	AS3_STORE_WB(FlxQuadTree *, self->_northWestTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_northWestTree, NULL);
 	if (self->_northEastTree != NULL) {
 		FlxQuadTree_destroy((FlxQuadTree *)self->_northEastTree);
 	}
-	AS3_STORE_WB(FlxQuadTree *, self->_northEastTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_northEastTree, NULL);
 	if (self->_southEastTree != NULL) {
 		FlxQuadTree_destroy((FlxQuadTree *)self->_southEastTree);
 	}
-	AS3_STORE_WB(FlxQuadTree *, self->_southEastTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_southEastTree, NULL);
 	if (self->_southWestTree != NULL) {
 		FlxQuadTree_destroy((FlxQuadTree *)self->_southWestTree);
 	}
-	AS3_STORE_WB(FlxQuadTree *, self->_southWestTree, NULL);
+	AS3_STORE_FIELD(FlxQuadTree *, self, self->_southWestTree, NULL);
 	FlxQuadTree__object = NULL;
 	FlxQuadTree__processingCallback = any_obj(NULL);
 	FlxQuadTree__notifyCallback = any_obj(NULL);
@@ -233,14 +233,14 @@ void FlxQuadTree_addObject(FlxQuadTree *self)
 	if (((FlxQuadTree__objectLeftEdge > self->_leftEdge)) && ((FlxQuadTree__objectRightEdge < self->_midpointX))) {
 		if (((FlxQuadTree__objectTopEdge > self->_topEdge)) && ((FlxQuadTree__objectBottomEdge < self->_midpointY))) {
 			if (self->_northWestTree == NULL) {
-				AS3_STORE_WB(FlxQuadTree *, self->_northWestTree, FlxQuadTree_new(self->_leftEdge, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
+				AS3_STORE_FIELD(FlxQuadTree *, self, self->_northWestTree, FlxQuadTree_new(self->_leftEdge, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
 			}
 			FlxQuadTree_addObject((FlxQuadTree *)self->_northWestTree);
 			return;
 		}
 		if (((FlxQuadTree__objectTopEdge > self->_midpointY)) && ((FlxQuadTree__objectBottomEdge < self->_bottomEdge))) {
 			if (self->_southWestTree == NULL) {
-				AS3_STORE_WB(FlxQuadTree *, self->_southWestTree, FlxQuadTree_new(self->_leftEdge, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
+				AS3_STORE_FIELD(FlxQuadTree *, self, self->_southWestTree, FlxQuadTree_new(self->_leftEdge, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
 			}
 			FlxQuadTree_addObject((FlxQuadTree *)self->_southWestTree);
 			return;
@@ -249,14 +249,14 @@ void FlxQuadTree_addObject(FlxQuadTree *self)
 	if (((FlxQuadTree__objectLeftEdge > self->_midpointX)) && ((FlxQuadTree__objectRightEdge < self->_rightEdge))) {
 		if (((FlxQuadTree__objectTopEdge > self->_topEdge)) && ((FlxQuadTree__objectBottomEdge < self->_midpointY))) {
 			if (self->_northEastTree == NULL) {
-				AS3_STORE_WB(FlxQuadTree *, self->_northEastTree, FlxQuadTree_new(self->_midpointX, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
+				AS3_STORE_FIELD(FlxQuadTree *, self, self->_northEastTree, FlxQuadTree_new(self->_midpointX, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
 			}
 			FlxQuadTree_addObject((FlxQuadTree *)self->_northEastTree);
 			return;
 		}
 		if (((FlxQuadTree__objectTopEdge > self->_midpointY)) && ((FlxQuadTree__objectBottomEdge < self->_bottomEdge))) {
 			if (self->_southEastTree == NULL) {
-				AS3_STORE_WB(FlxQuadTree *, self->_southEastTree, FlxQuadTree_new(self->_midpointX, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
+				AS3_STORE_FIELD(FlxQuadTree *, self, self->_southEastTree, FlxQuadTree_new(self->_midpointX, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
 			}
 			FlxQuadTree_addObject((FlxQuadTree *)self->_southEastTree);
 			return;
@@ -265,25 +265,25 @@ void FlxQuadTree_addObject(FlxQuadTree *self)
 	/* If it wasn't completely contained we have to check out the partial overlaps */
 	if (((((FlxQuadTree__objectRightEdge > self->_leftEdge)) && ((FlxQuadTree__objectLeftEdge < self->_midpointX))) && ((FlxQuadTree__objectBottomEdge > self->_topEdge))) && ((FlxQuadTree__objectTopEdge < self->_midpointY))) {
 		if (self->_northWestTree == NULL) {
-			AS3_STORE_WB(FlxQuadTree *, self->_northWestTree, FlxQuadTree_new(self->_leftEdge, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
+			AS3_STORE_FIELD(FlxQuadTree *, self, self->_northWestTree, FlxQuadTree_new(self->_leftEdge, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
 		}
 		FlxQuadTree_addObject((FlxQuadTree *)self->_northWestTree);
 	}
 	if (((((FlxQuadTree__objectRightEdge > self->_midpointX)) && ((FlxQuadTree__objectLeftEdge < self->_rightEdge))) && ((FlxQuadTree__objectBottomEdge > self->_topEdge))) && ((FlxQuadTree__objectTopEdge < self->_midpointY))) {
 		if (self->_northEastTree == NULL) {
-			AS3_STORE_WB(FlxQuadTree *, self->_northEastTree, FlxQuadTree_new(self->_midpointX, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
+			AS3_STORE_FIELD(FlxQuadTree *, self, self->_northEastTree, FlxQuadTree_new(self->_midpointX, self->_topEdge, self->_halfWidth, self->_halfHeight, self));
 		}
 		FlxQuadTree_addObject((FlxQuadTree *)self->_northEastTree);
 	}
 	if (((((FlxQuadTree__objectRightEdge > self->_midpointX)) && ((FlxQuadTree__objectLeftEdge < self->_rightEdge))) && ((FlxQuadTree__objectBottomEdge > self->_midpointY))) && ((FlxQuadTree__objectTopEdge < self->_bottomEdge))) {
 		if (self->_southEastTree == NULL) {
-			AS3_STORE_WB(FlxQuadTree *, self->_southEastTree, FlxQuadTree_new(self->_midpointX, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
+			AS3_STORE_FIELD(FlxQuadTree *, self, self->_southEastTree, FlxQuadTree_new(self->_midpointX, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
 		}
 		FlxQuadTree_addObject((FlxQuadTree *)self->_southEastTree);
 	}
 	if (((((FlxQuadTree__objectRightEdge > self->_leftEdge)) && ((FlxQuadTree__objectLeftEdge < self->_midpointX))) && ((FlxQuadTree__objectBottomEdge > self->_midpointY))) && ((FlxQuadTree__objectTopEdge < self->_bottomEdge))) {
 		if (self->_southWestTree == NULL) {
-			AS3_STORE_WB(FlxQuadTree *, self->_southWestTree, FlxQuadTree_new(self->_leftEdge, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
+			AS3_STORE_FIELD(FlxQuadTree *, self, self->_southWestTree, FlxQuadTree_new(self->_leftEdge, self->_midpointY, self->_halfWidth, self->_halfHeight, self));
 		}
 		FlxQuadTree_addObject((FlxQuadTree *)self->_southWestTree);
 	}
@@ -299,15 +299,15 @@ void FlxQuadTree_addToList(FlxQuadTree *self)
 	if (FlxQuadTree__list == FlxQuadTree_A_LIST) {
 		if (AS3_NN(FlxList *, self->_tailA)->object != NULL) {
 			ot = self->_tailA;
-			AS3_STORE_WB(FlxList *, self->_tailA, FlxList_new());
-			AS3_STORE_WB(FlxList *, AS3_NN(FlxList *, ot)->next, self->_tailA);
+			AS3_STORE_FIELD(FlxList *, self, self->_tailA, FlxList_new());
+			AS3_STORE_FIELD(FlxList *, AS3_NN(FlxList *, ot), AS3_NN(FlxList *, ot)->next, self->_tailA);
 		}
 		AS3_STORE_WB(FlxObject *, AS3_NN(FlxList *, self->_tailA)->object, FlxQuadTree__object);
 	} else {
 		if (AS3_NN(FlxList *, self->_tailB)->object != NULL) {
 			ot = self->_tailB;
-			AS3_STORE_WB(FlxList *, self->_tailB, FlxList_new());
-			AS3_STORE_WB(FlxList *, AS3_NN(FlxList *, ot)->next, self->_tailB);
+			AS3_STORE_FIELD(FlxList *, self, self->_tailB, FlxList_new());
+			AS3_STORE_FIELD(FlxList *, AS3_NN(FlxList *, ot), AS3_NN(FlxList *, ot)->next, self->_tailB);
 		}
 		AS3_STORE_WB(FlxObject *, AS3_NN(FlxList *, self->_tailB)->object, FlxQuadTree__object);
 	}

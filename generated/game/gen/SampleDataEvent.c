@@ -25,7 +25,7 @@ void SampleDataEvent_ctor(SampleDataEvent *self, const char *type, bool bubbles,
 {
 	SUPER(Event_ctor((Event *)self, type, bubbles, cancelable));
 	self->position = theposition;
-	AS3_STORE_WB(As3Bytes *, self->data, thedata);
+	AS3_STORE_FIELD(As3Bytes *, self, self->data, thedata);
 }
 
 Event *SampleDataEvent_clone(SampleDataEvent *self)

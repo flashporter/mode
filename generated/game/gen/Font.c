@@ -47,8 +47,8 @@ bool Font_hasGlyphs(Font *self, const char *str)
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void Font_fields(Font *self)
 {
-	AS3_STORE_WB(const char *, self->fontStyle, "regular");
-	AS3_STORE_WB(const char *, self->fontType, "embedded");
+	AS3_STORE_FIELD(const char *, self, self->fontStyle, "regular");
+	AS3_STORE_FIELD(const char *, self, self->fontType, "embedded");
 }
 
 bool Font_inited;

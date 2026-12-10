@@ -48,7 +48,7 @@ Graphics *Sprite_get_graphics(Sprite *self)
 {
 	AS3_SELF(self);
 	if (self->_graphics == NULL) {
-		AS3_STORE_WB(Graphics *, self->_graphics, Graphics_new());
+		AS3_STORE_FIELD(Graphics *, self, self->_graphics, Graphics_new());
 	}
 	return self->_graphics;
 	return NULL;

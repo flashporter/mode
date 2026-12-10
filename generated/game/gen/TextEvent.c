@@ -25,7 +25,7 @@ TextEvent *TextEvent_new(const char *type, bool bubbles, bool cancelable, const 
 void TextEvent_ctor(TextEvent *self, const char *type, bool bubbles, bool cancelable, const char *text)
 {
 	SUPER(Event_ctor((Event *)self, type, bubbles, cancelable));
-	AS3_STORE_WB(const char *, self->text, text);
+	AS3_STORE_FIELD(const char *, self, self->text, text);
 }
 
 Event *TextEvent_clone(TextEvent *self)

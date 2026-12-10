@@ -162,7 +162,7 @@ void RegExp_init(RegExp *self, const char *pattern, const char *flags)
 	int32_t i = 0;
 	const char *c = NULL;
 	AS3_SELF(self);
-	AS3_STORE_WB(const char *, self->source, pattern);
+	AS3_STORE_FIELD(const char *, self, self->source, pattern);
 	self->global = (as3_str_indexOf(AS3_NN(const char *, flags), "g", 0) >= 0);
 	self->ignoreCase = (as3_str_indexOf(AS3_NN(const char *, flags), "i", 0) >= 0);
 	self->multiline = (as3_str_indexOf(AS3_NN(const char *, flags), "m", 0) >= 0);
@@ -200,8 +200,8 @@ void RegExp_init(RegExp *self, const char *pattern, const char *flags)
 		}
 		src = out;
 	}
-	AS3_STORE_WB(const char *, self->_s, src);
-	AS3_STORE_WB(As3List *, self->_tree, RegExp_parseAlternatives((RegExp *)self));
+	AS3_STORE_FIELD(const char *, self, self->_s, src);
+	AS3_STORE_FIELD(As3List *, self, self->_tree, RegExp_parseAlternatives((RegExp *)self));
 }
 
 const char *RegExp_toString(RegExp *self)
@@ -834,10 +834,10 @@ int32_t RegExp_matchGroup(RegExp *self, As3List *node, int32_t pos, Any next)
 			}
 		}
 		if (look == 2) {
-			AS3_STORE_WB(As3List *, self->_caps, saved);
+			AS3_STORE_FIELD(As3List *, self, self->_caps, saved);
 		}
 		if (found != ((look == 1))) {
-			AS3_STORE_WB(As3List *, self->_caps, saved);
+			AS3_STORE_FIELD(As3List *, self, self->_caps, saved);
 			return (-1);
 		}
 		return AS3_INT(any_to_num(any_callv(_env->next, 1, (Any[]){any_num(_env->pos)})));
@@ -894,7 +894,7 @@ int32_t RegExp_matchRepeat(RegExp *self, As3List *node, int32_t count, int32_t p
 		}
 		r2 = ((((max < 0) || (_env->count < max))) ? RegExp_matchSeq((RegExp *)self, LIST(List_get(_env->node, 1)), 0, _env->pos, any_fn4(_env, (void *)RegExp_fn7, RegExp_fn7_thunk, 1)) : (-1));
 		if (r2 < 0) {
-			AS3_STORE_WB(As3List *, self->_caps, saved2);
+			AS3_STORE_FIELD(As3List *, self, self->_caps, saved2);
 		}
 		return r2;
 	}
@@ -966,9 +966,9 @@ As3List *RegExp_run(RegExp *self, const char *s, int32_t from)
 	RegExp_run_env *_env = as3_alloc_obj(sizeof *_env);
 	_env->up = NULL;
 	_env->self = self;
-	AS3_STORE_WB(const char *, self->_s, s);
+	AS3_STORE_FIELD(const char *, self, self->_s, s);
 	for (start = from; start <= as3_strlen(AS3_NN(const char *, s)); start++) {
-		AS3_STORE_WB(As3List *, self->_caps, List_new());
+		AS3_STORE_FIELD(As3List *, self, self->_caps, List_new());
 		for (g = 0; g <= self->_groups; g++) {
 			List_push(AS3_NN(As3List *, self->_caps), any_obj(NULL));
 		}

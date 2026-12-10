@@ -57,10 +57,10 @@ void Graphics_clear(Graphics *self)
 {
 	AS3_SELF(self);
 	self->_version++;
-	AS3_STORE_WB(As3List *, self->_paths, List_new());
-	AS3_STORE_WB(As3List *, self->_fill, NULL);
-	AS3_STORE_WB(As3List *, self->_line, NULL);
-	AS3_STORE_WB(As3List *, self->_points, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_paths, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_fill, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_line, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_points, List_new());
 	self->_x = (self->_y = 0);
 }
 
@@ -70,7 +70,7 @@ void Graphics_flush(Graphics *self)
 	if ((int64_t)(AS3_NN(As3List *, self->_points)->length) > (int64_t)2) {
 		List_push(AS3_NN(As3List *, self->_paths), any_obj(LIST(any_obj(self->_fill), any_obj(self->_line), any_obj(self->_points))));
 	}
-	AS3_STORE_WB(As3List *, self->_points, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_points, List_new());
 }
 
 void Graphics_start(Graphics *self)
@@ -86,7 +86,7 @@ void Graphics_beginFill(Graphics *self, uint32_t color, Number alpha)
 	AS3_SELF(self);
 	self->_version++;
 	Graphics_flush((Graphics *)self);
-	AS3_STORE_WB(As3List *, self->_fill, LIST(any_str("solid"), any_num(((int32_t)(color) & 0xFFFFFF)), any_num(alpha)));
+	AS3_STORE_FIELD(As3List *, self, self->_fill, LIST(any_str("solid"), any_num(((int32_t)(color) & 0xFFFFFF)), any_num(alpha)));
 }
 
 void Graphics_beginGradientFill(Graphics *self, const char *type, As3List *colors, As3List *alphas, As3List *ratios, Matrix *matrix, const char *spreadMethod, const char *interpolationMethod, Number focalPointRatio)
@@ -96,7 +96,7 @@ void Graphics_beginGradientFill(Graphics *self, const char *type, As3List *color
 	self->_version++;
 	Graphics_flush((Graphics *)self);
 	m = ((matrix == NULL) ? LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num(0), any_num(0)) : LIST(any_num(matrix->a), any_num(matrix->b), any_num(matrix->c), any_num(matrix->d), any_num(matrix->tx), any_num(matrix->ty)));
-	AS3_STORE_WB(As3List *, self->_fill, LIST(any_str((as3_streq(type, "radial") ? "radial" : "linear")), any_obj(colors), any_obj(alphas), any_obj(ratios), any_obj(m)));
+	AS3_STORE_FIELD(As3List *, self, self->_fill, LIST(any_str((as3_streq(type, "radial") ? "radial" : "linear")), any_obj(colors), any_obj(alphas), any_obj(ratios), any_obj(m)));
 }
 
 void Graphics_beginBitmapFill(Graphics *self, BitmapData *bitmap, Matrix *matrix, bool repeat, bool smooth)
@@ -104,7 +104,7 @@ void Graphics_beginBitmapFill(Graphics *self, BitmapData *bitmap, Matrix *matrix
 	AS3_SELF(self);
 	self->_version++;
 	Graphics_flush((Graphics *)self);
-	AS3_STORE_WB(As3List *, self->_fill, LIST(any_str("bitmap"), any_obj(bitmap), any_obj(((matrix == NULL) ? LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num(0), any_num(0)) : LIST(any_num(matrix->a), any_num(matrix->b), any_num(matrix->c), any_num(matrix->d), any_num(matrix->tx), any_num(matrix->ty)))), any_bool(repeat)));
+	AS3_STORE_FIELD(As3List *, self, self->_fill, LIST(any_str("bitmap"), any_obj(bitmap), any_obj(((matrix == NULL) ? LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num(0), any_num(0)) : LIST(any_num(matrix->a), any_num(matrix->b), any_num(matrix->c), any_num(matrix->d), any_num(matrix->tx), any_num(matrix->ty)))), any_bool(repeat)));
 }
 
 void Graphics_endFill(Graphics *self)
@@ -115,7 +115,7 @@ void Graphics_endFill(Graphics *self)
 		List_pushAll(AS3_NN(As3List *, self->_points), 2, (Any[]){any_num(self->_x), any_num(self->_y)});
 	}
 	Graphics_flush((Graphics *)self);
-	AS3_STORE_WB(As3List *, self->_fill, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_fill, NULL);
 }
 
 void Graphics_lineStyle(Graphics *self, Number thickness, uint32_t color, Number alpha, bool pixelHinting, const char *scaleMode, const char *caps, const char *joints, Number miterLimit)
@@ -124,7 +124,7 @@ void Graphics_lineStyle(Graphics *self, Number thickness, uint32_t color, Number
 	AS3_SELF(self);
 	self->_version++;
 	Graphics_flush((Graphics *)self);
-	AS3_STORE_WB(As3List *, self->_line, (isnan(thickness) ? NULL : (_t1 = any_num(Math_max(1, thickness)), LIST(_t1, any_num(((int32_t)(color) & 0xFFFFFF)), any_num(alpha)))));
+	AS3_STORE_FIELD(As3List *, self, self->_line, (isnan(thickness) ? NULL : (_t1 = any_num(Math_max(1, thickness)), LIST(_t1, any_num(((int32_t)(color) & 0xFFFFFF)), any_num(alpha)))));
 	if (self->_fill == NULL) {
 		Graphics_start((Graphics *)self);
 	}
@@ -137,7 +137,7 @@ void Graphics_lineGradientStyle(Graphics *self, const char *type, As3List *color
 	AS3_SELF(self);
 	self->_version++;
 	if ((self->_line != NULL) && ((int64_t)(AS3_NN(As3List *, colors)->length) > (int64_t)0)) {
-		AS3_STORE_WB(As3List *, self->_line, (_t1 = List_get(self->_line, 0), _t2 = any_num(((int32_t)(AS3_UINT(any_to_num(List_get(colors, 0)))) & 0xFFFFFF)), LIST(_t1, _t2, any_num(any_to_num(List_get(alphas, 0))))));
+		AS3_STORE_FIELD(As3List *, self, self->_line, (_t1 = List_get(self->_line, 0), _t2 = any_num(((int32_t)(AS3_UINT(any_to_num(List_get(colors, 0)))) & 0xFFFFFF)), LIST(_t1, _t2, any_num(any_to_num(List_get(alphas, 0))))));
 	}
 }
 
@@ -365,7 +365,7 @@ void Graphics_copyFrom(Graphics *self, Graphics *source)
 	self->_version++;
 	Graphics_clear((Graphics *)self);
 	Graphics_flush((Graphics *)source);
-	AS3_STORE_WB(As3List *, self->_paths, List_slice(AS3_NN(As3List *, AS3_NN(Graphics *, source)->_paths), 0, 16777215));
+	AS3_STORE_FIELD(As3List *, self, self->_paths, List_slice(AS3_NN(As3List *, AS3_NN(Graphics *, source)->_paths), 0, 16777215));
 }
 
 As3List *Graphics_bounds(Graphics *self)
@@ -383,7 +383,7 @@ As3List *Graphics_boundsShared(Graphics *self)
 	AS3_SELF(self);
 	Graphics_flush((Graphics *)self);
 	if (self->_boundsVersion != self->_version) {
-		AS3_STORE_WB(As3List *, self->_boundsKept, Graphics_boundsNow((Graphics *)self));
+		AS3_STORE_FIELD(As3List *, self, self->_boundsKept, Graphics_boundsNow((Graphics *)self));
 		self->_boundsVersion = self->_version;
 	}
 	return self->_boundsKept;
@@ -625,8 +625,8 @@ void Graphics_strokePolygon(BitmapData *target, As3List *pts, As3List *line, Num
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void Graphics_fields(Graphics *self)
 {
-	AS3_STORE_WB(As3List *, self->_paths, List_new());
-	AS3_STORE_WB(As3List *, self->_points, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_paths, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_points, List_new());
 	self->_x = 0;
 	self->_y = 0;
 	self->_version = 0;

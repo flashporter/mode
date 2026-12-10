@@ -64,36 +64,36 @@ void VCR_ctor(VCR *self)
 	uint32_t spacing = 0;
 	SUPER(Sprite_ctor((Sprite *)self));
 	spacing = 7;
-	AS3_STORE_WB(Bitmap *, self->_open, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgOpen))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_open, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgOpen))));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_open);
-	AS3_STORE_WB(Bitmap *, self->_recordOff, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgRecordOff))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_recordOff, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgRecordOff))));
 	AS3_NN(Bitmap *, self->_recordOff)->x = ((AS3_NN(Bitmap *, self->_open)->x + V_DisplayObject_get_width(self->_open)) + spacing);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_recordOff);
-	AS3_STORE_WB(Bitmap *, self->_recordOn, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgRecordOn))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_recordOn, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgRecordOn))));
 	AS3_NN(Bitmap *, self->_recordOn)->x = AS3_NN(Bitmap *, self->_recordOff)->x;
 	AS3_NN(Bitmap *, self->_recordOn)->visible = false;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_recordOn);
-	AS3_STORE_WB(Bitmap *, self->_stop, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgStop))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_stop, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgStop))));
 	AS3_NN(Bitmap *, self->_stop)->x = AS3_NN(Bitmap *, self->_recordOff)->x;
 	AS3_NN(Bitmap *, self->_stop)->visible = false;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_stop);
-	AS3_STORE_WB(Bitmap *, self->_flixel, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgFlixel))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_flixel, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgFlixel))));
 	AS3_NN(Bitmap *, self->_flixel)->x = ((AS3_NN(Bitmap *, self->_recordOff)->x + V_DisplayObject_get_width(self->_recordOff)) + spacing);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_flixel);
-	AS3_STORE_WB(Bitmap *, self->_restart, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgRestart))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_restart, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgRestart))));
 	AS3_NN(Bitmap *, self->_restart)->x = ((AS3_NN(Bitmap *, self->_flixel)->x + V_DisplayObject_get_width(self->_flixel)) + spacing);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_restart);
-	AS3_STORE_WB(Bitmap *, self->_pause, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgPause))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_pause, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgPause))));
 	AS3_NN(Bitmap *, self->_pause)->x = ((AS3_NN(Bitmap *, self->_restart)->x + V_DisplayObject_get_width(self->_restart)) + spacing);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_pause);
-	AS3_STORE_WB(Bitmap *, self->_play, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgPlay))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_play, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgPlay))));
 	AS3_NN(Bitmap *, self->_play)->x = AS3_NN(Bitmap *, self->_pause)->x;
 	AS3_NN(Bitmap *, self->_play)->visible = false;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_play);
-	AS3_STORE_WB(Bitmap *, self->_step, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgStep))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_step, ((Bitmap *)any_to_obj(Embed_object(VCR_ImgStep))));
 	AS3_NN(Bitmap *, self->_step)->x = ((AS3_NN(Bitmap *, self->_pause)->x + V_DisplayObject_get_width(self->_pause)) + spacing);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_step);
-	AS3_STORE_WB(TextField *, self->_runtimeDisplay, TextField_new());
+	AS3_STORE_FIELD(TextField *, self, self->_runtimeDisplay, TextField_new());
 	V_DisplayObject_set_width(self->_runtimeDisplay, V_DisplayObject_get_width(self));
 	AS3_NN(TextField *, self->_runtimeDisplay)->x = V_DisplayObject_get_width(self);
 	AS3_NN(TextField *, self->_runtimeDisplay)->y = (-2);
@@ -105,7 +105,7 @@ void VCR_ctor(VCR *self)
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_runtimeDisplay);
 	self->_runtime = 0;
 	self->stepRequested = false;
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 	VCR_unpress((VCR *)self);
 	VCR_checkOver((VCR *)self);
 	VCR_updateGUI((VCR *)self);
@@ -118,25 +118,25 @@ void VCR_ctor(VCR *self)
 void VCR_destroy(VCR *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_open);
-	AS3_STORE_WB(Bitmap *, self->_open, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_open, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_recordOff);
-	AS3_STORE_WB(Bitmap *, self->_recordOff, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_recordOff, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_recordOn);
-	AS3_STORE_WB(Bitmap *, self->_recordOn, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_recordOn, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_stop);
-	AS3_STORE_WB(Bitmap *, self->_stop, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_stop, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_flixel);
-	AS3_STORE_WB(Bitmap *, self->_flixel, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_flixel, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_restart);
-	AS3_STORE_WB(Bitmap *, self->_restart, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_restart, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_pause);
-	AS3_STORE_WB(Bitmap *, self->_pause, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_pause, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_play);
-	AS3_STORE_WB(Bitmap *, self->_play, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_play, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_step);
-	AS3_STORE_WB(Bitmap *, self->_step, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_step, NULL);
 	V_EventDispatcher_removeEventListener(DisplayObject_get_parent((DisplayObject *)self), MouseEvent_MOUSE_MOVE, any_fn(self, (void *)VCR_onMouseMove), false);
 	V_EventDispatcher_removeEventListener(DisplayObject_get_parent((DisplayObject *)self), MouseEvent_MOUSE_DOWN, any_fn(self, (void *)VCR_onMouseDown), false);
 	V_EventDispatcher_removeEventListener(DisplayObject_get_parent((DisplayObject *)self), MouseEvent_MOUSE_UP, any_fn(self, (void *)VCR_onMouseUp), false);
@@ -200,7 +200,7 @@ void VCR_updateRuntime(VCR *self, uint32_t Time)
 void VCR_onOpen(VCR *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(FileReference *, self->_file, FileReference_new());
+	AS3_STORE_FIELD(FileReference *, self, self->_file, FileReference_new());
 	V_EventDispatcher_addEventListener(self->_file, Event_SELECT, any_fn(self, (void *)VCR_onOpenSelect), false, 0, false);
 	V_EventDispatcher_addEventListener(self->_file, Event_CANCEL, any_fn(self, (void *)VCR_onOpenCancel), false, 0, false);
 	FileReference_browse((FileReference *)self->_file, VCR_FILE_TYPES);
@@ -241,7 +241,7 @@ void VCR_onOpenComplete(VCR *self, Event *E)
 	if (data != NULL) {
 		fileContents = As3Bytes_readUTFBytes(data, As3Bytes_get_bytesAvailable(data));
 	}
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 	if (((fileContents == NULL)) || ((as3_strlen(AS3_NN(const char *, fileContents)) <= 0))) {
 		FlxG_log(any_str("ERROR: Empty flixel gameplay record."));
 		return;
@@ -259,7 +259,7 @@ void VCR_onOpenCancel(VCR *self, Event *E)
 	AS3_SELF(self);
 	V_EventDispatcher_removeEventListener(self->_file, Event_SELECT, any_fn(self, (void *)VCR_onOpenSelect), false);
 	V_EventDispatcher_removeEventListener(self->_file, Event_CANCEL, any_fn(self, (void *)VCR_onOpenCancel), false);
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 }
 
 /**
@@ -272,7 +272,7 @@ void VCR_onOpenError(VCR *self, Event *E)
 	AS3_SELF(self);
 	V_EventDispatcher_removeEventListener(self->_file, Event_COMPLETE, any_fn(self, (void *)VCR_onOpenComplete), false);
 	V_EventDispatcher_removeEventListener(self->_file, IOErrorEvent_IO_ERROR, any_fn(self, (void *)VCR_onOpenError), false);
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 	FlxG_log(any_str("ERROR: Unable to open flixel gameplay record."));
 }
 
@@ -302,7 +302,7 @@ void VCR_stopRecording(VCR *self)
 	AS3_SELF(self);
 	data = FlxG_stopRecording();
 	if (((data != NULL)) && ((as3_strlen(AS3_NN(const char *, data)) > 0))) {
-		AS3_STORE_WB(FileReference *, self->_file, FileReference_new());
+		AS3_STORE_FIELD(FileReference *, self, self->_file, FileReference_new());
 		V_EventDispatcher_addEventListener(self->_file, Event_COMPLETE, any_fn(self, (void *)VCR_onSaveComplete), false, 0, false);
 		V_EventDispatcher_addEventListener(self->_file, Event_CANCEL, any_fn(self, (void *)VCR_onSaveCancel), false, 0, false);
 		V_EventDispatcher_addEventListener(self->_file, IOErrorEvent_IO_ERROR, any_fn(self, (void *)VCR_onSaveError), false, 0, false);
@@ -321,7 +321,7 @@ void VCR_onSaveComplete(VCR *self, Event *E)
 	V_EventDispatcher_removeEventListener(self->_file, Event_COMPLETE, any_fn(self, (void *)VCR_onSaveComplete), false);
 	V_EventDispatcher_removeEventListener(self->_file, Event_CANCEL, any_fn(self, (void *)VCR_onSaveCancel), false);
 	V_EventDispatcher_removeEventListener(self->_file, IOErrorEvent_IO_ERROR, any_fn(self, (void *)VCR_onSaveError), false);
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 	FlxG_log(any_str("FLIXEL: successfully saved flixel gameplay record."));
 }
 
@@ -336,7 +336,7 @@ void VCR_onSaveCancel(VCR *self, Event *E)
 	V_EventDispatcher_removeEventListener(self->_file, Event_COMPLETE, any_fn(self, (void *)VCR_onSaveComplete), false);
 	V_EventDispatcher_removeEventListener(self->_file, Event_CANCEL, any_fn(self, (void *)VCR_onSaveCancel), false);
 	V_EventDispatcher_removeEventListener(self->_file, IOErrorEvent_IO_ERROR, any_fn(self, (void *)VCR_onSaveError), false);
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 }
 
 /**
@@ -350,7 +350,7 @@ void VCR_onSaveError(VCR *self, Event *E)
 	V_EventDispatcher_removeEventListener(self->_file, Event_COMPLETE, any_fn(self, (void *)VCR_onSaveComplete), false);
 	V_EventDispatcher_removeEventListener(self->_file, Event_CANCEL, any_fn(self, (void *)VCR_onSaveCancel), false);
 	V_EventDispatcher_removeEventListener(self->_file, IOErrorEvent_IO_ERROR, any_fn(self, (void *)VCR_onSaveError), false);
-	AS3_STORE_WB(FileReference *, self->_file, NULL);
+	AS3_STORE_FIELD(FileReference *, self, self->_file, NULL);
 	FlxG_log(any_str("ERROR: problem saving flixel gameplay record."));
 }
 

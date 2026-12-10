@@ -70,7 +70,7 @@ void FlxText_ctor(FlxText *self, Number X, Number Y, uint32_t Width, const char 
 	if (Text == NULL) {
 		Text = "";
 	}
-	AS3_STORE_WB(TextField *, self->_textField, TextField_new());
+	AS3_STORE_FIELD(TextField *, self, self->_textField, TextField_new());
 	V_DisplayObject_set_width(self->_textField, (Number)(Width));
 	AS3_NN(TextField *, self->_textField)->embedFonts = EmbeddedFont;
 	AS3_NN(TextField *, self->_textField)->selectable = false;
@@ -98,7 +98,7 @@ void FlxText_ctor(FlxText *self, Number X, Number Y, uint32_t Width, const char 
 void FlxText_destroy(FlxText *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(TextField *, self->_textField, NULL);
+	AS3_STORE_FIELD(TextField *, self, self->_textField, NULL);
 	SUPER(FlxSprite_destroy((FlxSprite *)self));
 }
 
@@ -122,10 +122,10 @@ FlxText *FlxText_setFormat(FlxText *self, const char *Font, Number Size, uint32_
 		Font = "";
 	}
 	format = FlxText_dtfCopy((FlxText *)self);
-	AS3_STORE_WB(const char *, AS3_NN(TextFormat *, format)->font, Font);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, format), AS3_NN(TextFormat *, format)->font, Font);
 	AS3_STORE_WB_ANY(AS3_NN(TextFormat *, format)->size, any_num(Size));
 	AS3_STORE_WB_ANY(AS3_NN(TextFormat *, format)->color, any_num(Color));
-	AS3_STORE_WB(const char *, AS3_NN(TextFormat *, format)->align, Alignment);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, format), AS3_NN(TextFormat *, format)->align, Alignment);
 	TextField_set_defaultTextFormat(self->_textField, format);
 	TextField_setTextFormat((TextField *)self->_textField, format, (-1), (-1));
 	self->_shadow = ShadowColor;
@@ -228,7 +228,7 @@ void FlxText_set_font(FlxText *self, const char *Font)
 	TextFormat *format = NULL;
 	AS3_SELF(self);
 	format = FlxText_dtfCopy((FlxText *)self);
-	AS3_STORE_WB(const char *, AS3_NN(TextFormat *, format)->font, Font);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, format), AS3_NN(TextFormat *, format)->font, Font);
 	TextField_set_defaultTextFormat(self->_textField, format);
 	TextField_setTextFormat((TextField *)self->_textField, format, (-1), (-1));
 	self->_regen = true;
@@ -253,7 +253,7 @@ void FlxText_set_alignment(FlxText *self, const char *Alignment)
 	TextFormat *format = NULL;
 	AS3_SELF(self);
 	format = FlxText_dtfCopy((FlxText *)self);
-	AS3_STORE_WB(const char *, AS3_NN(TextFormat *, format)->align, Alignment);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, format), AS3_NN(TextFormat *, format)->align, Alignment);
 	TextField_set_defaultTextFormat(self->_textField, format);
 	TextField_setTextFormat((TextField *)self->_textField, format, (-1), (-1));
 	V_FlxSprite_calcFrame(self);
@@ -301,7 +301,7 @@ void FlxText_calcFrame(FlxText *self)
 		}
 		self->height += 4;
 		/* account for 2px gutter on top and bottom */
-		AS3_STORE_WB(BitmapData *, self->_pixels, BitmapData_new(AS3_INT(self->width), AS3_INT(self->height), true, 0));
+		AS3_STORE_FIELD(BitmapData *, self, self->_pixels, BitmapData_new(AS3_INT(self->width), AS3_INT(self->height), true, 0));
 		self->frameHeight = AS3_UINT(self->height);
 		V_DisplayObject_set_height(self->_textField, (self->height * 1.2));
 		self->_flashRect->x = 0;
@@ -338,7 +338,7 @@ void FlxText_calcFrame(FlxText *self)
 	}
 	/* Finally, update the visible pixels */
 	if ((((self->framePixels == NULL)) || ((self->framePixels->width != self->_pixels->width))) || ((self->framePixels->height != self->_pixels->height))) {
-		AS3_STORE_WB(BitmapData *, self->framePixels, BitmapData_new(self->_pixels->width, self->_pixels->height, true, 0));
+		AS3_STORE_FIELD(BitmapData *, self, self->framePixels, BitmapData_new(self->_pixels->width, self->_pixels->height, true, 0));
 	}
 	BitmapData_copyPixels((BitmapData *)self->framePixels, (const BitmapData *)self->_pixels, (*self->_flashRect), (*self->_flashPointZero), false);
 }

@@ -266,7 +266,7 @@ void FlxG_loadReplay(const char *Data, FlxState *State, As3List *CancelKeys, Num
 	} else {
 		FlxG_switchState(State);
 	}
-	AS3_STORE_WB(As3List *, AS3_NN(FlxGame *, FlxG__game)->_replayCancelKeys, CancelKeys);
+	AS3_STORE_FIELD(As3List *, AS3_NN(FlxGame *, FlxG__game), AS3_NN(FlxGame *, FlxG__game)->_replayCancelKeys, CancelKeys);
 	AS3_NN(FlxGame *, FlxG__game)->_replayTimer = AS3_INT((Timeout * 1000));
 	AS3_STORE_WB_ANY(AS3_NN(FlxGame *, FlxG__game)->_replayCallback, Callback);
 	AS3_NN(FlxGame *, FlxG__game)->_replayRequested = true;
@@ -336,7 +336,7 @@ const char *FlxG_stopRecording(void)
  */
 void FlxG_resetState(void)
 {
-	AS3_STORE_WB(FlxState *, AS3_NN(FlxGame *, FlxG__game)->_requestedState, ((FlxState *)any_to_obj(as3_newv((FlxU_getClass(FlxU_getClassName(any_obj(AS3_NN(FlxGame *, FlxG__game)->_state), false))), 0, NULL))));
+	AS3_STORE_FIELD(FlxState *, AS3_NN(FlxGame *, FlxG__game), AS3_NN(FlxGame *, FlxG__game)->_requestedState, ((FlxState *)any_to_obj(as3_newv((FlxU_getClass(FlxU_getClassName(any_obj(AS3_NN(FlxGame *, FlxG__game)->_state), false))), 0, NULL))));
 }
 
 /**
@@ -695,7 +695,7 @@ FlxState *FlxG_get_state(void)
  */
 void FlxG_switchState(FlxState *State)
 {
-	AS3_STORE_WB(FlxState *, AS3_NN(FlxGame *, FlxG__game)->_requestedState, State);
+	AS3_STORE_FIELD(FlxState *, AS3_NN(FlxGame *, FlxG__game), AS3_NN(FlxGame *, FlxG__game)->_requestedState, State);
 }
 
 /**

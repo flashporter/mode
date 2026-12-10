@@ -32,14 +32,14 @@ Context3D *Context3D_new(Stage3D *owner)
 void Context3D_ctor(Context3D *self, Stage3D *owner)
 {
 	SUPER(EventDispatcher_ctor((EventDispatcher *)self, NULL));
-	AS3_STORE_WB(Stage3D *, self->stage3D, owner);
+	AS3_STORE_FIELD(Stage3D *, self, self->stage3D, owner);
 }
 
 void Context3D_configureBackBuffer(Context3D *self, int32_t width, int32_t height, int32_t antiAlias, bool enableDepthAndStencil, bool preserveDrawingBuffer)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(BitmapData *, self->backBuffer, BitmapData_new(width, height, false, 0xFF000000u));
-	AS3_STORE_WB(BitmapData *, self->renderTarget, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->backBuffer, BitmapData_new(width, height, false, 0xFF000000u));
+	AS3_STORE_FIELD(BitmapData *, self, self->renderTarget, NULL);
 }
 
 void Context3D_clear(Context3D *self, Number red, Number green, Number blue, Number alpha, Number depth, uint32_t stencil, uint32_t mask)
@@ -89,7 +89,7 @@ Texture *Context3D_createTexture(Context3D *self, int32_t width, int32_t height,
 void Context3D_setProgram(Context3D *self, Program3D *program)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Program3D *, self->currentProgram, program);
+	AS3_STORE_FIELD(Program3D *, self, self->currentProgram, program);
 }
 
 void Context3D_setProgramConstantsFromVector(Context3D *self, const char *programType, int32_t firstRegister, As3List *data, int32_t numRegisters)
@@ -195,7 +195,7 @@ void Context3D_setCulling(Context3D *self, const char *triangleFaceToCull)
 void Context3D_setScissorRectangle(Context3D *self, Rectangle *rectangle)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Rectangle *, self->scissor, rectangle);
+	AS3_STORE_FIELD(Rectangle *, self, self->scissor, rectangle);
 }
 
 void Context3D_drawTriangles(Context3D *self, IndexBuffer3D *indexBuffer, int32_t firstIndex, int32_t numTriangles)
@@ -255,15 +255,15 @@ void Context3D_setRenderToTexture(Context3D *self, Texture *texture, bool enable
 		return;
 	}
 	if (AS3_NN(Texture *, texture)->bitmapData == NULL) {
-		AS3_STORE_WB(BitmapData *, AS3_NN(Texture *, texture)->bitmapData, BitmapData_new(AS3_NN(Texture *, texture)->width, AS3_NN(Texture *, texture)->height, true, 0));
+		AS3_STORE_FIELD(BitmapData *, AS3_NN(Texture *, texture), AS3_NN(Texture *, texture)->bitmapData, BitmapData_new(AS3_NN(Texture *, texture)->width, AS3_NN(Texture *, texture)->height, true, 0));
 	}
-	AS3_STORE_WB(BitmapData *, self->renderTarget, AS3_NN(Texture *, texture)->bitmapData);
+	AS3_STORE_FIELD(BitmapData *, self, self->renderTarget, AS3_NN(Texture *, texture)->bitmapData);
 }
 
 void Context3D_setRenderToBackBuffer(Context3D *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(BitmapData *, self->renderTarget, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->renderTarget, NULL);
 }
 
 /* the bitmap this context draws into: the back buffer, or a texture being rendered to */
@@ -295,23 +295,23 @@ const char *Context3D_get_driverInfo(Context3D *self)
 void Context3D_dispose(Context3D *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(BitmapData *, self->backBuffer, NULL);
-	AS3_STORE_WB(BitmapData *, self->renderTarget, NULL);
-	AS3_STORE_WB(Program3D *, self->currentProgram, NULL);
-	AS3_STORE_WB(As3List *, self->textures, List_new());
-	AS3_STORE_WB(As3List *, self->attributeBuffers, List_new());
+	AS3_STORE_FIELD(BitmapData *, self, self->backBuffer, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->renderTarget, NULL);
+	AS3_STORE_FIELD(Program3D *, self, self->currentProgram, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->textures, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->attributeBuffers, List_new());
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void Context3D_fields(Context3D *self)
 {
 	self->enableErrorChecking = false;
-	AS3_STORE_WB(As3List *, self->vertexConstants, Vector_make(List_filled(AS3_INT(((Number)128 * 4)), any_num(0)), false));
-	AS3_STORE_WB(As3List *, self->fragmentConstants, Vector_make(List_filled(AS3_INT(((Number)64 * 4)), any_num(0)), false));
-	AS3_STORE_WB(As3List *, self->attributeBuffers, List_new());
-	AS3_STORE_WB(As3List *, self->attributeOffsets, List_new());
-	AS3_STORE_WB(As3List *, self->attributeFormats, List_new());
-	AS3_STORE_WB(As3List *, self->textures, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->vertexConstants, Vector_make(List_filled(AS3_INT(((Number)128 * 4)), any_num(0)), false));
+	AS3_STORE_FIELD(As3List *, self, self->fragmentConstants, Vector_make(List_filled(AS3_INT(((Number)64 * 4)), any_num(0)), false));
+	AS3_STORE_FIELD(As3List *, self, self->attributeBuffers, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->attributeOffsets, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->attributeFormats, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->textures, List_new());
 	self->blendSource = 1;
 	self->blendDestination = 0;
 	self->cullFace = 2;

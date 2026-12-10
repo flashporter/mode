@@ -45,8 +45,8 @@ Bitmap *Bitmap_new(BitmapData *bitmapData, const char *pixelSnapping, bool smoot
 void Bitmap_ctor(Bitmap *self, BitmapData *bitmapData, const char *pixelSnapping, bool smoothing)
 {
 	SUPER(DisplayObject_ctor((DisplayObject *)self));
-	AS3_STORE_WB(BitmapData *, self->bitmapData, bitmapData);
-	AS3_STORE_WB(const char *, self->pixelSnapping, pixelSnapping);
+	AS3_STORE_FIELD(BitmapData *, self, self->bitmapData, bitmapData);
+	AS3_STORE_FIELD(const char *, self, self->pixelSnapping, pixelSnapping);
 	self->smoothing = smoothing;
 	if (bitmapData != NULL) {
 		GraphicsRaster_stageBitmap(bitmapData);

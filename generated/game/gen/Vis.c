@@ -53,7 +53,7 @@ void Vis_ctor(Vis *self)
 	uint32_t spacing = 0;
 	SUPER(Sprite_ctor((Sprite *)self));
 	spacing = 7;
-	AS3_STORE_WB(Bitmap *, self->_bounds, ((Bitmap *)any_to_obj(Embed_object(Vis_ImgBounds))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_bounds, ((Bitmap *)any_to_obj(Embed_object(Vis_ImgBounds))));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_bounds);
 	Vis_unpress((Vis *)self);
 	Vis_checkOver((Vis *)self);
@@ -68,7 +68,7 @@ void Vis_destroy(Vis *self)
 {
 	AS3_SELF(self);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_bounds);
-	AS3_STORE_WB(Bitmap *, self->_bounds, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_bounds, NULL);
 	V_EventDispatcher_removeEventListener(DisplayObject_get_parent((DisplayObject *)self), MouseEvent_MOUSE_MOVE, any_fn(self, (void *)Vis_onMouseMove), false);
 	V_EventDispatcher_removeEventListener(DisplayObject_get_parent((DisplayObject *)self), MouseEvent_MOUSE_DOWN, any_fn(self, (void *)Vis_onMouseDown), false);
 	V_EventDispatcher_removeEventListener(DisplayObject_get_parent((DisplayObject *)self), MouseEvent_MOUSE_UP, any_fn(self, (void *)Vis_onMouseUp), false);

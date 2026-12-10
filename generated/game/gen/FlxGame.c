@@ -83,17 +83,17 @@ void FlxGame_ctor(FlxGame *self, uint32_t GameSizeX, uint32_t GameSizeY, const v
 	SUPER(Sprite_ctor((Sprite *)self));
 	/* super high priority init stuff (focus, mouse, etc) */
 	self->_lostFocus = false;
-	AS3_STORE_WB(Sprite *, self->_focus, Sprite_new());
+	AS3_STORE_FIELD(Sprite *, self, self->_focus, Sprite_new());
 	AS3_NN(Sprite *, self->_focus)->visible = false;
-	AS3_STORE_WB(Sprite *, self->_soundTray, Sprite_new());
-	AS3_STORE_WB(Sprite *, self->_mouse, Sprite_new());
+	AS3_STORE_FIELD(Sprite *, self, self->_soundTray, Sprite_new());
+	AS3_STORE_FIELD(Sprite *, self, self->_mouse, Sprite_new());
 	/* basic display and update setup stuff */
 	FlxG_init(self, GameSizeX, GameSizeY, Zoom);
 	FlxG_set_framerate((Number)(GameFramerate));
 	FlxG_set_flashFramerate((Number)(FlashFramerate));
 	self->_accumulator = (int32_t)(self->_step);
 	self->_total = 0;
-	AS3_STORE_WB(FlxState *, self->_state, NULL);
+	AS3_STORE_FIELD(FlxState *, self, self->_state, NULL);
 	self->useSoundHotKeys = true;
 	self->useSystemCursor = UseSystemCursor;
 	if (!self->useSystemCursor) {
@@ -102,14 +102,14 @@ void FlxGame_ctor(FlxGame *self, uint32_t GameSizeX, uint32_t GameSizeY, const v
 	self->forceDebugger = false;
 	self->_debuggerUp = false;
 	/* replay data */
-	AS3_STORE_WB(FlxReplay *, self->_replay, FlxReplay_new());
+	AS3_STORE_FIELD(FlxReplay *, self, self->_replay, FlxReplay_new());
 	self->_replayRequested = false;
 	self->_recordingRequested = false;
 	self->_replaying = false;
 	self->_recording = false;
 	/* then get ready to create the game object for real */
-	AS3_STORE_WB(const void *, self->_iState, InitialState);
-	AS3_STORE_WB(FlxState *, self->_requestedState, NULL);
+	AS3_STORE_FIELD(const void *, self, self->_iState, InitialState);
+	AS3_STORE_FIELD(FlxState *, self, self->_requestedState, NULL);
 	self->_requestedReset = true;
 	self->_created = false;
 	V_EventDispatcher_addEventListener(self, Event_ENTER_FRAME, any_fn(self, (void *)FlxGame_create), false, 0, false);
@@ -417,7 +417,7 @@ void FlxGame_switchState(FlxGame *self)
 		V_FlxBasic_destroy(self->_state);
 	}
 	/* Finally assign and create the new state */
-	AS3_STORE_WB(FlxState *, self->_state, self->_requestedState);
+	AS3_STORE_FIELD(FlxState *, self, self->_state, self->_requestedState);
 	V_FlxState_create(self->_state);
 }
 
@@ -434,9 +434,9 @@ void FlxGame_step(FlxGame *self)
 	/* handle game reset request */
 	if (self->_requestedReset) {
 		self->_requestedReset = false;
-		AS3_STORE_WB(FlxState *, self->_requestedState, ((FlxState *)any_to_obj(as3_newv(self->_iState, 0, NULL))));
+		AS3_STORE_FIELD(FlxState *, self, self->_requestedState, ((FlxState *)any_to_obj(as3_newv(self->_iState, 0, NULL))));
 		self->_replayTimer = 0;
-		AS3_STORE_WB(As3List *, self->_replayCancelKeys, NULL);
+		AS3_STORE_FIELD(As3List *, self, self->_replayCancelKeys, NULL);
 		FlxG_reset();
 	}
 	/* handle replay-related requests */
@@ -596,7 +596,7 @@ void FlxGame_create(FlxGame *self, Event *FlashEvent)
 	if (!FlxG_mobile) {
 		/* Debugger overlay */
 		if (FlxG_debug || self->forceDebugger) {
-			AS3_STORE_WB(FlxDebugger *, self->_debugger, FlxDebugger_new((FlxG_width * FlxCamera_defaultZoom), (FlxG_height * FlxCamera_defaultZoom)));
+			AS3_STORE_FIELD(FlxDebugger *, self, self->_debugger, FlxDebugger_new((FlxG_width * FlxCamera_defaultZoom), (FlxG_height * FlxCamera_defaultZoom)));
 			DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_debugger);
 		}
 		/* Volume display tab */
@@ -637,15 +637,15 @@ void FlxGame_createSoundTray(FlxGame *self)
 	TextField_set_wordWrap(text, true);
 	AS3_NN(TextField *, text)->selectable = false;
 	AS3_NN(TextField *, text)->embedFonts = true;
-	AS3_STORE_WB(const char *, AS3_NN(TextField *, text)->antiAliasType, AntiAliasType_NORMAL);
-	AS3_STORE_WB(const char *, AS3_NN(TextField *, text)->gridFitType, GridFitType_PIXEL);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextField *, text), AS3_NN(TextField *, text)->antiAliasType, AntiAliasType_NORMAL);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextField *, text), AS3_NN(TextField *, text)->gridFitType, GridFitType_PIXEL);
 	TextField_set_defaultTextFormat(text, TextFormat_new("system", any_num(8), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, "center", any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_soundTray, (DisplayObject *)text);
 	TextField_set_text(text, "VOLUME");
 	AS3_NN(TextField *, text)->y = 16;
 	bx = 10;
 	by = 14;
-	AS3_STORE_WB(As3List *, self->_soundTrayBars, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_soundTrayBars, List_new());
 	i = 0;
 	while ((int64_t)i < (int64_t)10) {
 		tmp = Bitmap_new((_t1 = (int32_t)(++i), BitmapData_new(4, _t1, false, AS3_UINT(0xffffff))), "auto", false);

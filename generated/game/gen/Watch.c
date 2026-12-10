@@ -63,15 +63,15 @@ Watch *Watch_new(const char *Title, Number Width, Number Height, bool Resizable,
 void Watch_ctor(Watch *self, const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
 {
 	SUPER(FlxWindow_ctor((FlxWindow *)self, Title, Width, Height, Resizable, Bounds, BGColor, TopColor));
-	AS3_STORE_WB(Sprite *, self->_names, Sprite_new());
+	AS3_STORE_FIELD(Sprite *, self, self->_names, Sprite_new());
 	AS3_NN(Sprite *, self->_names)->x = 2;
 	AS3_NN(Sprite *, self->_names)->y = 15;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_names);
-	AS3_STORE_WB(Sprite *, self->_values, Sprite_new());
+	AS3_STORE_FIELD(Sprite *, self, self->_values, Sprite_new());
 	AS3_NN(Sprite *, self->_values)->x = 2;
 	AS3_NN(Sprite *, self->_values)->y = 15;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_values);
-	AS3_STORE_WB(As3List *, self->_watching, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_watching, List_new());
 	self->editing = false;
 	Watch_removeAll((Watch *)self);
 }
@@ -87,15 +87,15 @@ void Watch_destroy(Watch *self)
 	int32_t _t2;
 	AS3_SELF(self);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_names);
-	AS3_STORE_WB(Sprite *, self->_names, NULL);
+	AS3_STORE_FIELD(Sprite *, self, self->_names, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_values);
-	AS3_STORE_WB(Sprite *, self->_values, NULL);
+	AS3_STORE_FIELD(Sprite *, self, self->_values, NULL);
 	i = 0;
 	l = AS3_NN(As3List *, self->_watching)->length;
 	while ((int64_t)i < (int64_t)l) {
 		WatchEntry_destroy((WatchEntry *)(AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_get(_t1, _t2))), WatchEntry)));
 	}
-	AS3_STORE_WB(As3List *, self->_watching, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_watching, NULL);
 	SUPER(FlxWindow_destroy((FlxWindow *)self));
 }
 

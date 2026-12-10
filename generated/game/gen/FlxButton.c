@@ -76,19 +76,19 @@ void FlxButton_ctor(FlxButton *self, Number X, Number Y, const char *Label, Any 
 {
 	SUPER(FlxSprite_ctor((FlxSprite *)self, X, Y, NULL));
 	if (Label != NULL) {
-		AS3_STORE_WB(FlxText *, self->label, FlxText_new(0, 0, 80, Label, true));
+		AS3_STORE_FIELD(FlxText *, self, self->label, FlxText_new(0, 0, 80, Label, true));
 		FlxText_setFormat((FlxText *)self->label, NULL, 8, AS3_UINT(0x333333), "center", 0);
-		AS3_STORE_WB(FlxPoint *, self->labelOffset, FlxPoint_new((-1), 3));
+		AS3_STORE_FIELD(FlxPoint *, self, self->labelOffset, FlxPoint_new((-1), 3));
 	}
 	FlxSprite_loadGraphic((FlxSprite *)self, FlxButton_ImgDefaultButton, true, false, 80, 20, false);
 	AS3_STORE_WB_ANY(self->onUp, OnClick);
 	AS3_STORE_WB_ANY(self->onDown, any_obj(NULL));
 	AS3_STORE_WB_ANY(self->onOut, any_obj(NULL));
 	AS3_STORE_WB_ANY(self->onOver, any_obj(NULL));
-	AS3_STORE_WB(FlxSound *, self->soundOver, NULL);
-	AS3_STORE_WB(FlxSound *, self->soundOut, NULL);
-	AS3_STORE_WB(FlxSound *, self->soundDown, NULL);
-	AS3_STORE_WB(FlxSound *, self->soundUp, NULL);
+	AS3_STORE_FIELD(FlxSound *, self, self->soundOver, NULL);
+	AS3_STORE_FIELD(FlxSound *, self, self->soundOut, NULL);
+	AS3_STORE_FIELD(FlxSound *, self, self->soundDown, NULL);
+	AS3_STORE_FIELD(FlxSound *, self, self->soundUp, NULL);
 	self->status = FlxButton_NORMAL;
 	self->_onToggle = false;
 	self->_pressed = false;
@@ -106,7 +106,7 @@ void FlxButton_destroy(FlxButton *self)
 	}
 	if (self->label != NULL) {
 		V_FlxBasic_destroy(self->label);
-		AS3_STORE_WB(FlxText *, self->label, NULL);
+		AS3_STORE_FIELD(FlxText *, self, self->label, NULL);
 	}
 	AS3_STORE_WB_ANY(self->onUp, any_obj(NULL));
 	AS3_STORE_WB_ANY(self->onDown, any_obj(NULL));
@@ -194,7 +194,7 @@ void FlxButton_updateButton(FlxButton *self)
 	/* (ignore checkbox behavior for now). */
 	if (Mouse_get_visible(FlxG_mouse)) {
 		if (self->cameras == NULL) {
-			AS3_STORE_WB(As3List *, self->cameras, FlxG_cameras);
+			AS3_STORE_FIELD(As3List *, self, self->cameras, FlxG_cameras);
 		}
 		i = 0;
 		l = AS3_NN(As3List *, self->cameras)->length;
@@ -299,16 +299,16 @@ void FlxButton_setSounds(FlxButton *self, const void *SoundOver, Number SoundOve
 {
 	AS3_SELF(self);
 	if (SoundOver != NULL) {
-		AS3_STORE_WB(FlxSound *, self->soundOver, FlxG_loadSound(SoundOver, SoundOverVolume, false, false, false, NULL));
+		AS3_STORE_FIELD(FlxSound *, self, self->soundOver, FlxG_loadSound(SoundOver, SoundOverVolume, false, false, false, NULL));
 	}
 	if (SoundOut != NULL) {
-		AS3_STORE_WB(FlxSound *, self->soundOut, FlxG_loadSound(SoundOut, SoundOutVolume, false, false, false, NULL));
+		AS3_STORE_FIELD(FlxSound *, self, self->soundOut, FlxG_loadSound(SoundOut, SoundOutVolume, false, false, false, NULL));
 	}
 	if (SoundDown != NULL) {
-		AS3_STORE_WB(FlxSound *, self->soundDown, FlxG_loadSound(SoundDown, SoundDownVolume, false, false, false, NULL));
+		AS3_STORE_FIELD(FlxSound *, self, self->soundDown, FlxG_loadSound(SoundDown, SoundDownVolume, false, false, false, NULL));
 	}
 	if (SoundUp != NULL) {
-		AS3_STORE_WB(FlxSound *, self->soundUp, FlxG_loadSound(SoundUp, SoundUpVolume, false, false, false, NULL));
+		AS3_STORE_FIELD(FlxSound *, self, self->soundUp, FlxG_loadSound(SoundUp, SoundUpVolume, false, false, false, NULL));
 	}
 }
 

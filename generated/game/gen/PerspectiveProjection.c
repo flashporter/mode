@@ -53,7 +53,7 @@ Matrix3D *PerspectiveProjection_toMatrix3D(PerspectiveProjection *self)
 void PerspectiveProjection_fields(PerspectiveProjection *self)
 {
 	self->fieldOfView = 55;
-	AS3_STORE_WB(Point *, self->projectionCenter, Point_alloc(250, 200));
+	AS3_STORE_FIELD(Point *, self, self->projectionCenter, Point_alloc(250, 200));
 }
 
 void PerspectiveProjection_static_init(void)

@@ -17,7 +17,7 @@ Matrix3D *Matrix3D_new(As3List *v)
 void Matrix3D_ctor(Matrix3D *self, As3List *v)
 {
 	int32_t i = 0;
-	AS3_STORE_WB(As3List *, self->m, Vector_make(List_filled(16, any_num(0)), false));
+	AS3_STORE_FIELD(As3List *, self, self->m, Vector_make(List_filled(16, any_num(0)), false));
 	if ((v != NULL) && ((int64_t)(AS3_NN(As3List *, v)->length) >= (int64_t)16)) {
 		for (i = 0; i < 16; i++) {
 			List_set(self->m, i, any_num(any_to_num(List_get(v, i))));
@@ -140,13 +140,13 @@ As3List *Matrix3D_mul(As3List *a, As3List *b)
 void Matrix3D_append(Matrix3D *self, Matrix3D *lhs)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3List *, self->m, Matrix3D_mul(AS3_NN(Matrix3D *, lhs)->m, self->m));
+	AS3_STORE_FIELD(As3List *, self, self->m, Matrix3D_mul(AS3_NN(Matrix3D *, lhs)->m, self->m));
 }
 
 void Matrix3D_prepend(Matrix3D *self, Matrix3D *rhs)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3List *, self->m, Matrix3D_mul(self->m, AS3_NN(Matrix3D *, rhs)->m));
+	AS3_STORE_FIELD(As3List *, self, self->m, Matrix3D_mul(self->m, AS3_NN(Matrix3D *, rhs)->m));
 }
 
 Matrix3D *Matrix3D_translation(Number x, Number y, Number z)

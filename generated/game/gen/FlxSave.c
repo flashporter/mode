@@ -35,8 +35,8 @@ void FlxSave_ctor(FlxSave *self)
 void FlxSave_destroy(FlxSave *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(SharedObject *, self->_sharedObject, NULL);
-	AS3_STORE_WB(const char *, self->name, NULL);
+	AS3_STORE_FIELD(SharedObject *, self, self->_sharedObject, NULL);
+	AS3_STORE_FIELD(const char *, self, self->name, NULL);
 	AS3_STORE_WB_ANY(self->data, any_obj(NULL));
 	AS3_STORE_WB_ANY(self->_onComplete, any_obj(NULL));
 	self->_closeRequested = false;
@@ -53,13 +53,13 @@ bool FlxSave_bind(FlxSave *self, const char *volatile Name)
 {
 	AS3_SELF(self);
 	FlxSave_destroy((FlxSave *)self);
-	AS3_STORE_WB(const char *, self->name, Name);
+	AS3_STORE_FIELD(const char *, self, self->name, Name);
 	{
 		As3Try _try1;
 		bool _try1_pass = false;
 		as3_try_enter(&_try1);
 		if (setjmp(_try1.jb) == 0) {
-			AS3_STORE_WB(SharedObject *, self->_sharedObject, ((SharedObject_inited ? (void)0 : SharedObject_static_init()), SharedObject_getLocal(self->name, NULL, false)));
+			AS3_STORE_FIELD(SharedObject *, self, self->_sharedObject, ((SharedObject_inited ? (void)0 : SharedObject_static_init()), SharedObject_getLocal(self->name, NULL, false)));
 			as3_try_leave();
 		}
 		else if (as3_is(any_to_inst(_try1.error), &Error_class)) {

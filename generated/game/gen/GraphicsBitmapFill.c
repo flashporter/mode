@@ -16,8 +16,8 @@ GraphicsBitmapFill *GraphicsBitmapFill_new(BitmapData *bitmapData, Matrix *matri
 
 void GraphicsBitmapFill_ctor(GraphicsBitmapFill *self, BitmapData *bitmapData, Matrix *matrix, bool repeat, bool smooth)
 {
-	AS3_STORE_WB(BitmapData *, self->bitmapData, bitmapData);
-	AS3_STORE_WB(Matrix *, self->matrix, matrix);
+	AS3_STORE_FIELD(BitmapData *, self, self->bitmapData, bitmapData);
+	AS3_STORE_FIELD(Matrix *, self, self->matrix, matrix);
 	self->repeat = repeat;
 	self->smooth = smooth;
 }

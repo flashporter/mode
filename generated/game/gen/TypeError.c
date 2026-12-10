@@ -18,7 +18,7 @@ TypeError *TypeError_new(const char *message, int32_t id)
 void TypeError_ctor(TypeError *self, const char *message, int32_t id)
 {
 	SUPER(Error_ctor((Error *)self, message, id));
-	AS3_STORE_WB(const char *, self->name, "TypeError");
+	AS3_STORE_FIELD(const char *, self, self->name, "TypeError");
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

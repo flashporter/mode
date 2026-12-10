@@ -16,22 +16,22 @@ URLRequest *URLRequest_new(const char *url)
 
 void URLRequest_ctor(URLRequest *self, const char *url)
 {
-	AS3_STORE_WB(const char *, self->url, url);
+	AS3_STORE_FIELD(const char *, self, self->url, url);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void URLRequest_fields(URLRequest *self)
 {
-	AS3_STORE_WB(const char *, self->method, "GET");
+	AS3_STORE_FIELD(const char *, self, self->method, "GET");
 	self->data = ANY_NULL;
-	AS3_STORE_WB(const char *, self->contentType, "application/x-www-form-urlencoded");
-	AS3_STORE_WB(As3List *, self->requestHeaders, List_new());
+	AS3_STORE_FIELD(const char *, self, self->contentType, "application/x-www-form-urlencoded");
+	AS3_STORE_FIELD(As3List *, self, self->requestHeaders, List_new());
 	self->followRedirects = true;
 	self->cacheResponse = true;
 	self->useCache = true;
 	self->manageCookies = true;
 	self->idleTimeout = 0;
-	AS3_STORE_WB(const char *, self->userAgent, "as2c");
+	AS3_STORE_FIELD(const char *, self, self->userAgent, "as2c");
 	self->authenticate = true;
 }
 

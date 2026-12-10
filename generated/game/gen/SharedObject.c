@@ -120,7 +120,7 @@ SharedObject *SharedObject_getLocal(const char *name, const char *localPath, boo
 		return ((SharedObject *)any_to_obj(dyn_index_in(&SharedObject_class, SharedObject__open, any_str(key))));
 	}
 	so = SharedObject_new();
-	AS3_STORE_WB(const char *, AS3_NN(SharedObject *, so)->_name, key);
+	AS3_STORE_FIELD(const char *, AS3_NN(SharedObject *, so), AS3_NN(SharedObject *, so)->_name, key);
 	text = NativeFile_readData(key);
 	if (text == NULL) {
 		/* a save written under an older file name is read once; the next flush writes the new one: */

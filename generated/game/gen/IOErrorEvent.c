@@ -27,7 +27,7 @@ IOErrorEvent *IOErrorEvent_new(const char *type, bool bubbles, bool cancelable, 
 void IOErrorEvent_ctor(IOErrorEvent *self, const char *type, bool bubbles, bool cancelable, const char *text, int32_t id)
 {
 	SUPER(Event_ctor((Event *)self, type, bubbles, cancelable));
-	AS3_STORE_WB(const char *, self->text, text);
+	AS3_STORE_FIELD(const char *, self, self->text, text);
 	self->errorID = id;
 }
 

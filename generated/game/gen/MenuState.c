@@ -63,7 +63,7 @@ void MenuState_create(MenuState *self)
 		FlxSave_close((FlxSave *)save, 0, any_obj(NULL));
 	}
 	/* All the bits that blow up when the text smooshes together */
-	AS3_STORE_WB(FlxEmitter *, self->gibs, FlxEmitter_new((((Number)FlxG_width / 2) - 50), (((Number)FlxG_height / 2) - 10), 0));
+	AS3_STORE_FIELD(FlxEmitter *, self, self->gibs, FlxEmitter_new((((Number)FlxG_width / 2) - 50), (((Number)FlxG_height / 2) - 10), 0));
 	FlxEmitter_setSize((FlxEmitter *)self->gibs, 100, 30);
 	FlxEmitter_setYSpeed((FlxEmitter *)self->gibs, (-200), (-20));
 	FlxEmitter_setRotation((FlxEmitter *)self->gibs, (-720), 720);
@@ -71,14 +71,14 @@ void MenuState_create(MenuState *self)
 	FlxEmitter_makeParticles((FlxEmitter *)self->gibs, MenuState_ImgGibs, 650, 32, true, 0);
 	FlxGroup_add((FlxGroup *)self, (FlxBasic *)self->gibs);
 	/* the letters "mo" */
-	AS3_STORE_WB(FlxText *, self->title1, FlxText_new((Number)(((int64_t)FlxG_width + 16)), ((Number)FlxG_height / 3), 64, "mo", true));
+	AS3_STORE_FIELD(FlxText *, self, self->title1, FlxText_new((Number)(((int64_t)FlxG_width + 16)), ((Number)FlxG_height / 3), 64, "mo", true));
 	FlxText_set_size(self->title1, 32);
 	V_FlxSprite_set_color(self->title1, AS3_UINT(0x3a5c39));
 	AS3_NN(FlxText *, self->title1)->antialiasing = true;
 	AS3_NN(FlxPoint *, AS3_NN(FlxText *, self->title1)->velocity)->x = (-(Number)FlxG_width);
 	FlxGroup_add((FlxGroup *)self, (FlxBasic *)self->title1);
 	/* the letters "de" */
-	AS3_STORE_WB(FlxText *, self->title2, FlxText_new((-60), AS3_NN(FlxText *, self->title1)->y, AS3_UINT(AS3_NN(FlxText *, self->title1)->width), "de", true));
+	AS3_STORE_FIELD(FlxText *, self, self->title2, FlxText_new((-60), AS3_NN(FlxText *, self->title1)->y, AS3_UINT(AS3_NN(FlxText *, self->title1)->width), "de", true));
 	FlxText_set_size(self->title2, FlxText_get_size(self->title1));
 	V_FlxSprite_set_color(self->title2, V_FlxSprite_get_color(self->title1));
 	AS3_NN(FlxText *, self->title2)->antialiasing = AS3_NN(FlxText *, self->title1)->antialiasing;
@@ -98,10 +98,10 @@ void MenuState_destroy(MenuState *self)
 {
 	AS3_SELF(self);
 	SUPER(FlxGroup_destroy((FlxGroup *)self));
-	AS3_STORE_WB(FlxEmitter *, self->gibs, NULL);
-	AS3_STORE_WB(FlxButton *, self->playButton, NULL);
-	AS3_STORE_WB(FlxText *, self->title1, NULL);
-	AS3_STORE_WB(FlxText *, self->title2, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->gibs, NULL);
+	AS3_STORE_FIELD(FlxButton *, self, self->playButton, NULL);
+	AS3_STORE_FIELD(FlxText *, self, self->title1, NULL);
+	AS3_STORE_FIELD(FlxText *, self, self->title2, NULL);
 	/*silly path following test
 	 testPath.destroy();//*/
 }
@@ -154,7 +154,7 @@ void MenuState_update(MenuState *self)
 		V_FlxSprite_set_color(text, AS3_UINT(0x729954));
 		FlxText_set_alignment(text, "center");
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)text);
-		AS3_STORE_WB(FlxButton *, self->playButton, FlxButton_new(AS3_NN(FlxButton *, flixelButton)->x, (AS3_NN(FlxButton *, flixelButton)->y + 82), "PLAY", any_fn(self, (void *)MenuState_onPlay)));
+		AS3_STORE_FIELD(FlxButton *, self, self->playButton, FlxButton_new(AS3_NN(FlxButton *, flixelButton)->x, (AS3_NN(FlxButton *, flixelButton)->y + 82), "PLAY", any_fn(self, (void *)MenuState_onPlay)));
 		V_FlxSprite_set_color((FlxSprite *)self->playButton, V_FlxSprite_get_color(flixelButton));
 		V_FlxSprite_set_color(AS3_NN(FlxButton *, self->playButton)->label, V_FlxSprite_get_color(AS3_NN(FlxButton *, flixelButton)->label));
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)self->playButton);

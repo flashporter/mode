@@ -207,7 +207,7 @@ void MovieClip_fields(MovieClip *self)
 	self->_frames = 1;
 	self->_listed = false;
 	self->currentScene = ANY_NULL;
-	AS3_STORE_WB(As3List *, self->scenes, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->scenes, List_new());
 	self->trackAsMenu = false;
 }
 

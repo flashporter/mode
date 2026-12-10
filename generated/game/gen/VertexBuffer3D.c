@@ -18,7 +18,7 @@ void VertexBuffer3D_ctor(VertexBuffer3D *self, int32_t numVertices, int32_t data
 {
 	self->numVertices = numVertices;
 	self->data32PerVertex = data32PerVertex;
-	AS3_STORE_WB(As3List *, self->data, Vector_make(List_filled(AS3_INT(((Number)numVertices * data32PerVertex)), any_num(0)), false));
+	AS3_STORE_FIELD(As3List *, self, self->data, Vector_make(List_filled(AS3_INT(((Number)numVertices * data32PerVertex)), any_num(0)), false));
 }
 
 void VertexBuffer3D_uploadFromVector(VertexBuffer3D *self, As3List *source, int32_t startVertex, int32_t numVertices)
@@ -57,7 +57,7 @@ void VertexBuffer3D_uploadFromByteArray(VertexBuffer3D *self, As3Bytes *source, 
 void VertexBuffer3D_dispose(VertexBuffer3D *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3List *, self->data, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->data, NULL);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

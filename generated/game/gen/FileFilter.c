@@ -16,9 +16,9 @@ FileFilter *FileFilter_new(const char *description, const char *extension, const
 
 void FileFilter_ctor(FileFilter *self, const char *description, const char *extension, const char *macType)
 {
-	AS3_STORE_WB(const char *, self->description, description);
-	AS3_STORE_WB(const char *, self->extension, extension);
-	AS3_STORE_WB(const char *, self->macType, macType);
+	AS3_STORE_FIELD(const char *, self, self->description, description);
+	AS3_STORE_FIELD(const char *, self, self->extension, extension);
+	AS3_STORE_FIELD(const char *, self, self->macType, macType);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

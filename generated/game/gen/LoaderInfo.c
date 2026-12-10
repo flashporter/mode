@@ -35,11 +35,11 @@ void LoaderInfo_ctor(LoaderInfo *self)
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void LoaderInfo_fields(LoaderInfo *self)
 {
-	AS3_STORE_WB(const char *, self->url, "file:///game.swf");
-	AS3_STORE_WB(const char *, self->loaderURL, "file:///game.swf");
+	AS3_STORE_FIELD(const char *, self, self->url, "file:///game.swf");
+	AS3_STORE_FIELD(const char *, self, self->loaderURL, "file:///game.swf");
 	self->bytesLoaded = 1;
 	self->bytesTotal = 1;
-	AS3_STORE_WB(const char *, self->contentType, "application/x-shockwave-flash");
+	AS3_STORE_FIELD(const char *, self, self->contentType, "application/x-shockwave-flash");
 	self->frameRate = 30;
 	self->width = 0;
 	self->height = 0;
@@ -47,7 +47,7 @@ void LoaderInfo_fields(LoaderInfo *self)
 	self->actionScriptVersion = 3;
 	AS3_STORE_WB_ANY(self->parameters, any_obj(Dict_new()));
 	self->loader = ANY_NULL;
-	AS3_STORE_WB(EventDispatcher *, self->sharedEvents, EventDispatcher_new(NULL));
+	AS3_STORE_FIELD(EventDispatcher *, self, self->sharedEvents, EventDispatcher_new(NULL));
 	self->applicationDomain = ANY_NULL;
 	self->isURLInaccessible = false;
 	self->childAllowsParent = true;

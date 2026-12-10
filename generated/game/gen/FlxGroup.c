@@ -33,11 +33,11 @@ FlxGroup *FlxGroup_new(uint32_t MaxSize)
 void FlxGroup_ctor(FlxGroup *self, uint32_t MaxSize)
 {
 	SUPER(FlxBasic_ctor((FlxBasic *)self));
-	AS3_STORE_WB(As3List *, self->members, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->members, List_new());
 	self->length = 0;
 	self->_maxSize = MaxSize;
 	self->_marker = 0;
-	AS3_STORE_WB(const char *, self->_sortIndex, NULL);
+	AS3_STORE_FIELD(const char *, self, self->_sortIndex, NULL);
 }
 
 /**
@@ -60,9 +60,9 @@ void FlxGroup_destroy(FlxGroup *self)
 			}
 		}
 		List_setLength(self->members, 0, ANY_UNDEF);
-		AS3_STORE_WB(As3List *, self->members, NULL);
+		AS3_STORE_FIELD(As3List *, self, self->members, NULL);
 	}
-	AS3_STORE_WB(const char *, self->_sortIndex, NULL);
+	AS3_STORE_FIELD(const char *, self, self->_sortIndex, NULL);
 }
 
 /**
@@ -323,7 +323,7 @@ FlxBasic *FlxGroup_replace(FlxGroup *self, FlxBasic *OldObject, FlxBasic *NewObj
 void FlxGroup_sort(FlxGroup *self, const char *Index, int32_t Order)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(const char *, self->_sortIndex, Index);
+	AS3_STORE_FIELD(const char *, self, self->_sortIndex, Index);
 	self->_sortOrder = Order;
 	List_sort(AS3_NN(As3List *, self->members), 1, any_fn(self, (void *)FlxGroup_sortHandler));
 }

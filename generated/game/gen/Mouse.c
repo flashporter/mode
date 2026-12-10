@@ -22,15 +22,15 @@ Mouse *Mouse_new(Sprite *CursorContainer)
 void Mouse_ctor(Mouse *self, Sprite *CursorContainer)
 {
 	SUPER(FlxPoint_ctor((FlxPoint *)self, 0, 0));
-	AS3_STORE_WB(Sprite *, self->_cursorContainer, CursorContainer);
+	AS3_STORE_FIELD(Sprite *, self, self->_cursorContainer, CursorContainer);
 	self->_lastX = (self->screenX = 0);
 	self->_lastY = (self->screenY = 0);
 	self->_lastWheel = (self->wheel = 0);
 	self->_current = 0;
 	self->_last = 0;
-	AS3_STORE_WB(Bitmap *, self->_cursor, NULL);
-	AS3_STORE_WB(FlxPoint *, self->_point, FlxPoint_new(0, 0));
-	AS3_STORE_WB(FlxPoint *, self->_globalScreenPosition, FlxPoint_new(0, 0));
+	AS3_STORE_FIELD(Bitmap *, self, self->_cursor, NULL);
+	AS3_STORE_FIELD(FlxPoint *, self, self->_point, FlxPoint_new(0, 0));
+	AS3_STORE_FIELD(FlxPoint *, self, self->_globalScreenPosition, FlxPoint_new(0, 0));
 }
 
 /**
@@ -39,10 +39,10 @@ void Mouse_ctor(Mouse *self, Sprite *CursorContainer)
 void Mouse_destroy(Mouse *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Sprite *, self->_cursorContainer, NULL);
-	AS3_STORE_WB(Bitmap *, self->_cursor, NULL);
-	AS3_STORE_WB(FlxPoint *, self->_point, NULL);
-	AS3_STORE_WB(FlxPoint *, self->_globalScreenPosition, NULL);
+	AS3_STORE_FIELD(Sprite *, self, self->_cursorContainer, NULL);
+	AS3_STORE_FIELD(Bitmap *, self, self->_cursor, NULL);
+	AS3_STORE_FIELD(FlxPoint *, self, self->_point, NULL);
+	AS3_STORE_FIELD(FlxPoint *, self, self->_globalScreenPosition, NULL);
 }
 
 /**
@@ -100,7 +100,7 @@ void Mouse_load(Mouse *self, const void *Graphic, Number Scale, int32_t XOffset,
 	if (Graphic == NULL) {
 		Graphic = Mouse_ImgDefaultCursor;
 	}
-	AS3_STORE_WB(Bitmap *, self->_cursor, ((Bitmap *)any_to_obj(as3_newv(Graphic, 0, NULL))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_cursor, ((Bitmap *)any_to_obj(as3_newv(Graphic, 0, NULL))));
 	AS3_NN(Bitmap *, self->_cursor)->x = XOffset;
 	AS3_NN(Bitmap *, self->_cursor)->y = YOffset;
 	AS3_NN(Bitmap *, self->_cursor)->scaleX = Scale;
@@ -120,7 +120,7 @@ void Mouse_unload(Mouse *self)
 			Mouse_load((Mouse *)self, NULL, 1, 0, 0);
 		} else {
 			DisplayObjectContainer_removeChild((DisplayObjectContainer *)self->_cursorContainer, (DisplayObject *)self->_cursor);
-			AS3_STORE_WB(Bitmap *, self->_cursor, NULL);
+			AS3_STORE_FIELD(Bitmap *, self, self->_cursor, NULL);
 		}
 	}
 }

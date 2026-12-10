@@ -18,7 +18,7 @@ void Texture_ctor(Texture *self, int32_t width, int32_t height, const char *form
 {
 	self->width = width;
 	self->height = height;
-	AS3_STORE_WB(const char *, self->format, format);
+	AS3_STORE_FIELD(const char *, self, self->format, format);
 }
 
 void Texture_uploadFromBitmapData(Texture *self, BitmapData *source, uint32_t miplevel)
@@ -28,7 +28,7 @@ void Texture_uploadFromBitmapData(Texture *self, BitmapData *source, uint32_t mi
 		return;
 	}
 	/* a copy, as Flash's upload is: the texture does not follow later writes to the source */
-	AS3_STORE_WB(BitmapData *, self->bitmapData, BitmapData_clone((BitmapData *)source));
+	AS3_STORE_FIELD(BitmapData *, self, self->bitmapData, BitmapData_clone((BitmapData *)source));
 	self->width = source->width;
 	self->height = source->height;
 }
@@ -48,7 +48,7 @@ void Texture_uploadCompressedTextureFromByteArray(Texture *self, As3Bytes *data,
 void Texture_dispose(Texture *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(BitmapData *, self->bitmapData, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->bitmapData, NULL);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

@@ -18,8 +18,8 @@ FlxList *FlxList_new(void)
  */
 void FlxList_ctor(FlxList *self)
 {
-	AS3_STORE_WB(FlxObject *, self->object, NULL);
-	AS3_STORE_WB(FlxList *, self->next, NULL);
+	AS3_STORE_FIELD(FlxObject *, self, self->object, NULL);
+	AS3_STORE_FIELD(FlxList *, self, self->next, NULL);
 }
 
 /**
@@ -28,11 +28,11 @@ void FlxList_ctor(FlxList *self)
 void FlxList_destroy(FlxList *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(FlxObject *, self->object, NULL);
+	AS3_STORE_FIELD(FlxObject *, self, self->object, NULL);
 	if (self->next != NULL) {
 		FlxList_destroy((FlxList *)self->next);
 	}
-	AS3_STORE_WB(FlxList *, self->next, NULL);
+	AS3_STORE_FIELD(FlxList *, self, self->next, NULL);
 }
 
 void FlxList_static_init(void)

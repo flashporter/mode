@@ -102,10 +102,10 @@ void Stage_fields(Stage *self)
 {
 	self->frameRate = 30;
 	self->color = AS3_UINT(0xFFFFFF);
-	AS3_STORE_WB(const char *, self->scaleMode, "showAll");
-	AS3_STORE_WB(const char *, self->align, "");
-	AS3_STORE_WB(const char *, self->quality, "high");
-	AS3_STORE_WB(const char *, self->displayState, "normal");
+	AS3_STORE_FIELD(const char *, self, self->scaleMode, "showAll");
+	AS3_STORE_FIELD(const char *, self, self->align, "");
+	AS3_STORE_FIELD(const char *, self, self->quality, "high");
+	AS3_STORE_FIELD(const char *, self, self->displayState, "normal");
 	self->stageFocusRect = true;
 	self->fullScreenWidth = 400;
 	self->fullScreenHeight = 240;
@@ -115,14 +115,14 @@ void Stage_fields(Stage *self)
 	self->allowsFullScreen = false;
 	self->allowsFullScreenInteractive = false;
 	self->contentsScaleFactor = 1;
-	AS3_STORE_WB(const char *, self->orientation, "default");
-	AS3_STORE_WB(const char *, self->deviceOrientation, "default");
+	AS3_STORE_FIELD(const char *, self, self->orientation, "default");
+	AS3_STORE_FIELD(const char *, self, self->deviceOrientation, "default");
 	self->autoOrients = false;
 	self->softKeyboardRect = ANY_NULL;
 	self->wmodeGPU = false;
-	AS3_STORE_WB(const char *, self->colorCorrection, "default");
-	AS3_STORE_WB(const char *, self->colorCorrectionSupport, "unsupported");
-	AS3_STORE_WB(As3List *, self->stage3Ds, Vector_make(List_new(), false));
+	AS3_STORE_FIELD(const char *, self, self->colorCorrection, "default");
+	AS3_STORE_FIELD(const char *, self, self->colorCorrectionSupport, "unsupported");
+	AS3_STORE_FIELD(As3List *, self, self->stage3Ds, Vector_make(List_new(), false));
 	self->invalidated = false;
 }
 

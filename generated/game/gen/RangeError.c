@@ -18,7 +18,7 @@ RangeError *RangeError_new(const char *message, int32_t id)
 void RangeError_ctor(RangeError *self, const char *message, int32_t id)
 {
 	SUPER(Error_ctor((Error *)self, message, id));
-	AS3_STORE_WB(const char *, self->name, "RangeError");
+	AS3_STORE_FIELD(const char *, self, self->name, "RangeError");
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

@@ -46,7 +46,7 @@ void PlayState_create(PlayState *self)
 	Mouse_hide((Mouse *)FlxG_mouse);
 	/* Here we are creating a pool of 100 little metal bits that can be exploded. */
 	/* We will recycle the crap out of these! */
-	AS3_STORE_WB(FlxEmitter *, self->_littleGibs, FlxEmitter_new(0, 0, 0));
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_littleGibs, FlxEmitter_new(0, 0, 0));
 	FlxEmitter_setXSpeed((FlxEmitter *)self->_littleGibs, (-150), 150);
 	FlxEmitter_setYSpeed((FlxEmitter *)self->_littleGibs, (-200), 0);
 	FlxEmitter_setRotation((FlxEmitter *)self->_littleGibs, (-720), (-720));
@@ -54,7 +54,7 @@ void PlayState_create(PlayState *self)
 	AS3_NN(FlxEmitter *, self->_littleGibs)->bounce = 0.5;
 	FlxEmitter_makeParticles((FlxEmitter *)self->_littleGibs, PlayState_ImgGibs, 100, 10, true, 0.5);
 	/* Next we create a smaller pool of larger metal bits for exploding. */
-	AS3_STORE_WB(FlxEmitter *, self->_bigGibs, FlxEmitter_new(0, 0, 0));
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_bigGibs, FlxEmitter_new(0, 0, 0));
 	FlxEmitter_setXSpeed((FlxEmitter *)self->_bigGibs, (-200), 200);
 	FlxEmitter_setYSpeed((FlxEmitter *)self->_bigGibs, (-300), 0);
 	FlxEmitter_setRotation((FlxEmitter *)self->_bigGibs, (-720), (-720));
@@ -62,16 +62,16 @@ void PlayState_create(PlayState *self)
 	AS3_NN(FlxEmitter *, self->_bigGibs)->bounce = 0.35;
 	FlxEmitter_makeParticles((FlxEmitter *)self->_bigGibs, PlayState_ImgSpawnerGibs, 50, 20, true, 0.5);
 	/* Then we'll set up the rest of our object groups or pools */
-	AS3_STORE_WB(FlxGroup *, self->_blocks, FlxGroup_new(0));
-	AS3_STORE_WB(FlxGroup *, self->_decorations, FlxGroup_new(0));
-	AS3_STORE_WB(FlxGroup *, self->_enemies, FlxGroup_new(0));
-	AS3_STORE_WB(FlxGroup *, self->_spawners, FlxGroup_new(0));
-	AS3_STORE_WB(FlxGroup *, self->_hud, FlxGroup_new(0));
-	AS3_STORE_WB(FlxGroup *, self->_enemyBullets, FlxGroup_new(0));
-	AS3_STORE_WB(FlxGroup *, self->_bullets, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_blocks, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_decorations, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_enemies, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_spawners, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_hud, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_enemyBullets, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bullets, FlxGroup_new(0));
 	/* Now that we have references to the bullets and metal bits, */
 	/* we can create the player object. */
-	AS3_STORE_WB(Player *, self->_player, Player_new(316, 300, self->_bullets, self->_littleGibs));
+	AS3_STORE_FIELD(Player *, self, self->_player, Player_new(316, 300, self->_bullets, self->_littleGibs));
 	/* This refers to a custom function down at the bottom of the file */
 	/* that creates all our level geometry with a total size of 640x480. */
 	/* This in turn calls buildRoom() a bunch of times, which in turn */
@@ -98,11 +98,11 @@ void PlayState_create(PlayState *self)
 	FlxGroup_add((FlxGroup *)self, (FlxBasic *)self->_hud);
 	/* Finally we are going to sort things into a couple of helper groups. */
 	/* We don't add these groups to the state, we just use them for collisions later! */
-	AS3_STORE_WB(FlxGroup *, self->_hazards, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_hazards, FlxGroup_new(0));
 	FlxGroup_add((FlxGroup *)self->_hazards, (FlxBasic *)self->_enemyBullets);
 	FlxGroup_add((FlxGroup *)self->_hazards, (FlxBasic *)self->_spawners);
 	FlxGroup_add((FlxGroup *)self->_hazards, (FlxBasic *)self->_enemies);
-	AS3_STORE_WB(FlxGroup *, self->_objects, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_objects, FlxGroup_new(0));
 	FlxGroup_add((FlxGroup *)self->_objects, (FlxBasic *)self->_enemyBullets);
 	FlxGroup_add((FlxGroup *)self->_objects, (FlxBasic *)self->_bullets);
 	FlxGroup_add((FlxGroup *)self->_objects, (FlxBasic *)self->_enemies);
@@ -112,7 +112,7 @@ void PlayState_create(PlayState *self)
 	/* From here on out we are making objects for the HUD, */
 	/* that is, the player score, number of spawners left, etc. */
 	/* First, we'll create a text field for the current score */
-	AS3_STORE_WB(FlxText *, self->_score, FlxText_new(((Number)FlxG_width / 4), 0, AS3_UINT(((Number)FlxG_width / 2)), NULL, true));
+	AS3_STORE_FIELD(FlxText *, self, self->_score, FlxText_new(((Number)FlxG_width / 4), 0, AS3_UINT(((Number)FlxG_width / 2)), NULL, true));
 	FlxText_setFormat((FlxText *)self->_score, NULL, 16, AS3_UINT(0xd8eba2), "center", AS3_UINT(0x131c1b));
 	FlxGroup_add((FlxGroup *)self->_hud, (FlxBasic *)self->_score);
 	if ((int64_t)(AS3_NN(As3List *, FlxG_scores)->length) < (int64_t)2) {
@@ -124,7 +124,7 @@ void PlayState_create(PlayState *self)
 		List_set(FlxG_scores, 0, any_num(FlxG_score));
 	}
 	if (!any_eq(List_get(FlxG_scores, 0), any_num(0))) {
-		AS3_STORE_WB(FlxText *, self->_score2, FlxText_new(((Number)FlxG_width / 2), 0, AS3_UINT(((Number)FlxG_width / 2)), NULL, true));
+		AS3_STORE_FIELD(FlxText *, self, self->_score2, FlxText_new(((Number)FlxG_width / 2), 0, AS3_UINT(((Number)FlxG_width / 2)), NULL, true));
 		FlxText_setFormat((FlxText *)self->_score2, NULL, 8, AS3_UINT(0xd8eba2), "right", FlxText_get_shadow(self->_score));
 		FlxGroup_add((FlxGroup *)self->_hud, (FlxBasic *)self->_score2);
 		FlxText_set_text(self->_score2, AS3_CAT("HIGHEST: ", any_to_str(List_get(FlxG_scores, 0)), "\nLAST: ", as3_num_str(FlxG_score)));
@@ -132,7 +132,7 @@ void PlayState_create(PlayState *self)
 	FlxG_score = 0;
 	self->_scoreTimer = 0;
 	/* Then we create the "gun jammed" notification */
-	AS3_STORE_WB(FlxGroup *, self->_gunjam, FlxGroup_new(0));
+	AS3_STORE_FIELD(FlxGroup *, self, self->_gunjam, FlxGroup_new(0));
 	FlxGroup_add((FlxGroup *)self->_gunjam, (FlxBasic *)FlxSprite_makeGraphic((FlxSprite *)(FlxSprite_new(0, (Number)(((int64_t)FlxG_height - 22)), NULL)), FlxG_width, 24, 0xff131c1bu, false, NULL));
 	FlxGroup_add((FlxGroup *)self->_gunjam, (FlxBasic *)FlxText_setFormat((FlxText *)(FlxText_new(0, (Number)(((int64_t)FlxG_height - 22)), FlxG_width, "GUN IS JAMMED", true)), NULL, 16, AS3_UINT(0xd8eba2), "center", 0));
 	AS3_NN(FlxGroup *, self->_gunjam)->visible = false;
@@ -157,23 +157,23 @@ void PlayState_destroy(PlayState *self)
 {
 	AS3_SELF(self);
 	SUPER(FlxGroup_destroy((FlxGroup *)self));
-	AS3_STORE_WB(FlxGroup *, self->_blocks, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_decorations, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_bullets, NULL);
-	AS3_STORE_WB(Player *, self->_player, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_enemies, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_spawners, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_enemyBullets, NULL);
-	AS3_STORE_WB(FlxEmitter *, self->_littleGibs, NULL);
-	AS3_STORE_WB(FlxEmitter *, self->_bigGibs, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_hud, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_gunjam, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_blocks, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_decorations, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bullets, NULL);
+	AS3_STORE_FIELD(Player *, self, self->_player, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_enemies, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_spawners, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_enemyBullets, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_littleGibs, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_bigGibs, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_hud, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_gunjam, NULL);
 	/* meta groups, to help speed up collisions */
-	AS3_STORE_WB(FlxGroup *, self->_objects, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_hazards, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_objects, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_hazards, NULL);
 	/* HUD/User Interface stuff */
-	AS3_STORE_WB(FlxText *, self->_score, NULL);
-	AS3_STORE_WB(FlxText *, self->_score2, NULL);
+	AS3_STORE_FIELD(FlxText *, self, self->_score, NULL);
+	AS3_STORE_FIELD(FlxText *, self, self->_score2, NULL);
 }
 
 void PlayState_update(PlayState *self)

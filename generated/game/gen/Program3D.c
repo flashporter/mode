@@ -22,15 +22,15 @@ void Program3D_upload(Program3D *self, As3Bytes *vertexProgram, As3Bytes *fragme
 {
 	AS3_SELF(self);
 	/* the bytes are kept as they are: a program is uploaded once and not written after */
-	AS3_STORE_WB(As3Bytes *, self->vertexCode, vertexProgram);
-	AS3_STORE_WB(As3Bytes *, self->fragmentCode, fragmentProgram);
+	AS3_STORE_FIELD(As3Bytes *, self, self->vertexCode, vertexProgram);
+	AS3_STORE_FIELD(As3Bytes *, self, self->fragmentCode, fragmentProgram);
 }
 
 void Program3D_dispose(Program3D *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3Bytes *, self->vertexCode, NULL);
-	AS3_STORE_WB(As3Bytes *, self->fragmentCode, NULL);
+	AS3_STORE_FIELD(As3Bytes *, self, self->vertexCode, NULL);
+	AS3_STORE_FIELD(As3Bytes *, self, self->fragmentCode, NULL);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

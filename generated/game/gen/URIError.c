@@ -18,7 +18,7 @@ URIError *URIError_new(const char *message, int32_t id)
 void URIError_ctor(URIError *self, const char *message, int32_t id)
 {
 	SUPER(Error_ctor((Error *)self, message, id));
-	AS3_STORE_WB(const char *, self->name, "URIError");
+	AS3_STORE_FIELD(const char *, self, self->name, "URIError");
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

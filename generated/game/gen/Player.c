@@ -91,16 +91,16 @@ void Player_ctor(Player *self, int32_t X, int32_t Y, FlxGroup *Bullets, FlxEmitt
 	FlxSprite_addAnimation((FlxSprite *)self, "jump_up", LIST(any_num(9)), 0, true);
 	FlxSprite_addAnimation((FlxSprite *)self, "jump_down", LIST(any_num(10)), 0, true);
 	/* bullet stuff */
-	AS3_STORE_WB(FlxGroup *, self->_bullets, Bullets);
-	AS3_STORE_WB(FlxEmitter *, self->_gibs, Gibs);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bullets, Bullets);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_gibs, Gibs);
 }
 
 void Player_destroy(Player *self)
 {
 	AS3_SELF(self);
 	SUPER(FlxSprite_destroy((FlxSprite *)self));
-	AS3_STORE_WB(FlxGroup *, self->_bullets, NULL);
-	AS3_STORE_WB(FlxEmitter *, self->_gibs, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bullets, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_gibs, NULL);
 }
 
 void Player_update(Player *self)

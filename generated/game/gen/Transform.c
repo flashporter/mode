@@ -16,7 +16,7 @@ Transform *Transform_new(DisplayObject *displayObject)
 
 void Transform_ctor(Transform *self, DisplayObject *displayObject)
 {
-	AS3_STORE_WB(DisplayObject *, self->_o, displayObject);
+	AS3_STORE_FIELD(DisplayObject *, self, self->_o, displayObject);
 }
 
 /* 3D: kept, not drawn in perspective (the display list draws in 2D) */
@@ -31,7 +31,7 @@ Matrix3D *Transform_get_matrix3D(Transform *self)
 void Transform_set_matrix3D(Transform *self, Matrix3D *value)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Matrix3D *, self->_m3, value);
+	AS3_STORE_FIELD(Matrix3D *, self, self->_m3, value);
 }
 
 PerspectiveProjection *Transform_get_perspectiveProjection(Transform *self)
@@ -44,7 +44,7 @@ PerspectiveProjection *Transform_get_perspectiveProjection(Transform *self)
 void Transform_set_perspectiveProjection(Transform *self, PerspectiveProjection *value)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(PerspectiveProjection *, self->_pp, value);
+	AS3_STORE_FIELD(PerspectiveProjection *, self, self->_pp, value);
 }
 
 Matrix3D *Transform_getRelativeMatrix3D(Transform *self, DisplayObject *relativeTo)

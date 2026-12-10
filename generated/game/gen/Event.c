@@ -55,7 +55,7 @@ Event *Event_new(const char *type, bool bubbles, bool cancelable)
 
 void Event_ctor(Event *self, const char *type, bool bubbles, bool cancelable)
 {
-	AS3_STORE_WB(const char *, self->type, type);
+	AS3_STORE_FIELD(const char *, self, self->type, type);
 	self->bubbles = bubbles;
 	self->cancelable = cancelable;
 }

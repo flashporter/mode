@@ -67,21 +67,21 @@ void FlxTilemap_ctor(FlxTilemap *self)
 	self->widthInTiles = 0;
 	self->heightInTiles = 0;
 	self->totalTiles = 0;
-	AS3_STORE_WB(As3List *, self->_buffers, List_new());
-	AS3_STORE_WB(Point *, self->_flashPoint, Point_alloc(0, 0));
-	AS3_STORE_WB(Rectangle *, self->_flashRect, NULL);
-	AS3_STORE_WB(As3List *, self->_data, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_buffers, List_new());
+	AS3_STORE_FIELD(Point *, self, self->_flashPoint, Point_alloc(0, 0));
+	AS3_STORE_FIELD(Rectangle *, self, self->_flashRect, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_data, NULL);
 	self->_tileWidth = 0;
 	self->_tileHeight = 0;
-	AS3_STORE_WB(As3List *, self->_rects, NULL);
-	AS3_STORE_WB(BitmapData *, self->_tiles, NULL);
-	AS3_STORE_WB(As3List *, self->_tileObjects, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_rects, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_tiles, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_tileObjects, NULL);
 	self->immovable = true;
-	AS3_STORE_WB(As3List *, self->cameras, NULL);
-	AS3_STORE_WB(BitmapData *, self->_debugTileNotSolid, NULL);
-	AS3_STORE_WB(BitmapData *, self->_debugTilePartial, NULL);
-	AS3_STORE_WB(BitmapData *, self->_debugTileSolid, NULL);
-	AS3_STORE_WB(Rectangle *, self->_debugRect, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->cameras, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTileNotSolid, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTilePartial, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTileSolid, NULL);
+	AS3_STORE_FIELD(Rectangle *, self, self->_debugRect, NULL);
 	self->_lastVisualDebug = FlxG_visualDebug;
 	self->_startingIndex = 0;
 }
@@ -98,27 +98,27 @@ void FlxTilemap_destroy(FlxTilemap *self)
 	As3List *_t3;
 	uint32_t _t4;
 	AS3_SELF(self);
-	AS3_STORE_WB(Point *, self->_flashPoint, NULL);
-	AS3_STORE_WB(Rectangle *, self->_flashRect, NULL);
-	AS3_STORE_WB(BitmapData *, self->_tiles, NULL);
+	AS3_STORE_FIELD(Point *, self, self->_flashPoint, NULL);
+	AS3_STORE_FIELD(Rectangle *, self, self->_flashRect, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_tiles, NULL);
 	i = 0;
 	l = AS3_NN(As3List *, self->_tileObjects)->length;
 	while (i < l) {
 		V_FlxBasic_destroy((AS3_AS(any_to_inst((_t1 = self->_tileObjects, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxTile)));
 	}
-	AS3_STORE_WB(As3List *, self->_tileObjects, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_tileObjects, NULL);
 	i = 0;
 	l = AS3_NN(As3List *, self->_buffers)->length;
 	while (i < l) {
 		FlxTilemapBuffer_destroy((FlxTilemapBuffer *)(AS3_AS(any_to_inst((_t3 = self->_buffers, _t4 = i++, List_get(_t3, (int32_t)(_t4)))), FlxTilemapBuffer)));
 	}
-	AS3_STORE_WB(As3List *, self->_buffers, NULL);
-	AS3_STORE_WB(As3List *, self->_data, NULL);
-	AS3_STORE_WB(As3List *, self->_rects, NULL);
-	AS3_STORE_WB(BitmapData *, self->_debugTileNotSolid, NULL);
-	AS3_STORE_WB(BitmapData *, self->_debugTilePartial, NULL);
-	AS3_STORE_WB(BitmapData *, self->_debugTileSolid, NULL);
-	AS3_STORE_WB(Rectangle *, self->_debugRect, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_buffers, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_data, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_rects, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTileNotSolid, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTilePartial, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTileSolid, NULL);
+	AS3_STORE_FIELD(Rectangle *, self, self->_debugRect, NULL);
 	SUPER(FlxObject_destroy((FlxObject *)self));
 }
 
@@ -158,7 +158,7 @@ FlxTilemap *FlxTilemap_loadMap(FlxTilemap *self, const char *MapData, const void
 	/* Figure out the map dimensions based on the data string */
 	rows = as3_str_split(AS3_NN(const char *, MapData), "\n", 0x7fffffff);
 	self->heightInTiles = AS3_NN(As3List *, rows)->length;
-	AS3_STORE_WB(As3List *, self->_data, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_data, List_new());
 	row = 0;
 	while (row < self->heightInTiles) {
 		columns = as3_split_nums((_t1 = rows, _t2 = row++, List_get(_t1, (int32_t)(_t2))), ",", NULL);
@@ -190,7 +190,7 @@ FlxTilemap *FlxTilemap_loadMap(FlxTilemap *self, const char *MapData, const void
 		}
 	}
 	/* Figure out the size of the tiles */
-	AS3_STORE_WB(BitmapData *, self->_tiles, FlxG_addBitmap(TileGraphic, false, false, NULL));
+	AS3_STORE_FIELD(BitmapData *, self, self->_tiles, FlxG_addBitmap(TileGraphic, false, false, NULL));
 	self->_tileWidth = TileWidth;
 	if ((int64_t)self->_tileWidth == (int64_t)0) {
 		self->_tileWidth = AS3_UINT(self->_tiles->height);
@@ -205,20 +205,20 @@ FlxTilemap *FlxTilemap_loadMap(FlxTilemap *self, const char *MapData, const void
 	if (self->auto_ > FlxTilemap_OFF) {
 		l++;
 	}
-	AS3_STORE_WB(As3List *, self->_tileObjects, List_newLength((Number)(l)));
+	AS3_STORE_FIELD(As3List *, self, self->_tileObjects, List_newLength((Number)(l)));
 	while (i < l) {
 		_t5 = self->_tileObjects, _t6 = i, _t7 = FlxTile_new(self, i, (Number)(self->_tileWidth), (Number)(self->_tileHeight), ((i >= DrawIndex)), (((i >= CollideIndex)) ? self->allowCollisions : FlxObject_NONE)), List_set(_t5, (int32_t)(_t6), any_obj(_t7));
 		i++;
 	}
 	/* create debug tiles for rendering bounding boxes on demand */
-	AS3_STORE_WB(BitmapData *, self->_debugTileNotSolid, FlxTilemap_makeDebugTile((FlxTilemap *)self, FlxG_BLUE));
-	AS3_STORE_WB(BitmapData *, self->_debugTilePartial, FlxTilemap_makeDebugTile((FlxTilemap *)self, FlxG_PINK));
-	AS3_STORE_WB(BitmapData *, self->_debugTileSolid, FlxTilemap_makeDebugTile((FlxTilemap *)self, FlxG_GREEN));
-	AS3_STORE_WB(Rectangle *, self->_debugRect, Rectangle_alloc(0, 0, (Number)(self->_tileWidth), (Number)(self->_tileHeight)));
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTileNotSolid, FlxTilemap_makeDebugTile((FlxTilemap *)self, FlxG_BLUE));
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTilePartial, FlxTilemap_makeDebugTile((FlxTilemap *)self, FlxG_PINK));
+	AS3_STORE_FIELD(BitmapData *, self, self->_debugTileSolid, FlxTilemap_makeDebugTile((FlxTilemap *)self, FlxG_GREEN));
+	AS3_STORE_FIELD(Rectangle *, self, self->_debugRect, Rectangle_alloc(0, 0, (Number)(self->_tileWidth), (Number)(self->_tileHeight)));
 	/* Then go through and create the actual map */
 	self->width = ((Number)self->widthInTiles * self->_tileWidth);
 	self->height = ((Number)self->heightInTiles * self->_tileHeight);
-	AS3_STORE_WB(As3List *, self->_rects, List_newLength((Number)(self->totalTiles)));
+	AS3_STORE_FIELD(As3List *, self, self->_rects, List_newLength((Number)(self->totalTiles)));
 	i = 0;
 	while (i < self->totalTiles) {
 		FlxTilemap_updateTile((FlxTilemap *)self, i++);
@@ -317,7 +317,7 @@ void FlxTilemap_drawTilemap(FlxTilemap *self, FlxTilemapBuffer *Buffer, FlxCamer
 		column = 0;
 		self->_flashPoint->x = 0;
 		while (column < screenColumns) {
-			AS3_STORE_WB(Rectangle *, self->_flashRect, ((Rectangle *)((void *)List_getObj(self->_rects, (int32_t)(columnIndex)))));
+			AS3_STORE_FIELD(Rectangle *, self, self->_flashRect, ((Rectangle *)((void *)List_getObj(self->_rects, (int32_t)(columnIndex)))));
 			if (self->_flashRect != NULL) {
 				BitmapData_copyPixels((BitmapData *)(FlxTilemapBuffer_get_pixels(Buffer)), (const BitmapData *)self->_tiles, (*self->_flashRect), (*self->_flashPoint), true);
 				if (FlxG_visualDebug && !self->ignoreDrawDebug) {
@@ -375,7 +375,7 @@ void FlxTilemap_draw(FlxTilemap *self)
 		}
 	}
 	if (self->cameras == NULL) {
-		AS3_STORE_WB(As3List *, self->cameras, FlxG_cameras);
+		AS3_STORE_FIELD(As3List *, self, self->cameras, FlxG_cameras);
 	}
 	i = 0;
 	l = AS3_NN(As3List *, self->cameras)->length;
@@ -1223,7 +1223,7 @@ void FlxTilemap_setTileProperties(FlxTilemap *self, uint32_t Tile, uint32_t Allo
 		tile = AS3_AS(any_to_inst((_t1 = self->_tileObjects, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxTile);
 		AS3_NN(FlxTile *, tile)->allowCollisions = AllowCollisions;
 		AS3_STORE_WB_ANY(AS3_NN(FlxTile *, tile)->callback, Callback);
-		AS3_STORE_WB(const void *, AS3_NN(FlxTile *, tile)->filter, CallbackFilter);
+		AS3_STORE_FIELD(const void *, AS3_NN(FlxTile *, tile), AS3_NN(FlxTile *, tile)->filter, CallbackFilter);
 	}
 }
 

@@ -16,15 +16,15 @@ TextFormat *TextFormat_new(const char *font, Any size, Any color, Any bold, Any 
 
 void TextFormat_ctor(TextFormat *self, const char *font, Any size, Any color, Any bold, Any italic, Any underline, const char *url, const char *target, const char *align, Any leftMargin, Any rightMargin, Any indent, Any leading)
 {
-	AS3_STORE_WB(const char *, self->font, font);
+	AS3_STORE_FIELD(const char *, self, self->font, font);
 	AS3_STORE_WB_ANY(self->size, size);
 	AS3_STORE_WB_ANY(self->color, color);
 	AS3_STORE_WB_ANY(self->bold, bold);
 	AS3_STORE_WB_ANY(self->italic, italic);
 	AS3_STORE_WB_ANY(self->underline, underline);
-	AS3_STORE_WB(const char *, self->url, url);
-	AS3_STORE_WB(const char *, self->target, target);
-	AS3_STORE_WB(const char *, self->align, align);
+	AS3_STORE_FIELD(const char *, self, self->url, url);
+	AS3_STORE_FIELD(const char *, self, self->target, target);
+	AS3_STORE_FIELD(const char *, self, self->align, align);
 	AS3_STORE_WB_ANY(self->leftMargin, leftMargin);
 	AS3_STORE_WB_ANY(self->rightMargin, rightMargin);
 	AS3_STORE_WB_ANY(self->indent, indent);
@@ -36,7 +36,7 @@ void TextFormat_mergeFrom(TextFormat *self, TextFormat *f)
 {
 	AS3_SELF(self);
 	if (AS3_NN(TextFormat *, f)->font != NULL) {
-		AS3_STORE_WB(const char *, self->font, AS3_NN(TextFormat *, f)->font);
+		AS3_STORE_FIELD(const char *, self, self->font, AS3_NN(TextFormat *, f)->font);
 	}
 	if (!any_is_null(AS3_NN(TextFormat *, f)->size)) {
 		AS3_STORE_WB_ANY(self->size, AS3_NN(TextFormat *, f)->size);
@@ -54,13 +54,13 @@ void TextFormat_mergeFrom(TextFormat *self, TextFormat *f)
 		AS3_STORE_WB_ANY(self->underline, AS3_NN(TextFormat *, f)->underline);
 	}
 	if (AS3_NN(TextFormat *, f)->url != NULL) {
-		AS3_STORE_WB(const char *, self->url, AS3_NN(TextFormat *, f)->url);
+		AS3_STORE_FIELD(const char *, self, self->url, AS3_NN(TextFormat *, f)->url);
 	}
 	if (AS3_NN(TextFormat *, f)->target != NULL) {
-		AS3_STORE_WB(const char *, self->target, AS3_NN(TextFormat *, f)->target);
+		AS3_STORE_FIELD(const char *, self, self->target, AS3_NN(TextFormat *, f)->target);
 	}
 	if (AS3_NN(TextFormat *, f)->align != NULL) {
-		AS3_STORE_WB(const char *, self->align, AS3_NN(TextFormat *, f)->align);
+		AS3_STORE_FIELD(const char *, self, self->align, AS3_NN(TextFormat *, f)->align);
 	}
 	if (!any_is_null(AS3_NN(TextFormat *, f)->leftMargin)) {
 		AS3_STORE_WB_ANY(self->leftMargin, AS3_NN(TextFormat *, f)->leftMargin);
@@ -87,7 +87,7 @@ void TextFormat_mergeFrom(TextFormat *self, TextFormat *f)
 		AS3_STORE_WB_ANY(self->bullet, AS3_NN(TextFormat *, f)->bullet);
 	}
 	if (AS3_NN(TextFormat *, f)->tabStops != NULL) {
-		AS3_STORE_WB(As3List *, self->tabStops, AS3_NN(TextFormat *, f)->tabStops);
+		AS3_STORE_FIELD(As3List *, self, self->tabStops, AS3_NN(TextFormat *, f)->tabStops);
 	}
 }
 
@@ -97,7 +97,7 @@ TextFormat *TextFormat_copy(TextFormat *self)
 	AS3_SELF(self);
 	t = TextFormat_new(NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL));
 	TextFormat_mergeFrom((TextFormat *)t, self);
-	AS3_STORE_WB(const char *, AS3_NN(TextFormat *, t)->display, self->display);
+	AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, t), AS3_NN(TextFormat *, t)->display, self->display);
 	return t;
 	return NULL;
 }
@@ -118,7 +118,7 @@ void TextFormat_fields(TextFormat *self)
 	self->kerning = ANY_NULL;
 	self->blockIndent = ANY_NULL;
 	self->bullet = ANY_NULL;
-	AS3_STORE_WB(const char *, self->display, "block");
+	AS3_STORE_FIELD(const char *, self, self->display, "block");
 }
 
 void TextFormat_static_init(void)

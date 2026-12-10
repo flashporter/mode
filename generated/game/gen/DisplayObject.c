@@ -92,9 +92,9 @@ void DisplayObject_set_mask(DisplayObject *self, DisplayObject *value)
 	if ((self->_mask != NULL) && (AS3_NN(DisplayObject *, self->_mask)->_maskOwner == self)) {
 		AS3_STORE_WB(DisplayObject *, AS3_NN(DisplayObject *, self->_mask)->_maskOwner, NULL);
 	}
-	AS3_STORE_WB(DisplayObject *, self->_mask, value);
+	AS3_STORE_FIELD(DisplayObject *, self, self->_mask, value);
 	if (value != NULL) {
-		AS3_STORE_WB(DisplayObject *, AS3_NN(DisplayObject *, value)->_maskOwner, self);
+		AS3_STORE_FIELD(DisplayObject *, AS3_NN(DisplayObject *, value), AS3_NN(DisplayObject *, value)->_maskOwner, self);
 	}
 }
 
@@ -110,11 +110,11 @@ void DisplayObject_ctor(DisplayObject *self)
 	DisplayObjectContainer *s = NULL;
 	SUPER(EventDispatcher_ctor((EventDispatcher *)self, NULL));
 	DisplayObject__instances++;
-	AS3_STORE_WB(const char *, self->name, AS3_CAT("instance", as3_num_str(DisplayObject__instances)));
+	AS3_STORE_FIELD(const char *, self, self->name, AS3_CAT("instance", as3_num_str(DisplayObject__instances)));
 	if (((DisplayObject_adoptingStage != NULL) && !(as3_is((void *)self, &Stage_class))) && (((DisplayObject_adoptingClass == NULL) || as3_is_value(any_obj(self), any_classref(DisplayObject_adoptingClass))))) {
 		s = DisplayObject_adoptingStage;
 		DisplayObject_adoptingStage = NULL;
-		AS3_STORE_WB(const char *, self->name, "root1");
+		AS3_STORE_FIELD(const char *, self, self->name, "root1");
 		DisplayObjectContainer_adoptDocument((DisplayObjectContainer *)s, self);
 	}
 }
@@ -236,7 +236,7 @@ Number DisplayObject_get_mouseY(DisplayObject *self)
 void DisplayObject_set_blendShader(DisplayObject *self, Shader *value)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(const char *, self->blendMode, "shader");
+	AS3_STORE_FIELD(const char *, self, self->blendMode, "shader");
 }
 
 DisplayObjectContainer *DisplayObject_get_parent(DisplayObject *self)
@@ -946,13 +946,13 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, As3List 
 		if (same || (self->_cacheFrame != DisplayObject_layerFrame)) {
 			if (!same) {
 				if (((self->_cacheBd == NULL) || (self->_cacheBd->width != w)) || (self->_cacheBd->height != h)) {
-					AS3_STORE_WB(BitmapData *, self->_cacheBd, BitmapData_new(w, h, true, 0));
+					AS3_STORE_FIELD(BitmapData *, self, self->_cacheBd, BitmapData_new(w, h, true, 0));
 				} else {
 					_t1 = (*Rectangle_alloc(0, 0, w, h)), BitmapData_fillRect((BitmapData *)self->_cacheBd, _t1, 0);
 				}
 				V_DisplayObject_renderContent(self, self->_cacheBd, lm, DisplayObject_IDENTITY_CT);
 				self->_cacheKey = key;
-				AS3_STORE_WB(As3List *, self->_cacheM, lm);
+				AS3_STORE_FIELD(As3List *, self, self->_cacheM, lm);
 				self->_cacheFrame = DisplayObject_layerFrame;
 			}
 			if (((any_eq(List_get(ct, 0), any_num(1)) && any_eq(List_get(ct, 1), any_num(1))) && any_eq(List_get(ct, 2), any_num(1))) && any_eq(List_get(ct, 3), any_num(1))) {
@@ -1011,7 +1011,7 @@ void DisplayObject_setOwnColorTransform(DisplayObject *self, As3List *c)
 {
 	AS3_SELF(self);
 	self->alpha = any_to_num(List_get(c, 3));
-	AS3_STORE_WB(As3List *, self->_ct, LIST(List_get(c, 0), List_get(c, 1), List_get(c, 2), any_num(1), List_get(c, 4), List_get(c, 5), List_get(c, 6), List_get(c, 7)));
+	AS3_STORE_FIELD(As3List *, self, self->_ct, LIST(List_get(c, 0), List_get(c, 1), List_get(c, 2), any_num(1), List_get(c, 4), List_get(c, 5), List_get(c, 6), List_get(c, 7)));
 }
 
 /* first `inner` (the object's), then `outer` (what is around it) */
@@ -1097,8 +1097,8 @@ void DisplayObject_fields(DisplayObject *self)
 	self->visible = true;
 	self->cacheAsBitmap = false;
 	self->_rotation = 0;
-	AS3_STORE_WB(const char *, self->blendMode, "normal");
-	AS3_STORE_WB(As3List *, self->filters, List_new());
+	AS3_STORE_FIELD(const char *, self, self->blendMode, "normal");
+	AS3_STORE_FIELD(As3List *, self, self->filters, List_new());
 	self->opaqueBackground = ANY_NULL;
 	self->accessibilityProperties = ANY_NULL;
 	self->z = 0;

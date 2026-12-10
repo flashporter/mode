@@ -17,7 +17,7 @@ IndexBuffer3D *IndexBuffer3D_new(int32_t numIndices)
 void IndexBuffer3D_ctor(IndexBuffer3D *self, int32_t numIndices)
 {
 	self->numIndices = numIndices;
-	AS3_STORE_WB(As3List *, self->data, Vector_make(List_filled(numIndices, any_num(0)), false));
+	AS3_STORE_FIELD(As3List *, self, self->data, Vector_make(List_filled(numIndices, any_num(0)), false));
 }
 
 void IndexBuffer3D_uploadFromVector(IndexBuffer3D *self, As3List *source, int32_t startOffset, int32_t count)
@@ -48,7 +48,7 @@ void IndexBuffer3D_uploadFromByteArray(IndexBuffer3D *self, As3Bytes *source, ui
 void IndexBuffer3D_dispose(IndexBuffer3D *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3List *, self->data, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->data, NULL);
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

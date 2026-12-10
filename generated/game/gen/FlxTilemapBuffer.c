@@ -39,10 +39,10 @@ void FlxTilemapBuffer_ctor(FlxTilemapBuffer *self, Number TileWidth, Number Tile
 	if (self->rows > HeightInTiles) {
 		self->rows = HeightInTiles;
 	}
-	AS3_STORE_WB(BitmapData *, self->_pixels, BitmapData_new(AS3_INT((self->columns * TileWidth)), AS3_INT((self->rows * TileHeight)), true, 0));
+	AS3_STORE_FIELD(BitmapData *, self, self->_pixels, BitmapData_new(AS3_INT((self->columns * TileWidth)), AS3_INT((self->rows * TileHeight)), true, 0));
 	self->width = self->_pixels->width;
 	self->height = self->_pixels->height;
-	AS3_STORE_WB(Rectangle *, self->_flashRect, Rectangle_alloc(0, 0, self->width, self->height));
+	AS3_STORE_FIELD(Rectangle *, self, self->_flashRect, Rectangle_alloc(0, 0, self->width, self->height));
 	self->dirty = true;
 }
 
@@ -52,7 +52,7 @@ void FlxTilemapBuffer_ctor(FlxTilemapBuffer *self, Number TileWidth, Number Tile
 void FlxTilemapBuffer_destroy(FlxTilemapBuffer *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(BitmapData *, self->_pixels, NULL);
+	AS3_STORE_FIELD(BitmapData *, self, self->_pixels, NULL);
 }
 
 /**

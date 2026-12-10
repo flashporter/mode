@@ -62,8 +62,8 @@ void FlxTile_ctor(FlxTile *self, FlxTilemap *Tilemap, uint32_t Index, Number Wid
 	self->immovable = true;
 	self->moves = false;
 	AS3_STORE_WB_ANY(self->callback, any_obj(NULL));
-	AS3_STORE_WB(const void *, self->filter, NULL);
-	AS3_STORE_WB(FlxTilemap *, self->tilemap, Tilemap);
+	AS3_STORE_FIELD(const void *, self, self->filter, NULL);
+	AS3_STORE_FIELD(FlxTilemap *, self, self->tilemap, Tilemap);
 	self->index_ = Index;
 	self->visible = Visible;
 	self->allowCollisions = AllowCollisions;
@@ -78,7 +78,7 @@ void FlxTile_destroy(FlxTile *self)
 	AS3_SELF(self);
 	SUPER(FlxObject_destroy((FlxObject *)self));
 	AS3_STORE_WB_ANY(self->callback, any_obj(NULL));
-	AS3_STORE_WB(FlxTilemap *, self->tilemap, NULL);
+	AS3_STORE_FIELD(FlxTilemap *, self, self->tilemap, NULL);
 }
 
 bool FlxTile_inited;

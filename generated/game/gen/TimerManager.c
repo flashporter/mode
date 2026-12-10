@@ -29,7 +29,7 @@ TimerManager *TimerManager_new(void)
 void TimerManager_ctor(TimerManager *self)
 {
 	SUPER(FlxBasic_ctor((FlxBasic *)self));
-	AS3_STORE_WB(As3List *, self->_timers, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_timers, List_new());
 	self->visible = false;
 	/* don't call draw on this plugin */
 }
@@ -41,7 +41,7 @@ void TimerManager_destroy(TimerManager *self)
 {
 	AS3_SELF(self);
 	TimerManager_clear((TimerManager *)self);
-	AS3_STORE_WB(As3List *, self->_timers, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_timers, NULL);
 }
 
 /**

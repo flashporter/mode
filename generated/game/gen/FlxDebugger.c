@@ -58,7 +58,7 @@ void FlxDebugger_ctor(FlxDebugger *self, Number Width, Number Height)
 	SUPER(Sprite_ctor((Sprite *)self));
 	self->visible = false;
 	self->hasMouse = false;
-	AS3_STORE_WB(Point *, self->_screen, Point_alloc(Width, Height));
+	AS3_STORE_FIELD(Point *, self, self->_screen, Point_alloc(Width, Height));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)Bitmap_new(BitmapData_new(AS3_INT(Width), 15, true, AS3_UINT(0x7f000000)), "auto", false));
 	txt = TextField_new();
 	AS3_NN(TextField *, txt)->x = 2;
@@ -77,17 +77,17 @@ void FlxDebugger_ctor(FlxDebugger *self, Number Width, Number Height)
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)txt);
 	self->_gutter = 8;
 	screenBounds = Rectangle_alloc((Number)(self->_gutter), (15 + ((Number)self->_gutter / 2)), (self->_screen->x - ((Number)self->_gutter * 2)), ((self->_screen->y - (self->_gutter * 1.5)) - 15));
-	AS3_STORE_WB(Log *, self->log_, Log_new("log", 0, 0, true, screenBounds, AS3_UINT(0x7f7f7f7f), AS3_UINT(0x7f000000)));
+	AS3_STORE_FIELD(Log *, self, self->log_, Log_new("log", 0, 0, true, screenBounds, AS3_UINT(0x7f7f7f7f), AS3_UINT(0x7f000000)));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->log_);
-	AS3_STORE_WB(Watch *, self->watch, Watch_new("watch", 0, 0, true, screenBounds, AS3_UINT(0x7f7f7f7f), AS3_UINT(0x7f000000)));
+	AS3_STORE_FIELD(Watch *, self, self->watch, Watch_new("watch", 0, 0, true, screenBounds, AS3_UINT(0x7f7f7f7f), AS3_UINT(0x7f000000)));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->watch);
-	AS3_STORE_WB(Perf *, self->perf, Perf_new("stats", 0, 0, false, screenBounds, AS3_UINT(0x7f7f7f7f), AS3_UINT(0x7f000000)));
+	AS3_STORE_FIELD(Perf *, self, self->perf, Perf_new("stats", 0, 0, false, screenBounds, AS3_UINT(0x7f7f7f7f), AS3_UINT(0x7f000000)));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->perf);
-	AS3_STORE_WB(VCR *, self->vcr, VCR_new());
+	AS3_STORE_FIELD(VCR *, self, self->vcr, VCR_new());
 	AS3_NN(VCR *, self->vcr)->x = ((Number)((Width - ((Number)(V_DisplayObject_get_width(self->vcr)) / 2))) / 2);
 	AS3_NN(VCR *, self->vcr)->y = 2;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->vcr);
-	AS3_STORE_WB(Vis *, self->vis, Vis_new());
+	AS3_STORE_FIELD(Vis *, self, self->vis, Vis_new());
 	AS3_NN(Vis *, self->vis)->x = ((Width - V_DisplayObject_get_width(self->vis)) - 4);
 	AS3_NN(Vis *, self->vis)->y = 2;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->vis);
@@ -103,22 +103,22 @@ void FlxDebugger_ctor(FlxDebugger *self, Number Width, Number Height)
 void FlxDebugger_destroy(FlxDebugger *self)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Point *, self->_screen, NULL);
+	AS3_STORE_FIELD(Point *, self, self->_screen, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->log_);
 	V_FlxWindow_destroy(self->log_);
-	AS3_STORE_WB(Log *, self->log_, NULL);
+	AS3_STORE_FIELD(Log *, self, self->log_, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->watch);
 	V_FlxWindow_destroy(self->watch);
-	AS3_STORE_WB(Watch *, self->watch, NULL);
+	AS3_STORE_FIELD(Watch *, self, self->watch, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->perf);
 	V_FlxWindow_destroy(self->perf);
-	AS3_STORE_WB(Perf *, self->perf, NULL);
+	AS3_STORE_FIELD(Perf *, self, self->perf, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->vcr);
 	VCR_destroy((VCR *)self->vcr);
-	AS3_STORE_WB(VCR *, self->vcr, NULL);
+	AS3_STORE_FIELD(VCR *, self, self->vcr, NULL);
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->vis);
 	Vis_destroy((Vis *)self->vis);
-	AS3_STORE_WB(Vis *, self->vis, NULL);
+	AS3_STORE_FIELD(Vis *, self, self->vis, NULL);
 	V_EventDispatcher_removeEventListener(self, MouseEvent_MOUSE_OVER, any_fn(self, (void *)FlxDebugger_onMouseOver), false);
 	V_EventDispatcher_removeEventListener(self, MouseEvent_MOUSE_OUT, any_fn(self, (void *)FlxDebugger_onMouseOut), false);
 }

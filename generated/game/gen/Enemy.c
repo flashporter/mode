@@ -75,7 +75,7 @@ void Enemy_ctor(Enemy *self)
 	FlxSprite_centerOffsets((FlxSprite *)self, false);
 	/* Here we are setting up the jet particles */
 	/* that shoot out the back of the ship. */
-	AS3_STORE_WB(FlxEmitter *, self->_jets, FlxEmitter_new(0, 0, 0));
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_jets, FlxEmitter_new(0, 0, 0));
 	FlxEmitter_setRotation((FlxEmitter *)self->_jets, 0, 0);
 	FlxEmitter_makeParticles((FlxEmitter *)self->_jets, Enemy_ImgJet, 15, 0, false, 0);
 	/* These parameters help control the ship's */
@@ -84,7 +84,7 @@ void Enemy_ctor(Enemy *self)
 	self->angularDrag = 400;
 	AS3_NN(FlxPoint *, self->drag)->x = 35;
 	self->_thrust = 0;
-	AS3_STORE_WB(FlxPoint *, self->_playerMidpoint, FlxPoint_new(0, 0));
+	AS3_STORE_FIELD(FlxPoint *, self, self->_playerMidpoint, FlxPoint_new(0, 0));
 }
 
 /* Each time an Enemy is recycled (in this game, by the Spawner object) */
@@ -93,9 +93,9 @@ void Enemy_ctor(Enemy *self)
 void Enemy_init(Enemy *self, int32_t xPos, int32_t yPos, FlxGroup *Bullets, FlxEmitter *Gibs, Player *ThePlayer)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(Player *, self->_player, ThePlayer);
-	AS3_STORE_WB(FlxGroup *, self->_bullets, Bullets);
-	AS3_STORE_WB(FlxEmitter *, self->_gibs, Gibs);
+	AS3_STORE_FIELD(Player *, self, self->_player, ThePlayer);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bullets, Bullets);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_gibs, Gibs);
 	FlxObject_reset((FlxObject *)self, (xPos - ((Number)self->width / 2)), (yPos - ((Number)self->height / 2)));
 	self->angle = Enemy_angleTowardPlayer((Enemy *)self);
 	self->health = 2;
@@ -109,12 +109,12 @@ void Enemy_destroy(Enemy *self)
 {
 	AS3_SELF(self);
 	SUPER(FlxSprite_destroy((FlxSprite *)self));
-	AS3_STORE_WB(Player *, self->_player, NULL);
-	AS3_STORE_WB(FlxGroup *, self->_bullets, NULL);
-	AS3_STORE_WB(FlxEmitter *, self->_gibs, NULL);
+	AS3_STORE_FIELD(Player *, self, self->_player, NULL);
+	AS3_STORE_FIELD(FlxGroup *, self, self->_bullets, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_gibs, NULL);
 	V_FlxBasic_destroy(self->_jets);
-	AS3_STORE_WB(FlxEmitter *, self->_jets, NULL);
-	AS3_STORE_WB(FlxPoint *, self->_playerMidpoint, NULL);
+	AS3_STORE_FIELD(FlxEmitter *, self, self->_jets, NULL);
+	AS3_STORE_FIELD(FlxPoint *, self, self->_playerMidpoint, NULL);
 }
 
 /* This is the main flixel update function or loop function. */

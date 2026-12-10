@@ -16,21 +16,21 @@ Shader *Shader_new(As3Bytes *code)
 
 void Shader_ctor(Shader *self, As3Bytes *code)
 {
-	AS3_STORE_WB(ShaderData *, self->data, ShaderData_new(code));
-	AS3_STORE_WB(As3Bytes *, self->_byteCode, code);
+	AS3_STORE_FIELD(ShaderData *, self, self->data, ShaderData_new(code));
+	AS3_STORE_FIELD(As3Bytes *, self, self->_byteCode, code);
 }
 
 void Shader_set_byteCode(Shader *self, As3Bytes *code)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3Bytes *, self->_byteCode, code);
-	AS3_STORE_WB(ShaderData *, self->data, ShaderData_new(code));
+	AS3_STORE_FIELD(As3Bytes *, self, self->_byteCode, code);
+	AS3_STORE_FIELD(ShaderData *, self, self->data, ShaderData_new(code));
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void Shader_fields(Shader *self)
 {
-	AS3_STORE_WB(const char *, self->precisionHint, "full");
+	AS3_STORE_FIELD(const char *, self, self->precisionHint, "full");
 }
 
 void Shader_static_init(void)

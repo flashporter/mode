@@ -53,7 +53,7 @@ void Sound_ctor(Sound *self, URLRequest *stream, SoundLoaderContext *context)
 void Sound_loadEmbedded(Sound *self, const char *embedName)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(const char *, self->url, embedName);
+	AS3_STORE_FIELD(const char *, self, self->url, embedName);
 	self->_id = SoundBackend_load(embedName);
 }
 
@@ -64,7 +64,7 @@ void Sound_load(Sound *self, URLRequest *stream, SoundLoaderContext *context)
 	_env->up = NULL;
 	_env->self = self;
 	_env->self_ = NULL;
-	AS3_STORE_WB(const char *, self->url, AS3_NN(URLRequest *, stream)->url);
+	AS3_STORE_FIELD(const char *, self, self->url, AS3_NN(URLRequest *, stream)->url);
 	/* a missing file: IO_ERROR and no sound (audit EKT-06; the backends keep a silent one) */
 	self->_id = (SoundBackend_exists(AS3_NN(URLRequest *, stream)->url) ? SoundBackend_load(AS3_NN(URLRequest *, stream)->url) : (-1));
 	AS3_STORE_WB(Sound *, _env->self_, self);
@@ -74,7 +74,7 @@ void Sound_load(Sound *self, URLRequest *stream, SoundLoaderContext *context)
 void Sound_loadPCMFromByteArray(Sound *self, As3Bytes *bytes, uint32_t samples, const char *format, bool stereo, Number sampleRate)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(As3Bytes *, self->_pcm, As3Bytes_new());
+	AS3_STORE_FIELD(As3Bytes *, self, self->_pcm, As3Bytes_new());
 	AS3_STORE_WB(const char *, AS3_NN(As3Bytes *, self->_pcm)->endian, "littleEndian");
 	self->_pcmRate = AS3_INT(sampleRate);
 	self->_pcmChannels = (stereo ? 2 : 1);

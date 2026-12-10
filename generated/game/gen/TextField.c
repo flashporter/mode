@@ -46,8 +46,8 @@ TextField *TextField_new(void)
 void TextField_ctor(TextField *self)
 {
 	SUPER(InteractiveObject_ctor((InteractiveObject *)self));
-	AS3_STORE_WB(TextFormat *, self->_default, TextFormat_new("Times New Roman", any_num(12), any_num(0), any_bool(false), any_bool(false), any_bool(false), "", "", "left", any_num(0), any_num(0), any_num(0), any_num(0)));
-	AS3_STORE_WB(TextFormat *, self->_format, TextFormat_copy((TextFormat *)self->_default));
+	AS3_STORE_FIELD(TextFormat *, self, self->_default, TextFormat_new("Times New Roman", any_num(12), any_num(0), any_bool(false), any_bool(false), any_bool(false), "", "", "left", any_num(0), any_num(0), any_num(0), any_num(0)));
+	AS3_STORE_FIELD(TextFormat *, self, self->_format, TextFormat_copy((TextFormat *)self->_default));
 	/* the platform sends a key event to stage.focus when it is set (platform/flash/flash_port.c): */
 	/* an INPUT field that has it edits its text here */
 	V_EventDispatcher_addEventListener(self, KeyboardEvent_KEY_DOWN, any_fn(self, (void *)TextField_keyDown), false, 0, false);
@@ -67,10 +67,10 @@ TextFormat *TextField_get_defaultTextFormat(TextField *self)
 void TextField_set_defaultTextFormat(TextField *self, TextFormat *f)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(TextFormat *, self->_default, TextFormat_copy((TextFormat *)self->_default));
+	AS3_STORE_FIELD(TextFormat *, self, self->_default, TextFormat_copy((TextFormat *)self->_default));
 	TextFormat_mergeFrom((TextFormat *)self->_default, f);
 	if (as3_strlen(AS3_NN(const char *, self->_text)) == 0) {
-		AS3_STORE_WB(TextFormat *, self->_format, TextFormat_copy((TextFormat *)self->_default));
+		AS3_STORE_FIELD(TextFormat *, self, self->_format, TextFormat_copy((TextFormat *)self->_default));
 		self->_formatIsDefault = true;
 	} else {
 		self->_formatIsDefault = false;
@@ -93,7 +93,7 @@ void TextField_setTextFormat(TextField *self, TextFormat *format, int32_t beginI
 	/* colour keeps them. Flixel 2.5's FlxText.calcFrame sets the format 2-4 times a draw (a centred line drawn */
 	/* left aligned, its shadow colour, back): each laid the text out again (Kingdom, 2026-11-27) */
 	if ((!as3_streq(TextField_fontName((TextField *)self), font) || (TextField_fontSize((TextField *)self) != size)) || !any_eq(AS3_NN(TextFormat *, self->_format)->letterSpacing, spacing)) {
-		AS3_STORE_WB(As3List *, self->_lines, NULL);
+		AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	}
 	TextField_autoSizeNow((TextField *)self);
 }
@@ -143,25 +143,25 @@ void TextField_set_text(TextField *self, const char *value)
 	if ((as3_streq(cr, self->_text) && self->_formatIsDefault) && (self->_lines != NULL)) {
 		return;
 	}
-	AS3_STORE_WB(const char *, self->_text, cr);
+	AS3_STORE_FIELD(const char *, self, self->_text, cr);
 	self->_scrollV = 1;
 	/* a new text starts at its top (an old scroll position showed nothing) */
 	self->scrollH = 0;
 	self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, cr)));
 	if (!self->_formatIsDefault) {
-		AS3_STORE_WB(TextFormat *, self->_format, TextFormat_copy((TextFormat *)self->_default));
+		AS3_STORE_FIELD(TextFormat *, self, self->_format, TextFormat_copy((TextFormat *)self->_default));
 		self->_formatIsDefault = true;
 	}
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
 
 void TextField_appendText(TextField *self, const char *newText)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(const char *, self->_text, AS3_CAT(self->_text, TextField_toCR(newText)));
+	AS3_STORE_FIELD(const char *, self, self->_text, AS3_CAT(self->_text, TextField_toCR(newText)));
 	self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, self->_text)));
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
 
@@ -188,11 +188,11 @@ void TextField_insertXMLText(TextField *self, int32_t beginIndex, int32_t endInd
 void TextField_replaceText(TextField *self, int32_t beginIndex, int32_t endIndex, const char *newText)
 {
 	AS3_SELF(self);
-	AS3_STORE_WB(const char *, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, beginIndex), newText, as3_str_substring(AS3_NN(const char *, self->_text), endIndex, 0x7fffffff)));
+	AS3_STORE_FIELD(const char *, self, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, beginIndex), newText, as3_str_substring(AS3_NN(const char *, self->_text), endIndex, 0x7fffffff)));
 	self->_scrollV = 1;
 	self->scrollH = 0;
 	self->_selBegin = (self->_selEnd = as3_strlen(AS3_NN(const char *, self->_text)));
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
 
@@ -288,7 +288,7 @@ void TextField_set_autoSize(TextField *self, const char *value)
 	if (((!as3_streq(value, "none") && !as3_streq(value, "left")) && !as3_streq(value, "center")) && !as3_streq(value, "right")) {
 		as3_throw(any_obj(ArgumentError_new("Error #2008: Parameter autoSize must be one of the accepted values.", 2008)));
 	}
-	AS3_STORE_WB(const char *, self->_autoSize, value);
+	AS3_STORE_FIELD(const char *, self, self->_autoSize, value);
 	TextField_autoSizeNow((TextField *)self);
 }
 
@@ -303,7 +303,7 @@ void TextField_set_wordWrap(TextField *self, bool value)
 {
 	AS3_SELF(self);
 	self->_wordWrap = value;
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
 
@@ -331,7 +331,7 @@ void TextField_set_width(TextField *self, Number value)
 {
 	AS3_SELF(self);
 	self->_width = Math_max(0, value);
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 }
 
@@ -423,7 +423,7 @@ As3List *TextField_layout(TextField *self)
 	if (self->_lines != NULL) {
 		return self->_lines;
 	}
-	AS3_STORE_WB(As3List *, self->_lines, List_new());
+	AS3_STORE_FIELD(As3List *, self, self->_lines, List_new());
 	maxW = (self->_width - 4);
 	paragraphs = as3_str_split(AS3_NN(const char *, self->_text), "\r", 0x7fffffff);
 	start = 0;
@@ -922,9 +922,9 @@ void TextField_edited(TextField *self, bool back)
 			e++;
 		}
 	}
-	AS3_STORE_WB(const char *, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, b), as3_str_substring(AS3_NN(const char *, self->_text), e, 0x7fffffff)));
+	AS3_STORE_FIELD(const char *, self, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, b), as3_str_substring(AS3_NN(const char *, self->_text), e, 0x7fffffff)));
 	self->_selBegin = (self->_selEnd = b);
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 	TextField_ensureCaretVisible((TextField *)self);
 	EventDispatcher_dispatchEvent((EventDispatcher *)self, Event_new(Event_CHANGE, false, false));
@@ -966,9 +966,9 @@ void TextField_insert(TextField *self, const char *ch)
 	if (!(EventDispatcher_dispatchEvent((EventDispatcher *)self, (Event *)TextEvent_new(TextEvent_TEXT_INPUT, false, true, ch)))) {
 		return;
 	}
-	AS3_STORE_WB(const char *, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, b), ch, as3_str_substring(AS3_NN(const char *, self->_text), e, 0x7fffffff)));
+	AS3_STORE_FIELD(const char *, self, self->_text, AS3_CAT(as3_str_substring(AS3_NN(const char *, self->_text), 0, b), ch, as3_str_substring(AS3_NN(const char *, self->_text), e, 0x7fffffff)));
 	self->_selBegin = AS3_INT((_t1 = ((int64_t)b + (as3_strlen(AS3_NN(const char *, ch)))), self->_selEnd = AS3_INT(_t1), _t1));
-	AS3_STORE_WB(As3List *, self->_lines, NULL);
+	AS3_STORE_FIELD(As3List *, self, self->_lines, NULL);
 	TextField_autoSizeNow((TextField *)self);
 	TextField_ensureCaretVisible((TextField *)self);
 	EventDispatcher_dispatchEvent((EventDispatcher *)self, Event_new(Event_CHANGE, false, false));
@@ -1158,13 +1158,13 @@ uint32_t TextField_blend(uint32_t src, uint32_t dst)
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void TextField_fields(TextField *self)
 {
-	AS3_STORE_WB(const char *, self->antiAliasType, "normal");
-	AS3_STORE_WB(const char *, self->gridFitType, "pixel");
+	AS3_STORE_FIELD(const char *, self, self->antiAliasType, "normal");
+	AS3_STORE_FIELD(const char *, self, self->gridFitType, "pixel");
 	self->sharpness = 0;
 	self->thickness = 0;
 	self->embedFonts = false;
 	self->selectable = true;
-	AS3_STORE_WB(const char *, self->type, "dynamic");
+	AS3_STORE_FIELD(const char *, self, self->type, "dynamic");
 	self->background = false;
 	self->backgroundColor = AS3_UINT(0xFFFFFF);
 	self->border = false;
@@ -1177,9 +1177,9 @@ void TextField_fields(TextField *self)
 	self->useRichTextClipboard = false;
 	self->styleSheet = ANY_NULL;
 	self->scrollH = 0;
-	AS3_STORE_WB(const char *, self->_text, "");
+	AS3_STORE_FIELD(const char *, self, self->_text, "");
 	self->_formatIsDefault = true;
-	AS3_STORE_WB(const char *, self->_autoSize, "none");
+	AS3_STORE_FIELD(const char *, self, self->_autoSize, "none");
 	self->_wordWrap = false;
 	self->_multiline = false;
 	self->_width = 100;
