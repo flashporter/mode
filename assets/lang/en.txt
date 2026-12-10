@@ -1,0 +1,2 @@
+MenuState.update#5	PRESS A TO PLAY
+MenuState.update#7	PLAY

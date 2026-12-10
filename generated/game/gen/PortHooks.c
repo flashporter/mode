@@ -17,24 +17,11 @@ bool PortHooks_layer(void *object, float *depth)
 
 Any PortHooks_state(void)
 {
-	static const As3Class *stateClass;
-	static bool looked, hasState, hasGame;
-	if (!looked) {
-		looked = true;
-		stateClass = as3_class_named("FlxG");
-		if (stateClass != NULL) {
-			hasState = dyn_has(any_class(stateClass), any_str("state"));
-			hasGame = dyn_has(any_class(stateClass), any_str("_game"));
-		}
-	}
-	if (!hasState) {
-		return ANY_NULL;
-	}
-	if (hasGame && dyn_get(any_class(stateClass), "_game").tag != ANY_T_OBJ) {
+	/* by the translated C names (port.py port_state_c): no lookup by name, it is asked for each sprite */
+	if (FlxG__game == NULL) {
 		return ANY_NULL; /* the framework has no state yet (a preloader) */
 	}
-	Any s = dyn_get(any_class(stateClass), "state");
-	return s.tag == ANY_T_OBJ ? s : ANY_NULL;
+	return any_obj(FlxG_get_state());
 }
 
 /* the game's camera (focus window, button places): port.json "hooks" */

@@ -111,6 +111,11 @@ void MenuState_update(MenuState *self)
 	FlxText *text = NULL;
 	FlxButton *flixelButton = NULL;
 	FlxButton *dannyButton = NULL;
+	Number _t1;
+	Number _t2;
+	Number _t3;
+	Number _t4;
+	const char *_t5;
 	AS3_SELF(self);
 	/*silly path following test code
 	 if(FlxG.mouse.justPressed() && FlxG.keys.SPACE)
@@ -150,11 +155,11 @@ void MenuState_update(MenuState *self)
 		V_FlxSprite_set_color((FlxSprite *)dannyButton, V_FlxSprite_get_color(flixelButton));
 		V_FlxSprite_set_color(AS3_NN(FlxButton *, dannyButton)->label, V_FlxSprite_get_color(AS3_NN(FlxButton *, flixelButton)->label));
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)dannyButton);
-		text = FlxText_new((((Number)FlxG_width / 2) - 40), (((Number)FlxG_height / 3) + 139), 80, "PRESS A TO PLAY", true);
+		text = (_t1 = (((Number)FlxG_width / 2) - 40), _t2 = (((Number)FlxG_height / 3) + 139), FlxText_new(_t1, _t2, 80, NativeText_lang("MenuState.update#5", "X+C TO PLAY"), true));
 		V_FlxSprite_set_color(text, AS3_UINT(0x729954));
 		FlxText_set_alignment(text, "center");
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)text);
-		AS3_STORE_FIELD(FlxButton *, self, self->playButton, FlxButton_new(AS3_NN(FlxButton *, flixelButton)->x, (AS3_NN(FlxButton *, flixelButton)->y + 82), "PLAY", any_fn(self, (void *)MenuState_onPlay)));
+		AS3_STORE_FIELD(FlxButton *, self, self->playButton, (_t3 = AS3_NN(FlxButton *, flixelButton)->x, _t4 = (AS3_NN(FlxButton *, flixelButton)->y + 82), _t5 = NativeText_lang("MenuState.update#7", "CLICK HERE"), FlxButton_new(_t3, _t4, _t5, any_fn(self, (void *)MenuState_onPlay))));
 		V_FlxSprite_set_color((FlxSprite *)self->playButton, V_FlxSprite_get_color(flixelButton));
 		V_FlxSprite_set_color(AS3_NN(FlxButton *, self->playButton)->label, V_FlxSprite_get_color(AS3_NN(FlxButton *, flixelButton)->label));
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)self->playButton);

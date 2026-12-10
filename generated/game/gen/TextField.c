@@ -134,9 +134,7 @@ void TextField_set_text(TextField *self, const char *value)
 	if (value == NULL) {
 		as3_throw(any_obj(TypeError_new("Error #2007: Parameter text must be non-null.", 2007)));
 	}
-	/* ADAPTATION: a text of the game's port/texts.json "screen" is shown as the port wrote it (a key */
-	/* of the keyboard named as the console's button; as3rt.c NativeText_screen): the whole text, word for word */
-	cr = TextField_toCR(NativeText_screen(value));
+	cr = TextField_toCR(value);
 	/* the same text in the default format: nothing changes, the lines stay laid out. Flixel's FlxText and */
 	/* the games set their text every frame; each set laid it out again, character by character (Kingdom: */
 	/* ~10% of the 3DS's time in TextField.widthOf / TextRender.advance, azahar_profile.py 2026-11-27) */
@@ -215,8 +213,6 @@ void TextField_set_htmlText(TextField *self, const char *value)
 	const char *ent = NULL;
 	const char *rep = NULL;
 	AS3_SELF(self);
-	value = NativeText_screen(value);
-	/* port/texts.json "screen", as in set text */
 	out = "";
 	i = 0;
 	while (i < as3_strlen(AS3_NN(const char *, value))) {
