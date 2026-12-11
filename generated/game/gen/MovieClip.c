@@ -8,6 +8,7 @@ static const GameVT MovieClip_gvt = {
 	.DisplayObject_contentRect = (void *)Sprite_contentRect,
 	.DisplayObject_contentBox = (void *)DisplayObject_contentBox,
 	.DisplayObject_renderContent = (void *)Sprite_renderContent,
+	.DisplayObject_sigOf = (void *)MovieClip_sigOf,
 	.EventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
 	.EventDispatcher_eventParent = (void *)DisplayObject_eventParent,
@@ -17,7 +18,7 @@ static const GameVT MovieClip_gvt = {
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
-	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
+	.DisplayObject_renderTree = (void *)MovieClip_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
 	.DisplayObject_contentRecordable = (void *)Sprite_contentRecordable,
@@ -102,6 +103,45 @@ void MovieClip_setSwfTimeline(MovieClip *self, int32_t frames, As3List *labelNam
 	AS3_STORE_FIELD(As3List *, self, self->_labelFrames, labelFrames);
 	any_callv(show, 1, (Any[]){any_num(1)});
 	MovieClip_moving((MovieClip *)self);
+}
+
+/* a clip of the timeline with no instance names: nothing in it is reached by the code, so its frame says what it */
+/* shows (SwfClip.draw) */
+void MovieClip_setSwfQuiet(MovieClip *self, bool quiet)
+{
+	AS3_SELF(self);
+	self->_swfQuiet = quiet;
+}
+
+Number MovieClip_sigOf(MovieClip *self, Number h)
+{
+	AS3_SELF(self);
+	h = ((h * 0.97) + (self->_frame * 13.7));
+	if (!self->_swfQuiet) {
+		return SUPER(Sprite_sigOf((Sprite *)self, h));
+	}
+	if (V_DisplayObject_pixelContent(self)) {
+		DisplayObject_sigBad = true;
+		return h;
+	}
+	return DisplayObject_sigBase((DisplayObject *)self, ((h * 0.97) + (DisplayObjectContainer_get_numChildren((DisplayObjectContainer *)self) * 1.9)));
+	return NAN;
+}
+
+/* SwfClip.draw: a clip that stays still is drawn as one picture (true: it drew itself) */
+void MovieClip_setSwfDraw(MovieClip *self, Any draw)
+{
+	AS3_SELF(self);
+	AS3_STORE_WB_ANY(self->_swfDraw, draw);
+}
+
+void MovieClip_renderTree(MovieClip *self, BitmapData *target, As3List *m, As3List *ct)
+{
+	AS3_SELF(self);
+	if (!any_is_null(self->_swfDraw) && any_to_bool(any_callv(self->_swfDraw, 3, (Any[]){any_obj(target), any_obj(m), any_obj(ct)}))) {
+		return;
+	}
+	SUPER(DisplayObjectContainer_renderTree((DisplayObjectContainer *)self, target, m, ct));
 }
 
 /* a symbol's clip has come to another frame */
@@ -314,6 +354,8 @@ void MovieClip_fields(MovieClip *self)
 	self->_frames = 1;
 	self->_listed = false;
 	self->_swfShow = ANY_NULL;
+	self->_swfDraw = ANY_NULL;
+	self->_swfQuiet = false;
 	self->_scripts = ANY_NULL;
 	self->currentScene = ANY_NULL;
 	AS3_STORE_FIELD(As3List *, self, self->scenes, List_new());

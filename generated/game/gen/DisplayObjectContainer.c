@@ -5,6 +5,7 @@ static const GameVT DisplayObjectContainer_gvt = {
 	.DisplayObject_contentRect = (void *)DisplayObject_contentRect,
 	.DisplayObject_contentBox = (void *)DisplayObject_contentBox,
 	.DisplayObject_renderContent = (void *)DisplayObject_renderContent,
+	.DisplayObject_sigOf = (void *)DisplayObjectContainer_sigOf,
 	.EventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
 	.EventDispatcher_eventParent = (void *)DisplayObject_eventParent,
@@ -402,9 +403,99 @@ bool DisplayObjectContainer_contains(DisplayObjectContainer *self, DisplayObject
 	return false;
 }
 
+/* DisplayObject.sigOf: the container's own look, then the children in order */
+Number DisplayObjectContainer_sigOf(DisplayObjectContainer *self, Number h)
+{
+	AS3_SELF(self);
+	h = DisplayObject_sigBase((DisplayObject *)self, h);
+	return (DisplayObject_sigBad ? h : DisplayObjectContainer_sigChildren((DisplayObjectContainer *)self, h));
+	return NAN;
+}
+
+Number DisplayObjectContainer_sigChildren(DisplayObjectContainer *self, Number h)
+{
+	AS3_SELF(self);
+	return DisplayObjectContainer_sigRange((DisplayObjectContainer *)self, ((h * 0.97) + (AS3_NN(As3List *, self->_children)->length * 1.9)), 0, (int32_t)(AS3_NN(As3List *, self->_children)->length));
+	return NAN;
+}
+
+/* the children from up to (not including) to */
+Number DisplayObjectContainer_sigRange(DisplayObjectContainer *self, Number h, int32_t from, int32_t to)
+{
+	int32_t i = 0;
+	DisplayObject *c = NULL;
+	AS3_SELF(self);
+	for (i = from; i < to; i++) {
+		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
+		if ((!(AS3_NN(DisplayObject *, c)->visible) || (AS3_NN(DisplayObject *, c)->alpha <= 0)) || DisplayObject_isMaskObject((DisplayObject *)c)) {
+			h = ((h * 0.97) + 7.7);
+			/* not drawn (renderTree skips these): only that it is not */
+			continue;
+		}
+		h = V_DisplayObject_sigOf(c, h);
+		if (DisplayObject_sigBad) {
+			return h;
+		}
+	}
+	return h;
+	return NAN;
+}
+
+/* the rectangle (xmin, ymin, xmax, ymax) the children from up to to cover, in this object's space; null: none */
+As3List *DisplayObjectContainer_rangeBounds(DisplayObjectContainer *self, int32_t from, int32_t to)
+{
+	As3List *r = NULL;
+	int32_t i = 0;
+	DisplayObject *c = NULL;
+	Rectangle *b = NULL;
+	As3List *_t1;
+	Number _t2;
+	As3List *_t3;
+	Number _t4;
+	As3List *_t5;
+	Number _t6;
+	As3List *_t7;
+	Number _t8;
+	AS3_SELF(self);
+	r = NULL;
+	for (i = from; i < to; i++) {
+		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
+		if ((!(AS3_NN(DisplayObject *, c)->visible) || (AS3_NN(DisplayObject *, c)->alpha <= 0)) || DisplayObject_isMaskObject((DisplayObject *)c)) {
+			continue;
+		}
+		b = DisplayObject_getBounds((DisplayObject *)c, (DisplayObject *)self);
+		if ((b->width <= 0) && (b->height <= 0)) {
+			continue;
+		}
+		if (r == NULL) {
+			r = LIST(any_num(b->x), any_num(b->y), any_num(Rectangle_get_right(b)), any_num(Rectangle_get_bottom(b)));
+		} else {
+			_t1 = r, _t2 = Math_min(any_to_num(List_get(r, 0)), b->x), List_set(_t1, 0, any_num(_t2));
+			_t3 = r, _t4 = Math_min(any_to_num(List_get(r, 1)), b->y), List_set(_t3, 1, any_num(_t4));
+			_t5 = r, _t6 = Math_max(any_to_num(List_get(r, 2)), Rectangle_get_right(b)), List_set(_t5, 2, any_num(_t6));
+			_t7 = r, _t8 = Math_max(any_to_num(List_get(r, 3)), Rectangle_get_bottom(b)), List_set(_t7, 3, any_num(_t8));
+		}
+	}
+	return r;
+	return NULL;
+}
+
 void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct)
 {
 	const char *above = NULL;
+	AS3_SELF(self);
+	above = DisplayObject_blendFromAbove;
+	if (!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")) {
+		DisplayObject_blendFromAbove = self->blendMode;
+	}
+	DisplayObject_drawContent((DisplayObject *)self, target, m, ct);
+	DisplayObjectContainer_renderRange((DisplayObjectContainer *)self, target, m, ct, 0, (int32_t)(AS3_NN(As3List *, self->_children)->length));
+	DisplayObject_blendFromAbove = above;
+}
+
+/* the children from up to to, as renderTree draws them (the caller has set blendFromAbove) */
+void DisplayObjectContainer_renderRange(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct, int32_t from, int32_t to)
+{
 	int32_t i = 0;
 	DisplayObject *c = NULL;
 	BitmapData *_t1;
@@ -412,12 +503,7 @@ void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData 
 	BitmapData *_t3;
 	As3List *_t4;
 	AS3_SELF(self);
-	above = DisplayObject_blendFromAbove;
-	if (!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")) {
-		DisplayObject_blendFromAbove = self->blendMode;
-	}
-	DisplayObject_drawContent((DisplayObject *)self, target, m, ct);
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
+	for (i = from; (i < to) && ((int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length)); i++) {
 		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		if ((!(AS3_NN(DisplayObject *, c)->visible) || (AS3_NN(DisplayObject *, c)->alpha <= 0)) || DisplayObject_isMaskObject((DisplayObject *)c)) {
 			continue;
@@ -429,7 +515,6 @@ void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData 
 			_t3 = target, _t4 = DisplayObject_matrixIn((DisplayObject *)c, m), V_DisplayObject_renderTree(c, _t3, _t4, DisplayObject_childCT((DisplayObject *)c, ct));
 		}
 	}
-	DisplayObject_blendFromAbove = above;
 }
 
 /* the content and every child (DisplayObject: bounds without Arrays) */

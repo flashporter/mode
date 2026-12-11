@@ -8,6 +8,7 @@ static const GameVT FlxWindow_gvt = {
 	.DisplayObject_renderContent = (void *)Sprite_renderContent,
 	.FlxWindow_destroy = (void *)FlxWindow_destroy,
 	.FlxWindow_updateSize = (void *)FlxWindow_updateSize,
+	.DisplayObject_sigOf = (void *)Sprite_sigOf,
 	.EventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
 	.EventDispatcher_eventParent = (void *)DisplayObject_eventParent,

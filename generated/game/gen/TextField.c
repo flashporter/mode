@@ -5,6 +5,7 @@ static const GameVT TextField_gvt = {
 	.DisplayObject_contentRect = (void *)TextField_contentRect,
 	.DisplayObject_contentBox = (void *)TextField_contentBox,
 	.DisplayObject_renderContent = (void *)TextField_renderContent,
+	.DisplayObject_sigOf = (void *)DisplayObject_sigOf,
 	.EventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
 	.EventDispatcher_eventParent = (void *)DisplayObject_eventParent,

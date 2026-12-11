@@ -7,6 +7,7 @@ static const GameVT Sprite_gvt = {
 	.DisplayObject_contentRect = (void *)Sprite_contentRect,
 	.DisplayObject_contentBox = (void *)DisplayObject_contentBox,
 	.DisplayObject_renderContent = (void *)Sprite_renderContent,
+	.DisplayObject_sigOf = (void *)Sprite_sigOf,
 	.EventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
 	.EventDispatcher_eventParent = (void *)DisplayObject_eventParent,
@@ -55,6 +56,18 @@ Graphics *Sprite_get_graphics(Sprite *self)
 	}
 	return self->_graphics;
 	return NULL;
+}
+
+/* vector drawing of the code is not known to stay: not a picture (DisplayObject.sigOf) */
+Number Sprite_sigOf(Sprite *self, Number h)
+{
+	AS3_SELF(self);
+	if (self->_graphics != NULL) {
+		DisplayObject_sigBad = true;
+		return h;
+	}
+	return SUPER(DisplayObjectContainer_sigOf((DisplayObjectContainer *)self, h));
+	return NAN;
 }
 
 As3List *Sprite_contentRect(Sprite *self)

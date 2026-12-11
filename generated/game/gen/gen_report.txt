@@ -2,7 +2,7 @@ as2c report
 classes written: 135
 parse errors: 0
 
-classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 145
+classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 146
   Accessibility
   AccessibilityProperties
   ApplicationDomain
@@ -96,6 +96,7 @@ classes not linked (nothing the document classes reach names them; the Flash com
   StageQuality
   StatusEvent
   SwfCharacter
+  SwfChunk
   SwfClip
   SwfLive
   SwfPlace

@@ -2,6 +2,7 @@
 #include "../game.h"
 
 int32_t DisplayObject__instances = 0;
+bool DisplayObject_sigBad = false;
 DisplayObjectContainer *DisplayObject_adoptingStage;
 const void *DisplayObject_adoptingClass;
 LoaderInfo *DisplayObject__swfInfo;
@@ -36,6 +37,8 @@ Number DisplayObject_measB = NAN;
 BitmapData *DisplayObject_layerTarget = NULL;
 As3List *DisplayObject_layerPool;
 int32_t DisplayObject_layerUsed = 0;
+int32_t DisplayObject_BAKES_PER_FRAME = 3;
+int32_t DisplayObject_bakeBudget;
 int32_t DisplayObject_layerFrame = 0;
 int32_t DisplayObject_CACHE_MAX_PIXELS = 65536;
 As3List *DisplayObject_IDENTITY_CT;
@@ -44,6 +47,7 @@ static const GameVT DisplayObject_gvt = {
 	.DisplayObject_contentRect = (void *)DisplayObject_contentRect,
 	.DisplayObject_contentBox = (void *)DisplayObject_contentBox,
 	.DisplayObject_renderContent = (void *)DisplayObject_renderContent,
+	.DisplayObject_sigOf = (void *)DisplayObject_sigOf,
 	.EventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
 	.EventDispatcher_eventParent = (void *)DisplayObject_eventParent,
@@ -100,11 +104,55 @@ void DisplayObject_set_mask(DisplayObject *self, DisplayObject *value)
 	}
 }
 
+/* a mask layer of a SWF's timeline (SwfClip, clipDepth): Flash never draws it, also in a frame where nothing */
+/* lies in its range (it masks nothing then, and was drawn like any shape: GROW CUBE's black slab) */
+void DisplayObject_setMaskLayer(DisplayObject *self)
+{
+	AS3_SELF(self);
+	self->_maskLayer = true;
+}
+
+/* a mask layer of a SWF's timeline (SwfClip, clipDepth): Flash never draws it, also in a frame where nothing */
+/* lies in its range (it masks nothing then, and was drawn like any shape: GROW CUBE's black slab) */
 bool DisplayObject_isMaskObject(DisplayObject *self)
 {
 	AS3_SELF(self);
-	return ((self->_maskOwner != NULL) && (AS3_NN(DisplayObject *, self->_maskOwner)->_mask == self));
+	return (self->_maskLayer || (((self->_maskOwner != NULL) && (AS3_NN(DisplayObject *, self->_maskOwner)->_mask == self))));
 	return false;
+}
+
+Number DisplayObject_sigOf(DisplayObject *self, Number h)
+{
+	AS3_SELF(self);
+	DisplayObject_sigBad = true;
+	return h;
+	return NAN;
+}
+
+/* (Numbers, not ints: int(x * 32) is a modulo of a double on the console, a fifth of a frame for 800 clips) */
+Number DisplayObject_sigBase(DisplayObject *self, Number h)
+{
+	int32_t i = 0;
+	AS3_SELF(self);
+	if ((((self->scrollRect != NULL) || ((int64_t)(AS3_NN(As3List *, self->filters)->length) > (int64_t)0)) || ((!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")))) || (((self->_mask != NULL) && (AS3_NN(DisplayObject *, self->_mask)->_parent != self->_parent)))) {
+		DisplayObject_sigBad = true;
+		return h;
+	}
+	if (self->_mask != NULL) {
+		/* a mask layer of the same parent (a timeline's clipDepth): what the mask looks like decides what shows */
+		h = V_DisplayObject_sigOf(self->_mask, h);
+		if (DisplayObject_sigBad) {
+			return h;
+		}
+	}
+	h = (((((((h * 0.97) + (self->x * 1.31)) + (self->y * 1.73)) + (self->scaleX * 37.1)) + (self->scaleY * 41.3)) + (self->_rotation * 0.57)) + (self->alpha * 53.9));
+	if (self->_ct != NULL) {
+		for (i = 0; i < 8; i++) {
+			h = ((h * 0.97) + (any_to_num(List_get(self->_ct, i)) * ((3.1 + i))));
+		}
+	}
+	return h;
+	return NAN;
 }
 
 void DisplayObject_ctor(DisplayObject *self)
@@ -864,6 +912,7 @@ void DisplayObject_layersBegin(void)
 {
 	DisplayObject_layerUsed = 0;
 	DisplayObject_layerFrame++;
+	DisplayObject_bakeBudget = DisplayObject_BAKES_PER_FRAME;
 }
 
 /* the key of what renderContent draws, when only it decides (-1: no cache; Sprite, Shape: their */
@@ -1105,6 +1154,7 @@ void DisplayObject_fields(DisplayObject *self)
 	self->alpha = 1;
 	self->visible = true;
 	self->cacheAsBitmap = false;
+	self->_maskLayer = false;
 	self->_rotation = 0;
 	AS3_STORE_FIELD(const char *, self, self->blendMode, "normal");
 	AS3_STORE_FIELD(As3List *, self, self->filters, List_new());
@@ -1127,5 +1177,6 @@ void DisplayObject_static_init(void)
 	DisplayObject__broadcast = any_obj(Dict_new());
 	DisplayObject__broadcastWeak = any_obj(Dict_new());
 	DisplayObject_layerPool = List_new();
+	DisplayObject_bakeBudget = DisplayObject_BAKES_PER_FRAME;
 	DisplayObject_IDENTITY_CT = LIST(any_num(1), any_num(1), any_num(1), any_num(1), any_num(0), any_num(0), any_num(0), any_num(0));
 }
