@@ -33,6 +33,12 @@ void KeyboardEvent_ctor(KeyboardEvent *self, const char *type, bool bubbles, boo
 	self->shiftKey = shiftKeyValue;
 }
 
+/* ADAPTATION: Flash redraws the screen now; the port draws every frame anyway */
+void KeyboardEvent_updateAfterEvent(KeyboardEvent *self)
+{
+	AS3_SELF(self);
+}
+
 Event *KeyboardEvent_clone(KeyboardEvent *self)
 {
 	AS3_SELF(self);

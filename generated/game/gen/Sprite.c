@@ -1,6 +1,8 @@
 /* flash/display/Sprite.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+Any Sprite_swfAttach = {.tag = ANY_T_NULL};
+
 static const GameVT Sprite_gvt = {
 	.DisplayObject_contentRect = (void *)Sprite_contentRect,
 	.DisplayObject_contentBox = (void *)DisplayObject_contentBox,
@@ -13,6 +15,7 @@ static const GameVT Sprite_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
@@ -103,6 +106,9 @@ void Sprite_stopDrag(Sprite *self)
 void Sprite_ctor(Sprite *self)
 {
 	SUPER(DisplayObjectContainer_ctor((DisplayObjectContainer *)self));
+	if (!any_is_null(Sprite_swfAttach)) {
+		any_callv(Sprite_swfAttach, 1, (Any[]){any_obj(self)});
+	}
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

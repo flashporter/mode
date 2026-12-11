@@ -13,6 +13,7 @@ static const GameVT Stage_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)DisplayObject_pixelContent,
@@ -71,7 +72,10 @@ bool Stage_holdsMethodsWeakly(Stage *self)
 void Stage_enterFrame(Stage *self)
 {
 	AS3_SELF(self);
+	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_runFrameScripts();
+	/* of the clips made since the last frame */
 	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_advanceAll();
+	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_runFrameScripts();
 	(DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_broadcast(Event_ENTER_FRAME);
 	(DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_broadcast(Event_FRAME_CONSTRUCTED);
 	(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_tick();

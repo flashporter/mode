@@ -1,8 +1,8 @@
 as2c report
-classes written: 134
+classes written: 135
 parse errors: 0
 
-classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 140
+classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 145
   Accessibility
   AccessibilityProperties
   ApplicationDomain
@@ -32,7 +32,6 @@ classes not linked (nothing the document classes reach names them; the Flash com
   EOFError
   ElementFormat
   Endian
-  ErrorEvent
   EvalError
   ExtensionContext
   ExternalInterface
@@ -96,7 +95,13 @@ classes not linked (nothing the document classes reach names them; the Flash com
   StageOrientationEvent
   StageQuality
   StatusEvent
+  SwfCharacter
+  SwfClip
+  SwfLive
+  SwfPlace
+  SwfShape
   SwfSound
+  SwfTimeline
   SyntaxError
   SystemIdleMode
   TextBlock

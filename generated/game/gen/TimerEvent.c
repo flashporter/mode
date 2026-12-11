@@ -27,6 +27,12 @@ void TimerEvent_ctor(TimerEvent *self, const char *type, bool bubbles, bool canc
 	SUPER(Event_ctor((Event *)self, type, bubbles, cancelable));
 }
 
+/* ADAPTATION: Flash redraws the screen now; the port draws every frame anyway */
+void TimerEvent_updateAfterEvent(TimerEvent *self)
+{
+	AS3_SELF(self);
+}
+
 Event *TimerEvent_clone(TimerEvent *self)
 {
 	AS3_SELF(self);

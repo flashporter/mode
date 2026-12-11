@@ -13,6 +13,7 @@ static const GameVT DisplayObjectContainer_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)DisplayObject_pixelContent,
@@ -55,12 +56,38 @@ int32_t DisplayObjectContainer_get_numChildren(DisplayObjectContainer *self)
 	return 0;
 }
 
-/* The object a mouse event at stage point (x, y) goes to (the platform asks the Stage): the */
-/* top-most visible object there, from the last child down; a picture without mouse events of its */
-/* own (Bitmap, Shape) gives its container; mouseChildren = false makes the container the target; */
-/* a target with mouseEnabled = false passes it to its parent. null: nothing here (the Stage). */
+/* with shapeFlag the shapes of the content, not the box around all of it (a hole between two children is */
+/* no hit): each child's own test, then the container's own drawing */
+bool DisplayObjectContainer_hitTestPoint(DisplayObjectContainer *self, Number x, Number y, bool shapeFlag)
+{
+	int32_t i = 0;
+	As3List *own = NULL;
+	As3List *b = NULL;
+	Number _t1;
+	Number _t2;
+	Number _t3;
+	Number _t4;
+	AS3_SELF(self);
+	if (!shapeFlag || ((int64_t)(AS3_NN(As3List *, self->_children)->length) == (int64_t)0)) {
+		return SUPER(DisplayObject_hitTestPoint((DisplayObject *)self, x, y, shapeFlag));
+	}
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
+		if (V_DisplayObject_hitTestPoint((AS3_AS(any_to_inst(List_get(self->_children, i)), DisplayObject)), x, y, true)) {
+			return true;
+		}
+	}
+	own = V_DisplayObject_contentRect(self);
+	if (own == NULL) {
+		return false;
+	}
+	b = (_t1 = any_to_num(List_get(own, 0)), _t2 = any_to_num(List_get(own, 1)), _t3 = (any_to_num(List_get(own, 2)) - any_to_num(List_get(own, 0))), _t4 = (any_to_num(List_get(own, 3)) - any_to_num(List_get(own, 1))), ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_rectThrough(_t1, _t2, _t3, _t4, DisplayObject_concatenatedMatrix((DisplayObject *)self))));
+	return (((((b != NULL) && (x >= any_to_num(List_get(b, 0)))) && (x < any_to_num(List_get(b, 2)))) && (y >= any_to_num(List_get(b, 1)))) && (y < any_to_num(List_get(b, 3))));
+	return false;
+}
+
 InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *self, Number x, Number y)
 {
+	bool passed = false;
 	int32_t i = 0;
 	DisplayObject *c = NULL;
 	Number qx = NAN;
@@ -68,8 +95,17 @@ InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *
 	Point *at = NULL;
 	Point *moved = NULL;
 	InteractiveObject *hit = NULL;
+	DisplayObjectContainer *box = NULL;
 	InteractiveObject *inner = NULL;
+	As3List *own = NULL;
+	As3List *b = NULL;
+	Number _t1;
+	Number _t2;
+	Number _t3;
+	Number _t4;
 	AS3_SELF(self);
+	passed = false;
+	self->passedUp = false;
 	for (i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->_children)->length) - 1)); i >= 0; i--) {
 		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		if (!(AS3_NN(DisplayObject *, c)->visible)) {
@@ -96,27 +132,41 @@ InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *
 			qx = moved->x;
 			qy = moved->y;
 		}
-		if ((DisplayObject_get_mask(c) != NULL) && !(DisplayObject_hitTestPoint((DisplayObject *)(DisplayObject_get_mask(c)), x, y, false))) {
+		if ((DisplayObject_get_mask(c) != NULL) && !(V_DisplayObject_hitTestPoint(DisplayObject_get_mask(c), x, y, false))) {
 			continue;
 		}
 		hit = NULL;
 		if (as3_is((void *)c, &DisplayObjectContainer_class)) {
-			inner = DisplayObjectContainer_mouseTargetAt((DisplayObjectContainer *)((DisplayObjectContainer *)as3_cast((void *)c, &DisplayObjectContainer_class)), qx, qy);
+			box = ((DisplayObjectContainer *)as3_cast((void *)c, &DisplayObjectContainer_class));
+			inner = DisplayObjectContainer_mouseTargetAt((DisplayObjectContainer *)box, qx, qy);
 			if (inner != NULL) {
-				hit = (AS3_NN(DisplayObjectContainer *, ((DisplayObjectContainer *)as3_cast((void *)c, &DisplayObjectContainer_class)))->mouseChildren ? inner : (InteractiveObject *)((DisplayObjectContainer *)as3_cast((void *)c, &DisplayObjectContainer_class)));
+				hit = (AS3_NN(DisplayObjectContainer *, box)->mouseChildren ? inner : (InteractiveObject *)box);
+			} else if (AS3_NN(DisplayObjectContainer *, box)->passedUp) {
+				passed = true;
 			}
 		} else if (DisplayObject_mouseHitTest((DisplayObject *)c, qx, qy)) {
 			hit = (as3_is((void *)c, &InteractiveObject_class) ? ((InteractiveObject *)as3_cast((void *)c, &InteractiveObject_class)) : (InteractiveObject *)self);
 		}
-		while ((hit != NULL) && !(AS3_NN(InteractiveObject *, hit)->mouseEnabled)) {
-			hit = (InteractiveObject *)DisplayObject_get_parent((DisplayObject *)hit);
-		}
 		if (hit != NULL) {
-			return hit;
+			if (AS3_NN(InteractiveObject *, hit)->mouseEnabled) {
+				return hit;
+			}
+			passed = true;
 		}
 	}
 	/* the container's own drawing (a Sprite's graphics) */
-	return (InteractiveObject *)((DisplayObject_hitTestPoint((DisplayObject *)self, x, y, false) && self->mouseEnabled) ? self : NULL);
+	own = V_DisplayObject_contentRect(self);
+	if (own != NULL) {
+		b = (_t1 = any_to_num(List_get(own, 0)), _t2 = any_to_num(List_get(own, 1)), _t3 = (any_to_num(List_get(own, 2)) - any_to_num(List_get(own, 0))), _t4 = (any_to_num(List_get(own, 3)) - any_to_num(List_get(own, 1))), ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_rectThrough(_t1, _t2, _t3, _t4, DisplayObject_concatenatedMatrix((DisplayObject *)self))));
+		if (((((b != NULL) && (x >= any_to_num(List_get(b, 0)))) && (x < any_to_num(List_get(b, 2)))) && (y >= any_to_num(List_get(b, 1)))) && (y < any_to_num(List_get(b, 3)))) {
+			passed = true;
+		}
+	}
+	if (passed && self->mouseEnabled) {
+		return (InteractiveObject *)self;
+	}
+	self->passedUp = passed;
+	return NULL;
 	return NULL;
 }
 
@@ -132,7 +182,7 @@ As3List *DisplayObjectContainer_getObjectsUnderPoint(DisplayObjectContainer *sel
 	out = List_new();
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
 		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
-		if (DisplayObject_hitTestPoint((DisplayObject *)c, point->x, point->y, false)) {
+		if (V_DisplayObject_hitTestPoint(c, point->x, point->y, false)) {
 			List_push(AS3_NN(As3List *, out), any_obj(c));
 		}
 		if (as3_is((void *)c, &DisplayObjectContainer_class)) {
@@ -354,6 +404,7 @@ bool DisplayObjectContainer_contains(DisplayObjectContainer *self, DisplayObject
 
 void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct)
 {
+	const char *above = NULL;
 	int32_t i = 0;
 	DisplayObject *c = NULL;
 	BitmapData *_t1;
@@ -361,6 +412,10 @@ void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData 
 	BitmapData *_t3;
 	As3List *_t4;
 	AS3_SELF(self);
+	above = DisplayObject_blendFromAbove;
+	if (!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")) {
+		DisplayObject_blendFromAbove = self->blendMode;
+	}
 	DisplayObject_drawContent((DisplayObject *)self, target, m, ct);
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
 		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
@@ -374,6 +429,7 @@ void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData 
 			_t3 = target, _t4 = DisplayObject_matrixIn((DisplayObject *)c, m), V_DisplayObject_renderTree(c, _t3, _t4, DisplayObject_childCT((DisplayObject *)c, ct));
 		}
 	}
+	DisplayObject_blendFromAbove = above;
 }
 
 /* the content and every child (DisplayObject: bounds without Arrays) */

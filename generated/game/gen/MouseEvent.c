@@ -43,6 +43,12 @@ void MouseEvent_ctor(MouseEvent *self, const char *type, bool bubbles, bool canc
 	self->delta = delta;
 }
 
+/* ADAPTATION: Flash redraws the screen now; the port draws every frame anyway */
+void MouseEvent_updateAfterEvent(MouseEvent *self)
+{
+	AS3_SELF(self);
+}
+
 Event *MouseEvent_clone(MouseEvent *self)
 {
 	AS3_SELF(self);

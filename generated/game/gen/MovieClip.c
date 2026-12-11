@@ -2,6 +2,7 @@
 #include "../game.h"
 
 As3List *MovieClip__moving;
+As3List *MovieClip__due;
 
 static const GameVT MovieClip_gvt = {
 	.DisplayObject_contentRect = (void *)Sprite_contentRect,
@@ -15,6 +16,7 @@ static const GameVT MovieClip_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
@@ -89,6 +91,39 @@ void MovieClip_setTimeline(MovieClip *self, int32_t frames)
 	MovieClip_moving((MovieClip *)self);
 }
 
+/* SwfClip: the clip is a symbol's, with frames of content (frame 1 is shown now) */
+void MovieClip_setSwfTimeline(MovieClip *self, int32_t frames, As3List *labelNames, As3List *labelFrames, Any show)
+{
+	AS3_SELF(self);
+	self->_frames = ((frames > 1) ? frames : 1);
+	self->_frame = 1;
+	AS3_STORE_WB_ANY(self->_swfShow, show);
+	AS3_STORE_FIELD(As3List *, self, self->_labelNames, labelNames);
+	AS3_STORE_FIELD(As3List *, self, self->_labelFrames, labelFrames);
+	any_callv(show, 1, (Any[]){any_num(1)});
+	MovieClip_moving((MovieClip *)self);
+}
+
+/* a symbol's clip has come to another frame */
+void MovieClip_entered(MovieClip *self, int32_t from)
+{
+	AS3_SELF(self);
+	if (any_is_null(self->_swfShow) || (self->_frame == from)) {
+		return;
+	}
+	any_callv(self->_swfShow, 1, (Any[]){any_num(self->_frame)});
+	if (!any_is_null(self->_scripts) && !any_is_null(dyn_index_in(&MovieClip_class, self->_scripts, any_num(self->_frame)))) {
+		List_push(AS3_NN(As3List *, MovieClip__due), dyn_index_in(&MovieClip_class, self->_scripts, any_num(self->_frame)));
+	}
+}
+
+void MovieClip_runFrameScripts(void)
+{
+	while ((int64_t)(AS3_NN(As3List *, MovieClip__due)->length) > (int64_t)0) {
+		any_callv((List_shift(AS3_NN(As3List *, MovieClip__due))), 0, NULL);
+	}
+}
+
 void MovieClip_moving(MovieClip *self)
 {
 	bool want = false;
@@ -106,9 +141,17 @@ void MovieClip_moving(MovieClip *self)
 int32_t MovieClip_frameOf(MovieClip *self, Any frame)
 {
 	int32_t f = 0;
+	As3List *_t1;
+	int32_t _t2;
 	AS3_SELF(self);
-	f = (any_is_str(frame) ? 1 : AS3_INT(any_to_num(frame)));
-	/* a label: no labels without the timeline */
+	f = 1;
+	if (!(any_is_str(frame))) {
+		f = AS3_INT(any_to_num(frame));
+	} else if ((self->_labelNames != NULL) && (List_indexOf(AS3_NN(As3List *, self->_labelNames), frame) >= 0)) {
+		f = AS3_INT(any_to_num((_t1 = self->_labelFrames, _t2 = List_indexOf(AS3_NN(As3List *, self->_labelNames), frame), List_get(_t1, _t2))));
+	} else if (as3_streq(as3_num_str(AS3_INT(any_to_num(frame))), any_to_str(frame))) {
+		f = AS3_INT(any_to_num(frame));
+	}
 	return ((f < 1) ? 1 : (((f > self->_frames) ? self->_frames : f)));
 	return 0;
 }
@@ -129,50 +172,72 @@ void MovieClip_stop(MovieClip *self)
 
 void MovieClip_nextFrame(MovieClip *self)
 {
+	int32_t was = 0;
 	AS3_SELF(self);
+	was = self->_frame;
 	if (self->_frame < self->_frames) {
 		self->_frame++;
 	}
 	self->_playing = false;
 	MovieClip_moving((MovieClip *)self);
+	MovieClip_entered((MovieClip *)self, was);
 }
 
 void MovieClip_prevFrame(MovieClip *self)
 {
+	int32_t was = 0;
 	AS3_SELF(self);
+	was = self->_frame;
 	if (self->_frame > 1) {
 		self->_frame--;
 	}
 	self->_playing = false;
 	MovieClip_moving((MovieClip *)self);
+	MovieClip_entered((MovieClip *)self, was);
 }
 
 void MovieClip_gotoAndStop(MovieClip *self, Any frame, const char *scene)
 {
+	int32_t was = 0;
 	AS3_SELF(self);
+	was = self->_frame;
 	self->_frame = MovieClip_frameOf((MovieClip *)self, frame);
 	self->_playing = false;
 	MovieClip_moving((MovieClip *)self);
+	MovieClip_entered((MovieClip *)self, was);
 }
 
 void MovieClip_gotoAndPlay(MovieClip *self, Any frame, const char *scene)
 {
+	int32_t was = 0;
 	AS3_SELF(self);
+	was = self->_frame;
 	self->_frame = MovieClip_frameOf((MovieClip *)self, frame);
 	self->_playing = true;
 	MovieClip_moving((MovieClip *)self);
+	MovieClip_entered((MovieClip *)self, was);
 }
 
 /* once per stage frame, before ENTER_FRAME (Flash moves the playheads first). At the last frame the */
 /* clip stops: its frame scripts (a transition's stop() at the end) do not run here, and looping */
 /* played the frame a game waits for again: The Blocks Cometh's game screen started over every */
 /* 30 frames (titleScreen/BlocksGameScreen switch state at frame 12 of the transition). */
+/* a symbol's clip loops, as in Flash Player; a clip made at this frame moves from the next one on */
 void MovieClip_advanceAll(void)
 {
+	int32_t there = 0;
 	int32_t i = 0;
 	MovieClip *mc = NULL;
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, MovieClip__moving)->length); i++) {
+	int32_t was = 0;
+	there = (int32_t)(AS3_NN(As3List *, MovieClip__moving)->length);
+	for (i = 0; ((int64_t)i < (int64_t)(AS3_NN(As3List *, MovieClip__moving)->length)) && (i < there); i++) {
 		mc = AS3_AS(any_to_inst(List_get(MovieClip__moving, i)), MovieClip);
+		if (!any_is_null(AS3_NN(MovieClip *, mc)->_swfShow)) {
+			was = AS3_NN(MovieClip *, mc)->_frame;
+			AS3_NN(MovieClip *, mc)->_frame = AS3_INT(((was < AS3_NN(MovieClip *, mc)->_frames) ? (Number)(((int64_t)was + 1)) : 1));
+			MovieClip_entered((MovieClip *)mc, was);
+			continue;
+		}
 		if (AS3_NN(MovieClip *, mc)->_frame < AS3_NN(MovieClip *, mc)->_frames) {
 			AS3_NN(MovieClip *, mc)->_frame++;
 		}
@@ -190,12 +255,54 @@ void MovieClip_advanceAll(void)
 void MovieClip_addFrameScript(MovieClip *self, As3List *args)
 {
 	int32_t i = 0;
+	Any _t1;
+	int64_t _t2;
+	Any _t3;
 	AS3_SELF(self);
 	for (i = 0; (int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, args)->length); i += 2) {
-		if ((AS3_INT(any_to_num(List_get(args, i))) == 0) && as3_is(any_to_inst(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1)))), &As3Closure_class)) {
+		if (!any_is_null(self->_swfShow)) {
+			if (any_is_null(self->_scripts)) {
+				AS3_STORE_WB_ANY(self->_scripts, any_obj(Dict_new()));
+			}
+			_t1 = self->_scripts, _t2 = ((int64_t)(AS3_INT(any_to_num(List_get(args, i)))) + 1), _t3 = List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))), dyn_index_set_in(&MovieClip_class, _t1, any_num(_t2), _t3);
+			if ((((int64_t)(AS3_INT(any_to_num(List_get(args, i)))) + 1) == self->_frame) && as3_is(any_to_inst(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1)))), &As3Closure_class)) {
+				List_push(AS3_NN(As3List *, MovieClip__due), List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))));
+			}
+		} else if ((AS3_INT(any_to_num(List_get(args, i))) == 0) && as3_is(any_to_inst(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1)))), &As3Closure_class)) {
 			(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_add(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))), 0, List_new(), false);
 		}
 	}
+}
+
+/* the label of the playhead's frame, or of the last labelled frame before it */
+const char *MovieClip_get_currentLabel(MovieClip *self)
+{
+	const char *out = NULL;
+	int32_t best = 0;
+	int32_t i = 0;
+	AS3_SELF(self);
+	out = NULL;
+	best = 0;
+	for (i = 0; (self->_labelNames != NULL) && ((int64_t)i < (int64_t)(AS3_NN(As3List *, self->_labelNames)->length)); i++) {
+		if ((any_to_num(List_get(self->_labelFrames, i)) <= self->_frame) && (any_to_num(List_get(self->_labelFrames, i)) >= best)) {
+			best = AS3_INT(any_to_num(List_get(self->_labelFrames, i)));
+			out = any_coerce_str(List_get(self->_labelNames, i));
+		}
+	}
+	return out;
+	return NULL;
+}
+
+const char *MovieClip_get_currentFrameLabel(MovieClip *self)
+{
+	As3List *_t1;
+	int32_t _t2;
+	AS3_SELF(self);
+	if ((self->_labelNames == NULL) || (List_indexOf(AS3_NN(As3List *, self->_labelFrames), any_num(self->_frame)) < 0)) {
+		return NULL;
+	}
+	return any_coerce_str((_t1 = self->_labelNames, _t2 = List_indexOf(AS3_NN(As3List *, self->_labelFrames), any_num(self->_frame)), List_get(_t1, _t2)));
+	return NULL;
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */
@@ -206,6 +313,8 @@ void MovieClip_fields(MovieClip *self)
 	self->_frame = 1;
 	self->_frames = 1;
 	self->_listed = false;
+	self->_swfShow = ANY_NULL;
+	self->_scripts = ANY_NULL;
 	self->currentScene = ANY_NULL;
 	AS3_STORE_FIELD(As3List *, self, self->scenes, List_new());
 	self->trackAsMenu = false;
@@ -219,4 +328,5 @@ void MovieClip_static_init(void)
 	MovieClip_inited = true;
 	Sprite_static_init();
 	MovieClip__moving = List_new();
+	MovieClip__due = List_new();
 }

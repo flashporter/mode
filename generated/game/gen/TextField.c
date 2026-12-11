@@ -13,6 +13,7 @@ static const GameVT TextField_gvt = {
 	.DisplayObject_set_width = (void *)TextField_set_width,
 	.DisplayObject_get_height = (void *)TextField_get_height,
 	.DisplayObject_set_height = (void *)TextField_set_height,
+	.DisplayObject_hitTestPoint = (void *)DisplayObject_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObject_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)TextField_pixelContent,
@@ -194,10 +195,29 @@ void TextField_replaceText(TextField *self, int32_t beginIndex, int32_t endIndex
 	TextField_autoSizeNow((TextField *)self);
 }
 
+/* as Flash: each line a paragraph, so that what a game adds after it starts a new line (htmlText +=). */
+/* ADAPTATION: no TEXTFORMAT and FONT markup around them (the setter reads no formats); a field with one */
+/* line gives its text as it is. */
 const char *TextField_get_htmlText(TextField *self)
 {
+	const char *align = NULL;
+	As3List *lines = NULL;
+	const char *out = NULL;
+	int32_t i = 0;
+	const char *line = NULL;
+	As3StrOwn out_own = {0};
 	AS3_SELF(self);
-	return self->_text;
+	if (!(TextField_get_multiline(self)) || (as3_strlen(AS3_NN(const char *, self->_text)) == 0)) {
+		return self->_text;
+	}
+	align = ((AS3_NN(TextFormat *, self->_format)->align == NULL) ? "LEFT" : as3_str_toUpperCase(AS3_NN(const char *, as3_String(AS3_NN(TextFormat *, self->_format)->align))));
+	lines = as3_str_split(AS3_NN(const char *, self->_text), "\r", 0x7fffffff);
+	out = "";
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, lines)->length); i++) {
+		line = List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, any_String(List_get(lines, i))), "&", 0x7fffffff)), "&amp;")), "<", 0x7fffffff)), "&lt;")), ">", 0x7fffffff)), "&gt;");
+		out = AS3_CAT_OWN(&out_own, out, AS3_CAT("<P ALIGN=\"", align, "\">", line, "</P>"));
+	}
+	return out;
 	return NULL;
 }
 

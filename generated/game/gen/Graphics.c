@@ -4,6 +4,8 @@
 static As3DynSite _dx1; /* a dynamic access's site */
 static As3DynSite _dx2; /* a dynamic access's site */
 
+int32_t Graphics_STROKE_RUNS = 512;
+
 const As3Class Graphics_class = {
 	"Graphics", NULL, (void *(*)(void))Graphics_new,
 };
@@ -429,27 +431,50 @@ As3List *Graphics_boundsNow(Graphics *self)
 }
 
 /* does the GPU draw every path by itself into target (flash/raster.c GraphicsRaster_recordable: target */
-/* recorded, fills only, each an opaque colour or a gradient along one axis over one rectangle)? Then */
-/* render() goes straight into target, with no layer of its own (DisplayObject.drawContent) */
+/* recorded, fills that are an opaque colour or a gradient along one axis over one rectangle, and opaque */
+/* strokes, which are rectangles too: strokeRuns)? Then render() goes straight into target, with no layer */
+/* of its own (DisplayObject.drawContent) */
 bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3List *ct)
 {
+	int32_t runs = 0;
 	int32_t p = 0;
 	As3List *path = NULL;
+	As3List *s = NULL;
+	int32_t k = 0;
+	Number ex = NAN;
+	Number ey = NAN;
 	As3List *pts = NULL;
 	int32_t i = 0;
 	Number x = NAN;
 	Number y = NAN;
+	int32_t _t1;
+	Number _t2;
 	AS3_SELF(self);
 	Graphics_flush((Graphics *)self);
 	if ((int64_t)(AS3_NN(As3List *, self->_paths)->length) == (int64_t)0) {
 		return false;
 	}
+	runs = 0;
 	for (p = 0; (int64_t)p < (int64_t)(AS3_NN(As3List *, self->_paths)->length); p++) {
 		path = ((As3List *)List_getObj(self->_paths, p));
 		if (!any_is_null(List_get(path, 1))) {
-			return false;
+			if (!(NativePicture_recorded((const BitmapData *)target)) || ((int64_t)(AS3_SHR((int32_t)(Graphics_argb(AS3_UINT(any_to_num(dyn_index_in(&Graphics_class, List_get(path, 1), any_num(1)))), any_to_num(dyn_index_in(&Graphics_class, List_get(path, 1), any_num(2))), ct)), 24)) != (int64_t)255)) {
+				return false;
+			}
+			/* a translucent stroke: pixel by pixel on the CPU */
+			s = ((As3List *)List_getObj(path, 2));
+			for (k = 0; (int64_t)((int64_t)k + 3) < (int64_t)(AS3_NN(As3List *, s)->length); k += 2) {
+				if (isnan(any_to_num(List_get(s, k))) || isnan(any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 2)))))) {
+					continue;
+				}
+				ex = (any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 2)))) - any_to_num(List_get(s, k)));
+				ey = (any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 3)))) - any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 1)))));
+				_t2 = (_t1 = runs, (_t1 + (Math_min(Math_abs(((any_to_num(List_get(m, 0)) * ex) + (any_to_num(List_get(m, 2)) * ey))), Math_abs(((any_to_num(List_get(m, 1)) * ex) + (any_to_num(List_get(m, 3)) * ey)))) + 1))), runs = AS3_INT(_t2), _t2;
+			}
+			if (runs > Graphics_STROKE_RUNS) {
+				return false;
+			}
 		}
-		/* a stroke: scan lines on the CPU */
 		if (any_is_null(List_get(path, 0))) {
 			continue;
 		}
@@ -560,6 +585,62 @@ void Graphics_fillPolygon(BitmapData *target, As3List *pts, As3List *fill, As3Li
 	GraphicsRaster_fillPolygon(target, pts, fill, m, ct);
 }
 
+/* An opaque segment: the pixels of the loop in strokePolygon (a w x w square at every step of the */
+/* Bresenham line), written as one rectangle for each run of steps along the longer axis. A fillRect is */
+/* recorded by the GPU and a setPixel32 is not: a canvas with lines in it stayed on the CPU */
+/* (T_StrokePixels). */
+void Graphics_strokeRuns(BitmapData *target, int32_t x0, int32_t y0_, int32_t x1, int32_t y1_, int32_t w, uint32_t c)
+{
+	int32_t dx = 0;
+	int32_t dy = 0;
+	int32_t sx = 0;
+	int32_t sy = 0;
+	int32_t err = 0;
+	bool flat = false;
+	int32_t fromX = 0;
+	int32_t fromY = 0;
+	int32_t lastX = 0;
+	int32_t lastY = 0;
+	bool end = false;
+	int32_t e2 = 0;
+	Number _t1;
+	Number _t2;
+	Number _t3;
+	Rectangle _t4;
+	dx = AS3_INT(Math_abs((Number)(((int64_t)x1 - x0))));
+	dy = AS3_INT((-(Math_abs((Number)(((int64_t)y1_ - y0_))))));
+	sx = ((x0 < x1) ? 1 : (-1));
+	sy = ((y0_ < y1_) ? 1 : (-1));
+	err = (int32_t)(uint32_t)(((int64_t)dx + dy));
+	flat = (dx >= (-(Number)dy));
+	fromX = x0;
+	fromY = y0_;
+	while (true) {
+		lastX = x0;
+		lastY = y0_;
+		end = ((x0 == x1) && (y0_ == y1_));
+		if (!end) {
+			e2 = AS3_INT(((Number)2 * err));
+			if (e2 >= dy) {
+				err += dy;
+				x0 += sx;
+			}
+			if (e2 <= dx) {
+				err += dx;
+				y0_ += sy;
+			}
+		}
+		if (end || ((flat ? (y0_ != lastY) : (x0 != lastX)))) {
+			_t4 = (*(_t1 = (Math_min(fromX, lastX) - (AS3_SAR(w, 1))), _t2 = (Math_min(fromY, lastY) - (AS3_SAR(w, 1))), _t3 = (Math_abs((Number)(((int64_t)lastX - fromX))) + w), Rectangle_alloc(_t1, _t2, _t3, (Math_abs((Number)(((int64_t)lastY - fromY))) + w)))), BitmapData_fillRect((BitmapData *)target, _t4, c);
+			if (end) {
+				break;
+			}
+			fromX = x0;
+			fromY = y0_;
+		}
+	}
+}
+
 void Graphics_strokePolygon(BitmapData *target, As3List *pts, As3List *line, Number scale, As3List *ct)
 {
 	uint32_t c = 0;
@@ -596,6 +677,12 @@ void Graphics_strokePolygon(BitmapData *target, As3List *pts, As3List *line, Num
 		sx = ((x0 < x1) ? 1 : (-1));
 		sy = ((y0_ < y1_) ? 1 : (-1));
 		err = (int32_t)(uint32_t)(((int64_t)dx + dy));
+		if ((int64_t)(AS3_SHR((int32_t)(c), 24)) == (int64_t)255) {
+			if ((w != 1) || !(GraphicsRaster_strokeLine(target, x0, y0_, x1, y1_, c))) {
+				Graphics_strokeRuns(target, x0, y0_, x1, y1_, w, c);
+			}
+			continue;
+		}
 		while (true) {
 			if (w == 1) {
 				Graphics_plot(target, x0, y0_, c);
