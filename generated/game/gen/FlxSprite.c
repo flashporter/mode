@@ -111,7 +111,7 @@ void FlxSprite_destroy(FlxSprite *self)
 		i = 0;
 		l = AS3_NN(As3List *, self->_animations)->length;
 		while (i < l) {
-			a = ((FlxAnim *)(_t1 = self->_animations, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))));
+			a = AS3_ITEM_TO(FlxAnim *, (_t1 = self->_animations, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = self->_animations, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxAnim_class);
 			if (a != NULL) {
 				FlxAnim_destroy((FlxAnim *)a);
 			}
@@ -375,7 +375,7 @@ void FlxSprite_draw(FlxSprite *self)
 	i = 0;
 	l = AS3_NN(As3List *, self->cameras)->length;
 	while (i < l) {
-		camera = ((FlxCamera *)(_t1 = self->cameras, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))));
+		camera = AS3_ITEM_TO(FlxCamera *, (_t1 = self->cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = self->cameras, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxCamera_class);
 		if (!(V_FlxObject_onScreen(self, camera))) {
 			continue;
 		}
@@ -593,7 +593,7 @@ void FlxSprite_play(FlxSprite *self, const char *AnimName, bool Force)
 	l = AS3_NN(As3List *, self->_animations)->length;
 	while (i < l) {
 		if (as3_streq(any_to_str(dyn_get_site(&_dx1, NULL, List_get(self->_animations, (int32_t)(i)), "name")), AnimName)) {
-			AS3_STORE_FIELD(FlxAnim *, self, self->_curAnim, ((FlxAnim *)List_getObj(self->_animations, (int32_t)(i))));
+			AS3_STORE_FIELD(FlxAnim *, self, self->_curAnim, AS3_ITEM_TO(FlxAnim *, List_get(self->_animations, (int32_t)(i)), List_getObj(self->_animations, (int32_t)(i)), &FlxAnim_class));
 			if (AS3_NN(FlxAnim *, self->_curAnim)->delay <= 0) {
 				self->finished = true;
 			} else {

@@ -244,7 +244,7 @@ FlxBasic *FlxGroup_recycle(FlxGroup *self, const void *ObjectClass)
 			}
 			return FlxGroup_add((FlxGroup *)self, AS3_AS(any_to_inst(as3_newv(ObjectClass, 0, NULL)), FlxBasic));
 		} else {
-			basic = ((FlxBasic *)(_t1 = self->members, _t2 = self->_marker++, List_getObj(_t1, (int32_t)(_t2))));
+			basic = AS3_ITEM_TO(FlxBasic *, (_t1 = self->members, _t2 = self->_marker++, List_get(_t1, (int32_t)(_t2))), (_t1 = self->members, _t2 = self->_marker++, List_getObj(_t1, (int32_t)(_t2))), &FlxBasic_class);
 			if (self->_marker >= self->_maxSize) {
 				self->_marker = 0;
 			}

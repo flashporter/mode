@@ -193,7 +193,7 @@ FlxSound *FlxSound_loadEmbedded(FlxSound *self, const void *EmbeddedSound, bool 
 	AS3_SELF(self);
 	FlxSound_stop((FlxSound *)self);
 	FlxSound_createSound((FlxSound *)self);
-	AS3_STORE_FIELD(Sound *, self, self->_sound, ((Sound *)any_to_obj(as3_newv(EmbeddedSound, 0, NULL))));
+	AS3_STORE_FIELD(Sound *, self, self->_sound, AS3_ANY_TO(Sound *, as3_newv(EmbeddedSound, 0, NULL), &Sound_class));
 	/* NOTE: can't pull ID3 info from embedded sound currently */
 	self->_looped = Looped;
 	FlxSound_updateTransform((FlxSound *)self);

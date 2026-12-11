@@ -113,7 +113,7 @@ FlxEmitter *FlxEmitter_makeParticles(FlxEmitter *self, const void *Graphics, uin
 		if (self->particleClass == NULL) {
 			particle = FlxParticle_new();
 		} else {
-			particle = ((FlxParticle *)any_to_obj(as3_newv(self->particleClass, 0, NULL)));
+			particle = AS3_ANY_TO(FlxParticle *, as3_newv(self->particleClass, 0, NULL), &FlxParticle_class);
 		}
 		if (Multiple) {
 			randomFrame = AS3_UINT((FlxG_random() * totalFrames));

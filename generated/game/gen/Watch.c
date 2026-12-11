@@ -147,7 +147,7 @@ void Watch_remove(Watch *self, Any AnyObject, const char *VariableName)
 	/* splice out the requested object */
 	i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->_watching)->length) - 1));
 	while (i >= 0) {
-		watchEntry = ((WatchEntry *)List_getObj(self->_watching, i));
+		watchEntry = AS3_ITEM_TO(WatchEntry *, List_get(self->_watching, i), List_getObj(self->_watching, i), &WatchEntry_class);
 		if ((any_eq(AS3_NN(WatchEntry *, watchEntry)->object, AnyObject)) && ((((VariableName == NULL)) || (as3_streq(AS3_NN(WatchEntry *, watchEntry)->field, VariableName))))) {
 			List_spliceDrop(AS3_NN(As3List *, self->_watching), i, 1, NULL);
 			DisplayObjectContainer_removeChild((DisplayObjectContainer *)self->_names, (DisplayObject *)AS3_NN(WatchEntry *, watchEntry)->nameDisplay);
@@ -178,7 +178,7 @@ void Watch_removeAll(Watch *self)
 	i = 0;
 	l = AS3_NN(As3List *, self->_watching)->length;
 	while ((int64_t)i < (int64_t)l) {
-		watchEntry = ((WatchEntry *)any_to_obj(List_pop(AS3_NN(As3List *, self->_watching))));
+		watchEntry = AS3_ANY_TO(WatchEntry *, List_pop(AS3_NN(As3List *, self->_watching)), &WatchEntry_class);
 		DisplayObjectContainer_removeChild((DisplayObjectContainer *)self->_names, (DisplayObject *)AS3_NN(WatchEntry *, watchEntry)->nameDisplay);
 		DisplayObjectContainer_removeChild((DisplayObjectContainer *)self->_values, (DisplayObject *)AS3_NN(WatchEntry *, watchEntry)->valueDisplay);
 		WatchEntry_destroy((WatchEntry *)watchEntry);

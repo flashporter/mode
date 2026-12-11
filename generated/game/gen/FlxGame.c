@@ -434,7 +434,7 @@ void FlxGame_step(FlxGame *self)
 	/* handle game reset request */
 	if (self->_requestedReset) {
 		self->_requestedReset = false;
-		AS3_STORE_FIELD(FlxState *, self, self->_requestedState, ((FlxState *)any_to_obj(as3_newv(self->_iState, 0, NULL))));
+		AS3_STORE_FIELD(FlxState *, self, self->_requestedState, AS3_ANY_TO(FlxState *, as3_newv(self->_iState, 0, NULL), &FlxState_class));
 		self->_replayTimer = 0;
 		AS3_STORE_FIELD(As3List *, self, self->_replayCancelKeys, NULL);
 		FlxG_reset();
@@ -705,7 +705,7 @@ void FlxGame_createFocusScreen(FlxGame *self)
 	Graphics_lineTo((Graphics *)gfx, (Number)(((int64_t)halfWidth - helper)), (Number)(((int64_t)halfHeight + helper)));
 	Graphics_lineTo((Graphics *)gfx, (Number)(((int64_t)halfWidth - helper)), (Number)(((int64_t)halfHeight - helper)));
 	Graphics_endFill((Graphics *)gfx);
-	logo = ((Bitmap *)any_to_obj(Embed_object(FlxGame_ImgLogo)));
+	logo = AS3_ANY_TO(Bitmap *, Embed_object(FlxGame_ImgLogo), &Bitmap_class);
 	AS3_NN(Bitmap *, logo)->scaleX = AS3_INT(((Number)helper / 10));
 	if (AS3_NN(Bitmap *, logo)->scaleX < 1) {
 		AS3_NN(Bitmap *, logo)->scaleX = 1;

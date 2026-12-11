@@ -237,12 +237,12 @@ void Context3D_drawTriangles(Context3D *self, IndexBuffer3D *indexBuffer, int32_
 	strides = List_new();
 	textureData = List_new();
 	for (i = 0; i < 8; i++) {
-		buffer = ((VertexBuffer3D *)List_getObj(self->attributeBuffers, i));
+		buffer = AS3_ITEM_TO(VertexBuffer3D *, List_get(self->attributeBuffers, i), List_getObj(self->attributeBuffers, i), &VertexBuffer3D_class);
 		List_set(buffers, i, any_obj(((buffer == NULL) ? NULL : AS3_NN(VertexBuffer3D *, buffer)->data)));
 		List_set(offsets, i, ((buffer == NULL) ? any_num(0) : List_get(self->attributeOffsets, i)));
 		List_set(formats, i, ((buffer == NULL) ? any_num(0) : List_get(self->attributeFormats, i)));
 		List_set(strides, i, any_num(((buffer == NULL) ? 0 : AS3_NN(VertexBuffer3D *, buffer)->data32PerVertex)));
-		texture = ((Texture *)List_getObj(self->textures, i));
+		texture = AS3_ITEM_TO(Texture *, List_get(self->textures, i), List_getObj(self->textures, i), &Texture_class);
 		List_set(textureData, i, any_obj(((texture == NULL) ? NULL : AS3_NN(Texture *, texture)->bitmapData)));
 	}
 	_t1 = Context3D_target((Context3D *)self), _t2 = AS3_NN(Program3D *, self->currentProgram)->vertexCode, _t3 = AS3_NN(Program3D *, self->currentProgram)->fragmentCode, _t4 = buffers, _t5 = offsets, _t6 = formats, _t7 = strides, _t8 = self->vertexConstants, _t9 = self->fragmentConstants, _t10 = textureData, _t11 = AS3_NN(IndexBuffer3D *, indexBuffer)->data, _t12 = firstIndex, _t13 = numTriangles, _t14 = self->blendSource, _t15 = self->blendDestination, _t16 = self->cullFace, _t17 = ((self->scissor == NULL) ? (-1) : AS3_INT(self->scissor->x)), _t18 = ((self->scissor == NULL) ? (-1) : AS3_INT(self->scissor->y)), _t19 = ((self->scissor == NULL) ? (-1) : AS3_INT(self->scissor->width)), Stage3DRender_drawTriangles(_t1, _t2, _t3, _t4, _t5, _t6, _t7, _t8, _t9, _t10, _t11, _t12, _t13, _t14, _t15, _t16, _t17, _t18, _t19, ((self->scissor == NULL) ? (-1) : AS3_INT(self->scissor->height)));

@@ -183,7 +183,7 @@ void FlxReplay_playNextFrame(FlxReplay *self)
 	if (_t1 = AS3_NN(FrameRecord *, (AS3_AS(any_to_inst(List_get(self->_frames, self->_marker)), FrameRecord)))->frame, (_t1 != self->frame++)) {
 		return;
 	}
-	fr = ((FrameRecord *)(_t2 = self->_frames, _t3 = self->_marker++, List_getObj(_t2, _t3)));
+	fr = AS3_ITEM_TO(FrameRecord *, (_t2 = self->_frames, _t3 = self->_marker++, List_get(_t2, _t3)), (_t2 = self->_frames, _t3 = self->_marker++, List_getObj(_t2, _t3)), &FrameRecord_class);
 	if (AS3_NN(FrameRecord *, fr)->keys != NULL) {
 		Input_playback((Input *)FlxG_keys, AS3_NN(FrameRecord *, fr)->keys);
 	}

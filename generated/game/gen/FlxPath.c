@@ -134,7 +134,7 @@ FlxPoint *FlxPath_remove(FlxPath *self, FlxPoint *Node)
 	AS3_SELF(self);
 	index_ = List_indexOf(AS3_NN(As3List *, self->nodes), any_obj(Node));
 	if (index_ >= 0) {
-		return ((FlxPoint *)List_getObj(List_splice(AS3_NN(As3List *, self->nodes), index_, 1, NULL), 0));
+		return AS3_ITEM_TO(FlxPoint *, List_get(List_splice(AS3_NN(As3List *, self->nodes), index_, 1, NULL), 0), List_getObj(List_splice(AS3_NN(As3List *, self->nodes), index_, 1, NULL), 0), &FlxPoint_class);
 	} else {
 		return NULL;
 	}
@@ -157,7 +157,7 @@ FlxPoint *FlxPath_removeAt(FlxPath *self, uint32_t Index)
 	if (Index >= AS3_NN(As3List *, self->nodes)->length) {
 		Index = (uint32_t)(((int64_t)(AS3_NN(As3List *, self->nodes)->length) - 1));
 	}
-	return ((FlxPoint *)List_getObj(List_splice(AS3_NN(As3List *, self->nodes), (int32_t)(Index), 1, NULL), 0));
+	return AS3_ITEM_TO(FlxPoint *, List_get(List_splice(AS3_NN(As3List *, self->nodes), (int32_t)(Index), 1, NULL), 0), List_getObj(List_splice(AS3_NN(As3List *, self->nodes), (int32_t)(Index), 1, NULL), 0), &FlxPoint_class);
 	return NULL;
 }
 
@@ -170,7 +170,7 @@ FlxPoint *FlxPath_head(FlxPath *self)
 {
 	AS3_SELF(self);
 	if ((int64_t)(AS3_NN(As3List *, self->nodes)->length) > (int64_t)0) {
-		return ((FlxPoint *)List_getObj(self->nodes, 0));
+		return AS3_ITEM_TO(FlxPoint *, List_get(self->nodes, 0), List_getObj(self->nodes, 0), &FlxPoint_class);
 	}
 	return NULL;
 	return NULL;
@@ -185,7 +185,7 @@ FlxPoint *FlxPath_tail(FlxPath *self)
 {
 	AS3_SELF(self);
 	if ((int64_t)(AS3_NN(As3List *, self->nodes)->length) > (int64_t)0) {
-		return ((FlxPoint *)List_getObj(self->nodes, (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->nodes)->length) - 1))));
+		return AS3_ITEM_TO(FlxPoint *, List_get(self->nodes, (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->nodes)->length) - 1))), List_getObj(self->nodes, (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->nodes)->length) - 1))), &FlxPoint_class);
 	}
 	return NULL;
 	return NULL;
@@ -259,9 +259,9 @@ void FlxPath_drawDebug(FlxPath *self, FlxCamera *Camera)
 		/* then find the next node in the path */
 		linealpha = 0.3;
 		if ((int64_t)i < (int64_t)((int64_t)l - 1)) {
-			nextNode = ((FlxPoint *)List_getObj(self->nodes, (int32_t)(uint32_t)(((int64_t)i + 1))));
+			nextNode = AS3_ITEM_TO(FlxPoint *, List_get(self->nodes, (int32_t)(uint32_t)(((int64_t)i + 1))), List_getObj(self->nodes, (int32_t)(uint32_t)(((int64_t)i + 1))), &FlxPoint_class);
 		} else {
-			nextNode = ((FlxPoint *)List_getObj(self->nodes, 0));
+			nextNode = AS3_ITEM_TO(FlxPoint *, List_get(self->nodes, 0), List_getObj(self->nodes, 0), &FlxPoint_class);
 			linealpha = 0.15;
 		}
 		/* then draw a line to the next node */

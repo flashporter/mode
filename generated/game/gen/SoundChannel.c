@@ -104,7 +104,7 @@ void SoundChannel_poll(void)
 	now = SoundChannel__live;
 	copied = false;
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, now)->length); i++) {
-		c = ((SoundChannel *)List_getObj(now, i));
+		c = AS3_ITEM_TO(SoundChannel *, List_get(now, i), List_getObj(now, i), &SoundChannel_class);
 		if ((AS3_NN(SoundChannel *, c)->_voice >= 0) && SoundBackend_finished(AS3_NN(SoundChannel *, c)->_voice)) {
 			if (!copied) {
 				now = List_slice(AS3_NN(As3List *, SoundChannel__live), 0, 16777215);
@@ -136,7 +136,7 @@ void SoundChannel_applyMaster(void)
 	int32_t i = 0;
 	SoundChannel *c = NULL;
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, SoundChannel__live)->length); i++) {
-		c = ((SoundChannel *)List_getObj(SoundChannel__live, i));
+		c = AS3_ITEM_TO(SoundChannel *, List_get(SoundChannel__live, i), List_getObj(SoundChannel__live, i), &SoundChannel_class);
 		AS3_NN(SoundChannel *, c)->_sentVolume = (AS3_NN(SoundTransform *, AS3_NN(SoundChannel *, c)->_transform)->volume * AS3_NN(SoundTransform *, ((SoundMixer_inited ? (void)0 : SoundMixer_static_init()), SoundMixer_get_soundTransform()))->volume);
 		AS3_NN(SoundChannel *, c)->_sentPan = AS3_NN(SoundTransform *, AS3_NN(SoundChannel *, c)->_transform)->pan;
 		SoundBackend_setTransform(AS3_NN(SoundChannel *, c)->_voice, AS3_NN(SoundChannel *, c)->_sentVolume, AS3_NN(SoundChannel *, c)->_sentPan);

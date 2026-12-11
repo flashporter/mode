@@ -117,7 +117,7 @@ SharedObject *SharedObject_getLocal(const char *name, const char *localPath, boo
 	Any parsed = ANY_UNDEF;
 	key = SharedObject_fileName(name, localPath);
 	if (!any_is_null(dyn_index_in(&SharedObject_class, SharedObject__open, any_str(key)))) {
-		return ((SharedObject *)any_to_obj(dyn_index_in(&SharedObject_class, SharedObject__open, any_str(key))));
+		return AS3_ANY_TO(SharedObject *, dyn_index_in(&SharedObject_class, SharedObject__open, any_str(key)), &SharedObject_class);
 	}
 	so = SharedObject_new();
 	AS3_STORE_FIELD(const char *, AS3_NN(SharedObject *, so), AS3_NN(SharedObject *, so)->_name, key);

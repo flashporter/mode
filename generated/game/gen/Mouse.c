@@ -100,7 +100,7 @@ void Mouse_load(Mouse *self, const void *Graphic, Number Scale, int32_t XOffset,
 	if (Graphic == NULL) {
 		Graphic = Mouse_ImgDefaultCursor;
 	}
-	AS3_STORE_FIELD(Bitmap *, self, self->_cursor, ((Bitmap *)any_to_obj(as3_newv(Graphic, 0, NULL))));
+	AS3_STORE_FIELD(Bitmap *, self, self->_cursor, AS3_ANY_TO(Bitmap *, as3_newv(Graphic, 0, NULL), &Bitmap_class));
 	AS3_NN(Bitmap *, self->_cursor)->x = XOffset;
 	AS3_NN(Bitmap *, self->_cursor)->y = YOffset;
 	AS3_NN(Bitmap *, self->_cursor)->scaleX = Scale;

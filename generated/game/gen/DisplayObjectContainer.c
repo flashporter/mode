@@ -71,7 +71,7 @@ InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *
 	InteractiveObject *inner = NULL;
 	AS3_SELF(self);
 	for (i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->_children)->length) - 1)); i >= 0; i--) {
-		c = ((DisplayObject *)List_getObj(self->_children, i));
+		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		if (!(AS3_NN(DisplayObject *, c)->visible)) {
 			continue;
 		}
@@ -131,7 +131,7 @@ As3List *DisplayObjectContainer_getObjectsUnderPoint(DisplayObjectContainer *sel
 	AS3_SELF(self);
 	out = List_new();
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
-		c = ((DisplayObject *)List_getObj(self->_children, i));
+		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		if (DisplayObject_hitTestPoint((DisplayObject *)c, point->x, point->y, false)) {
 			List_push(AS3_NN(As3List *, out), any_obj(c));
 		}
@@ -217,7 +217,7 @@ void DisplayObjectContainer_broadcastTree(DisplayObject *o, const char *type)
 	}
 	now = List_slice(AS3_NN(As3List *, AS3_NN(DisplayObjectContainer *, c)->_children), 0, 16777215);
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, now)->length); i++) {
-		DisplayObjectContainer_broadcastTree(((DisplayObject *)List_getObj(now, i)), type);
+		DisplayObjectContainer_broadcastTree(AS3_ITEM_TO(DisplayObject *, List_get(now, i), List_getObj(now, i), &DisplayObject_class), type);
 	}
 }
 
@@ -240,7 +240,7 @@ DisplayObject *DisplayObjectContainer_removeChildAt(DisplayObjectContainer *self
 	if ((index_ < 0) || ((int64_t)index_ >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) {
 		as3_throw(any_obj(RangeError_new("Error #2006: The supplied index is out of bounds.", 2006)));
 	}
-	child = ((DisplayObject *)List_getObj(self->_children, index_));
+	child = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, index_), List_getObj(self->_children, index_), &DisplayObject_class);
 	EventDispatcher_dispatchEvent((EventDispatcher *)child, Event_new(Event_REMOVED, true, false));
 	if (DisplayObject_get_stage((DisplayObject *)self) != NULL) {
 		DisplayObjectContainer_broadcastTree(child, Event_REMOVED_FROM_STAGE);
@@ -279,7 +279,7 @@ DisplayObject *DisplayObjectContainer_getChildAt(DisplayObjectContainer *self, i
 	if ((index_ < 0) || ((int64_t)index_ >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) {
 		as3_throw(any_obj(RangeError_new("Error #2006: The supplied index is out of bounds.", 2006)));
 	}
-	return ((DisplayObject *)List_getObj(self->_children, index_));
+	return AS3_ITEM_TO(DisplayObject *, List_get(self->_children, index_), List_getObj(self->_children, index_), &DisplayObject_class);
 	return NULL;
 }
 
@@ -289,7 +289,7 @@ DisplayObject *DisplayObjectContainer_getChildByName(DisplayObjectContainer *sel
 	AS3_SELF(self);
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
 		if (as3_streq(AS3_NN(DisplayObject *, (AS3_AS(any_to_inst(List_get(self->_children, i)), DisplayObject)))->name, name)) {
-			return ((DisplayObject *)List_getObj(self->_children, i));
+			return AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		}
 	}
 	return NULL;
@@ -327,7 +327,7 @@ void DisplayObjectContainer_swapChildrenAt(DisplayObjectContainer *self, int32_t
 	if ((((index1 < 0) || ((int64_t)index1 >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) || (index2 < 0)) || ((int64_t)index2 >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) {
 		as3_throw(any_obj(RangeError_new("Error #2006: The supplied index is out of bounds.", 2006)));
 	}
-	t = ((DisplayObject *)List_getObj(self->_children, index1));
+	t = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, index1), List_getObj(self->_children, index1), &DisplayObject_class);
 	List_set(self->_children, index1, List_get(self->_children, index2));
 	List_set(self->_children, index2, any_obj(t));
 }
@@ -363,7 +363,7 @@ void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData 
 	AS3_SELF(self);
 	DisplayObject_drawContent((DisplayObject *)self, target, m, ct);
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
-		c = ((DisplayObject *)List_getObj(self->_children, i));
+		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		if ((!(AS3_NN(DisplayObject *, c)->visible) || (AS3_NN(DisplayObject *, c)->alpha <= 0)) || DisplayObject_isMaskObject((DisplayObject *)c)) {
 			continue;
 		}
@@ -384,7 +384,7 @@ void DisplayObjectContainer_addBounds(DisplayObjectContainer *self, Number a, Nu
 	AS3_SELF(self);
 	SUPER(DisplayObject_addBounds((DisplayObject *)self, a, b, c, d, tx, ty));
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
-		o = ((DisplayObject *)List_getObj(self->_children, i));
+		o = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		DisplayObject_addBoundsAsChild((DisplayObject *)o, a, b, c, d, tx, ty);
 	}
 }

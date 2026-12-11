@@ -321,7 +321,7 @@ void FlxTilemap_drawTilemap(FlxTilemap *self, FlxTilemapBuffer *Buffer, FlxCamer
 			if (self->_flashRect != NULL) {
 				BitmapData_copyPixels((BitmapData *)(FlxTilemapBuffer_get_pixels(Buffer)), (const BitmapData *)self->_tiles, (*self->_flashRect), (*self->_flashPoint), true);
 				if (FlxG_visualDebug && !self->ignoreDrawDebug) {
-					tile = ((FlxTile *)any_to_obj(dyn_index_in(NULL, any_obj(self->_tileObjects), List_get(self->_data, (int32_t)(columnIndex)))));
+					tile = AS3_ANY_TO(FlxTile *, dyn_index_in(NULL, any_obj(self->_tileObjects), List_get(self->_data, (int32_t)(columnIndex))), &FlxTile_class);
 					if (tile != NULL) {
 						if (AS3_NN(FlxTile *, tile)->allowCollisions <= FlxObject_NONE) {
 							debugTile = self->_debugTileNotSolid;
@@ -380,7 +380,7 @@ void FlxTilemap_draw(FlxTilemap *self)
 	i = 0;
 	l = AS3_NN(As3List *, self->cameras)->length;
 	while (i < l) {
-		camera = ((FlxCamera *)List_getObj(self->cameras, (int32_t)(i)));
+		camera = AS3_ITEM_TO(FlxCamera *, List_get(self->cameras, (int32_t)(i)), List_getObj(self->cameras, (int32_t)(i)), &FlxCamera_class);
 		if (any_is_null(List_get(self->_buffers, (int32_t)(i)))) {
 			_t1 = self->_buffers, _t2 = i, _t3 = FlxTilemapBuffer_new((Number)(self->_tileWidth), (Number)(self->_tileHeight), self->widthInTiles, self->heightInTiles, camera), List_set(_t1, (int32_t)(_t2), any_obj(_t3));
 		}
@@ -533,11 +533,11 @@ void FlxTilemap_simplifyPath(FlxTilemap *self, As3List *Points)
 	uint32_t i = 0;
 	uint32_t l = 0;
 	AS3_SELF(self);
-	last = ((FlxPoint *)List_getObj(Points, 0));
+	last = AS3_ITEM_TO(FlxPoint *, List_get(Points, 0), List_getObj(Points, 0), &FlxPoint_class);
 	i = 1;
 	l = (uint32_t)(((int64_t)(AS3_NN(As3List *, Points)->length) - 1));
 	while (i < l) {
-		node = ((FlxPoint *)List_getObj(Points, (int32_t)(i)));
+		node = AS3_ITEM_TO(FlxPoint *, List_get(Points, (int32_t)(i)), List_getObj(Points, (int32_t)(i)), &FlxPoint_class);
 		deltaPrevious = ((Number)((AS3_NN(FlxPoint *, node)->x - AS3_NN(FlxPoint *, last)->x)) / ((AS3_NN(FlxPoint *, node)->y - AS3_NN(FlxPoint *, last)->y)));
 		deltaNext = ((Number)((AS3_NN(FlxPoint *, node)->x - any_to_num(dyn_get_site(&_dx1, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "x")))) / ((AS3_NN(FlxPoint *, node)->y - any_to_num(dyn_get_site(&_dx2, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "y")))));
 		if (((any_eq(any_num(AS3_NN(FlxPoint *, last)->x), dyn_get_site(&_dx3, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "x"))) || (any_eq(any_num(AS3_NN(FlxPoint *, last)->y), dyn_get_site(&_dx4, NULL, List_get(Points, (int32_t)(uint32_t)(((int64_t)i + 1))), "y")))) || ((deltaPrevious == deltaNext))) {
@@ -564,12 +564,12 @@ void FlxTilemap_raySimplifyPath(FlxTilemap *self, As3List *Points)
 	As3List *_t1;
 	uint32_t _t2;
 	AS3_SELF(self);
-	source = ((FlxPoint *)List_getObj(Points, 0));
+	source = AS3_ITEM_TO(FlxPoint *, List_get(Points, 0), List_getObj(Points, 0), &FlxPoint_class);
 	lastIndex = (-1);
 	i = 1;
 	l = AS3_NN(As3List *, Points)->length;
 	while (i < l) {
-		node = ((FlxPoint *)(_t1 = Points, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))));
+		node = AS3_ITEM_TO(FlxPoint *, (_t1 = Points, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = Points, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxPoint_class);
 		if (node == NULL) {
 			continue;
 		}
@@ -578,7 +578,7 @@ void FlxTilemap_raySimplifyPath(FlxTilemap *self, As3List *Points)
 				List_set(Points, lastIndex, any_obj(NULL));
 			}
 		} else {
-			source = ((FlxPoint *)List_getObj(Points, lastIndex));
+			source = AS3_ITEM_TO(FlxPoint *, List_get(Points, lastIndex), List_getObj(Points, lastIndex), &FlxPoint_class);
 		}
 		lastIndex = (int32_t)(uint32_t)(((int64_t)i - 1));
 	}

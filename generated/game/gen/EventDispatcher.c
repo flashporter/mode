@@ -49,7 +49,7 @@ void EventDispatcher_addEventListener(EventDispatcher *self, const char *type, A
 		dyn_index_set_in(&EventDispatcher_class, self->_listeners, any_str(type), any_obj(list));
 	}
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, list)->length); i++) {
-		e = ((ListenerEntry *)List_getObj(list, i));
+		e = AS3_ITEM_TO(ListenerEntry *, List_get(list, i), List_getObj(list, i), &ListenerEntry_class);
 		if (ListenerEntry_matches((ListenerEntry *)e, listener) && (AS3_NN(ListenerEntry *, e)->useCapture == useCapture)) {
 			return;
 		}
@@ -87,7 +87,7 @@ void EventDispatcher_removeEventListener(EventDispatcher *self, const char *type
 		return;
 	}
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, list)->length); i++) {
-		e = ((ListenerEntry *)List_getObj(list, i));
+		e = AS3_ITEM_TO(ListenerEntry *, List_get(list, i), List_getObj(list, i), &ListenerEntry_class);
 		if (ListenerEntry_matches((ListenerEntry *)e, listener) && (AS3_NN(ListenerEntry *, e)->useCapture == useCapture)) {
 			List_spliceDrop(AS3_NN(As3List *, list), i, 1, NULL);
 			return;
@@ -121,12 +121,12 @@ void EventDispatcher_fireListeners(EventDispatcher *self, Event *volatile event,
 	if ((int64_t)(AS3_NN(As3List *, list)->length) == (int64_t)1) {
 		/* one listener: no copy of the list is needed for "the list as it was" (a copy for every */
 		/* event was 3.9 MB in Snailiad's play, nearly all of an empty or a one-item list, audit 2026-11-26) */
-		EventDispatcher_fireOne((EventDispatcher *)self, list, ((ListenerEntry *)List_getObj(list, 0)), event, capture);
+		EventDispatcher_fireOne((EventDispatcher *)self, list, AS3_ITEM_TO(ListenerEntry *, List_get(list, 0), List_getObj(list, 0), &ListenerEntry_class), event, capture);
 		return;
 	}
 	now = List_slice(AS3_NN(As3List *, list), 0, 16777215);
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, now)->length); i++) {
-		e = ((ListenerEntry *)List_getObj(now, i));
+		e = AS3_ITEM_TO(ListenerEntry *, List_get(now, i), List_getObj(now, i), &ListenerEntry_class);
 		if (AS3_NN(ListenerEntry *, e)->useCapture != capture) {
 			continue;
 		}

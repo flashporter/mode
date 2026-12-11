@@ -213,7 +213,7 @@ void FlxObject_draw(FlxObject *self)
 	i = 0;
 	l = AS3_NN(As3List *, self->cameras)->length;
 	while (i < l) {
-		camera = ((FlxCamera *)(_t1 = self->cameras, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))));
+		camera = AS3_ITEM_TO(FlxCamera *, (_t1 = self->cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = self->cameras, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxCamera_class);
 		if (!(V_FlxObject_onScreen(self, camera))) {
 			continue;
 		}
@@ -337,7 +337,7 @@ FlxPoint *FlxObject_advancePath(FlxObject *self, bool Snap)
 	FlxPoint *oldNode = NULL;
 	AS3_SELF(self);
 	if (Snap) {
-		oldNode = ((FlxPoint *)List_getObj(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex));
+		oldNode = AS3_ITEM_TO(FlxPoint *, List_get(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex), List_getObj(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex), &FlxPoint_class);
 		if (oldNode != NULL) {
 			if ((((int32_t)(self->_pathMode) & (int32_t)(FlxObject_PATH_VERTICAL_ONLY))) == 0) {
 				self->x = (AS3_NN(FlxPoint *, oldNode)->x - (self->width * 0.5));
@@ -389,7 +389,7 @@ FlxPoint *FlxObject_advancePath(FlxObject *self, bool Snap)
 			self->pathSpeed = 0;
 		}
 	}
-	return ((FlxPoint *)List_getObj(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex));
+	return AS3_ITEM_TO(FlxPoint *, List_get(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex), List_getObj(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex), &FlxPoint_class);
 	return NULL;
 }
 
@@ -410,7 +410,7 @@ void FlxObject_updatePathMotion(FlxObject *self)
 	/* first check if we need to be pointing at the next node yet */
 	AS3_NN(FlxPoint *, self->_point)->x = (self->x + (self->width * 0.5));
 	AS3_NN(FlxPoint *, self->_point)->y = (self->y + (self->height * 0.5));
-	node = ((FlxPoint *)List_getObj(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex));
+	node = AS3_ITEM_TO(FlxPoint *, List_get(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex), List_getObj(AS3_NN(FlxPath *, self->path)->nodes, self->_pathNodeIndex), &FlxPoint_class);
 	deltaX = (AS3_NN(FlxPoint *, node)->x - AS3_NN(FlxPoint *, self->_point)->x);
 	deltaY = (AS3_NN(FlxPoint *, node)->y - AS3_NN(FlxPoint *, self->_point)->y);
 	horizontalOnly = ((((int32_t)(self->_pathMode) & (int32_t)(FlxObject_PATH_HORIZONTAL_ONLY))) > 0);
@@ -493,7 +493,7 @@ bool FlxObject_overlaps(FlxObject *self, FlxBasic *ObjectOrGroup, bool InScreenS
 		i = 0;
 		members = AS3_NN(FlxGroup *, (AS3_AS((void *)ObjectOrGroup, FlxGroup)))->members;
 		while ((int64_t)i < (int64_t)4) {
-			if (_t3 = ((FlxBasic *)(_t1 = members, _t2 = i++, List_getObj(_t1, (int32_t)(_t2)))), V_FlxObject_overlaps(self, _t3, InScreenSpace, Camera)) {
+			if (_t3 = AS3_ITEM_TO(FlxBasic *, (_t1 = members, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = members, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxBasic_class), V_FlxObject_overlaps(self, _t3, InScreenSpace, Camera)) {
 				results = true;
 			}
 		}
@@ -552,7 +552,7 @@ bool FlxObject_overlapsAt(FlxObject *self, Number X, Number Y, FlxBasic *ObjectO
 		i = 0;
 		members = AS3_NN(FlxGroup *, (AS3_AS((void *)ObjectOrGroup, FlxGroup)))->members;
 		while ((int64_t)i < (int64_t)4) {
-			if (_t1 = X, _t2 = Y, _t5 = ((FlxBasic *)(_t3 = members, _t4 = i++, List_getObj(_t3, (int32_t)(_t4)))), V_FlxObject_overlapsAt(self, _t1, _t2, _t5, InScreenSpace, Camera)) {
+			if (_t1 = X, _t2 = Y, _t5 = AS3_ITEM_TO(FlxBasic *, (_t3 = members, _t4 = i++, List_get(_t3, (int32_t)(_t4))), (_t3 = members, _t4 = i++, List_getObj(_t3, (int32_t)(_t4))), &FlxBasic_class), V_FlxObject_overlapsAt(self, _t1, _t2, _t5, InScreenSpace, Camera)) {
 				results = true;
 			}
 		}
