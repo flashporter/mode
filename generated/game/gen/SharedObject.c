@@ -175,9 +175,14 @@ void SharedObject_clear(SharedObject *self)
 	_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data));
 }
 
+/* a local save is written when it is closed, as in Flash (flush's documentation: "when you call */
+/* SharedObject.clear() or SharedObject.close()"); Level Up! saves its progress with close() alone */
+/* (T_SaveClose, 2026-12-11). A failed write throws nothing here: Flash's close() reports nothing. */
 void SharedObject_close(SharedObject *self)
 {
+	const char *_t1;
 	AS3_SELF(self);
+	_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data));
 }
 
 void SharedObject_connect(SharedObject *self, Any myConnection, const char *params)
