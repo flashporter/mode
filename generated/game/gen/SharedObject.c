@@ -223,9 +223,13 @@ const char *SharedObject_encode(Any v)
 	int32_t i = 0;
 	As3List *keys = NULL;
 	const char *k = NULL;
+	const char *own = NULL;
+	const char *alias = NULL;
 	As3StrOwn out_own = {0};
 	uint32_t _i1;
 	As3List *_l1;
+	uint32_t _i2;
+	As3List *_l2;
 	if (any_strict_eq(v, ANY_UNDEF)) {
 		return "u";
 	}
@@ -272,7 +276,21 @@ const char *SharedObject_encode(Any v)
 			List_push(AS3_NN(As3List *, keys), any_str(k));
 		}
 	}
-	out = AS3_CAT("o", as3_num_str(AS3_NN(As3List *, keys)->length), ":");
+	/* an object of a class with an alias (registerClassAlias): "c", the alias, then the object, so it */
+	/* comes back as that class (AMF writes the alias too; T_SaveAlias) */
+	out = "";
+	own = NULL;
+	for (_l2 = any_keys(SharedObject_aliases), _i2 = 0; _l2 != NULL && _i2 < _l2->length; _i2++) {
+		alias = any_coerce_str(List_get(_l2, _i2));
+		if (own == NULL) {
+			own = any_className(v);
+		}
+		if (as3_streq(any_className(dyn_index_in(&SharedObject_class, SharedObject_aliases, any_str(alias))), own)) {
+			out = AS3_CAT("c", SharedObject_encode(any_str(alias)));
+			break;
+		}
+	}
+	out = AS3_CAT_OWN(&out_own, out, AS3_CAT("o", as3_num_str(AS3_NN(As3List *, keys)->length), ":"));
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, keys)->length); i++) {
 		out = AS3_CAT_OWN(&out_own, out, AS3_CAT(SharedObject_encode(List_get(keys, i)), SharedObject_encode(dyn_index_in(&SharedObject_class, v, List_get(keys, i)))));
 	}
@@ -284,6 +302,11 @@ const char *SharedObject_encode(Any v)
 Any SharedObject_decode(const char *s, As3List *at)
 {
 	const char *c = NULL;
+	const char *aliasName = NULL;
+	Any values = ANY_UNDEF;
+	const void *cls = NULL;
+	Any made = ANY_UNDEF;
+	const char *field = NULL;
 	int32_t end = 0;
 	Number num = NAN;
 	int32_t n = 0;
@@ -296,10 +319,29 @@ Any SharedObject_decode(const char *s, As3List *at)
 	Any o = ANY_NULL;
 	const char *key = NULL;
 	Number _t1;
-	Any _t2;
-	const char *_t3;
-	Any _t4;
+	uint32_t _i2;
+	As3List *_l2;
+	Any _t3;
+	const char *_t4;
+	Any _t5;
 	c = as3_str_charAt(AS3_NN(const char *, s), (_t1 = any_to_num(List_get(at, 0)), List_set(at, 0, any_add(List_get(at, 0), any_num(1))), _t1));
+	if (as3_streq(c, "c")) {
+		/* an object of a class with an alias: a new object of the class the program gave that alias, */
+		/* its values set by name (as Flash: the constructor without arguments, then the fields). An */
+		/* alias the program did not register gives the plain Object. */
+		aliasName = any_coerce_str(SharedObject_decode(s, at));
+		values = SharedObject_decode(s, at);
+		cls = any_to_classref(dyn_index_in(&SharedObject_class, SharedObject_aliases, any_str(aliasName)));
+		if ((cls == NULL) || any_is_null(values)) {
+			return values;
+		}
+		made = as3_newv(cls, 0, NULL);
+		for (_l2 = any_keys(values), _i2 = 0; _l2 != NULL && _i2 < _l2->length; _i2++) {
+			field = any_coerce_str(List_get(_l2, _i2));
+			dyn_index_set_in(&SharedObject_class, made, any_str(field), dyn_index_in(&SharedObject_class, values, any_str(field)));
+		}
+		return made;
+	}
 	if (as3_streq(c, "u")) {
 		return ANY_UNDEF;
 	}
@@ -351,7 +393,7 @@ Any SharedObject_decode(const char *s, As3List *at)
 	o = any_obj(Dict_new());
 	for (i = 0; i < n; i++) {
 		key = any_coerce_str(SharedObject_decode(s, at));
-		_t2 = o, _t3 = key, _t4 = SharedObject_decode(s, at), dyn_index_set_in(&SharedObject_class, _t2, any_str(_t3), _t4);
+		_t3 = o, _t4 = key, _t5 = SharedObject_decode(s, at), dyn_index_set_in(&SharedObject_class, _t3, any_str(_t4), _t5);
 	}
 	return o;
 	return ANY_UNDEF;
