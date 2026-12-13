@@ -19,14 +19,36 @@ static const GameVT PlayState_gvt = {
 	.FlxBasic_kill = (void *)FlxGroup_kill,
 	.FlxState_create = (void *)PlayState_create,
 };
+static const As3GcRef PlayState_gcRefs[] = {
+	{(uint16_t)offsetof(PlayState, cameras), 0},
+	{(uint16_t)offsetof(PlayState, members), 0},
+	{(uint16_t)offsetof(PlayState, _sortIndex), 0},
+	{(uint16_t)offsetof(PlayState, _blocks), 0},
+	{(uint16_t)offsetof(PlayState, _decorations), 0},
+	{(uint16_t)offsetof(PlayState, _bullets), 0},
+	{(uint16_t)offsetof(PlayState, _player), 0},
+	{(uint16_t)offsetof(PlayState, _enemies), 0},
+	{(uint16_t)offsetof(PlayState, _spawners), 0},
+	{(uint16_t)offsetof(PlayState, _enemyBullets), 0},
+	{(uint16_t)offsetof(PlayState, _littleGibs), 0},
+	{(uint16_t)offsetof(PlayState, _bigGibs), 0},
+	{(uint16_t)offsetof(PlayState, _hud), 0},
+	{(uint16_t)offsetof(PlayState, _gunjam), 0},
+	{(uint16_t)offsetof(PlayState, _objects), 0},
+	{(uint16_t)offsetof(PlayState, _hazards), 0},
+	{(uint16_t)offsetof(PlayState, _score), 0},
+	{(uint16_t)offsetof(PlayState, _score2), 0},
+};
 const As3Class PlayState_class = {
 	"PlayState", &FlxState_class, (void *(*)(void))PlayState_new,
 	.gvt = &PlayState_gvt,
+	.gcRefs = PlayState_gcRefs,
+	.gcRefCount = 18,
 };
 
 PlayState *PlayState_new(void)
 {
-	PlayState *self = as3_alloc_obj(sizeof *self);
+	PlayState *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &PlayState_class;
 	self->length = NAN;
 	self->_scoreTimer = NAN;

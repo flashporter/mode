@@ -34,6 +34,8 @@ Number DisplayObject_measL = NAN;
 Number DisplayObject_measT = NAN;
 Number DisplayObject_measR = NAN;
 Number DisplayObject_measB = NAN;
+Number DisplayObject_hitLocalX = NAN;
+Number DisplayObject_hitLocalY = NAN;
 BitmapData *DisplayObject_layerTarget = NULL;
 As3List *DisplayObject_layerPool;
 int32_t DisplayObject_layerUsed = 0;
@@ -56,6 +58,8 @@ static const GameVT DisplayObject_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)DisplayObject_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObject_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObject_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObject_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
@@ -68,16 +72,36 @@ static const GameVT DisplayObject_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef DisplayObject_gcRefs[] = {
+	{(uint16_t)offsetof(DisplayObject, _listeners), 1},
+	{(uint16_t)offsetof(DisplayObject, _dispatchTarget), 1},
+	{(uint16_t)offsetof(DisplayObject, name), 0},
+	{(uint16_t)offsetof(DisplayObject, _mask), 0},
+	{(uint16_t)offsetof(DisplayObject, _maskOwner), 0},
+	{(uint16_t)offsetof(DisplayObject, _parent), 0},
+	{(uint16_t)offsetof(DisplayObject, loadedBy), 0},
+	{(uint16_t)offsetof(DisplayObject, blendMode), 0},
+	{(uint16_t)offsetof(DisplayObject, filters), 0},
+	{(uint16_t)offsetof(DisplayObject, scrollRect), 0},
+	{(uint16_t)offsetof(DisplayObject, opaqueBackground), 1},
+	{(uint16_t)offsetof(DisplayObject, accessibilityProperties), 1},
+	{(uint16_t)offsetof(DisplayObject, scale9Grid), 0},
+	{(uint16_t)offsetof(DisplayObject, _cacheBd), 0},
+	{(uint16_t)offsetof(DisplayObject, _cacheM), 0},
+	{(uint16_t)offsetof(DisplayObject, _ct), 0},
+};
 const As3Class DisplayObject_class = {
 	"DisplayObject", &EventDispatcher_class, (void *(*)(void))DisplayObject_new,
 	.gvt = &DisplayObject_gvt,
+	.gcRefs = DisplayObject_gcRefs,
+	.gcRefCount = 16,
 };
 
 DisplayObject *DisplayObject_new(void)
 {
 	if (!DisplayObject_inited)
 		DisplayObject_static_init();
-	DisplayObject *self = as3_alloc_obj(sizeof *self);
+	DisplayObject *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &DisplayObject_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);
@@ -146,6 +170,9 @@ Number DisplayObject_sigBase(DisplayObject *self, Number h)
 		}
 	}
 	h = (((((((h * 0.97) + (self->x * 1.31)) + (self->y * 1.73)) + (self->scaleX * 37.1)) + (self->scaleY * 41.3)) + (self->_rotation * 0.57)) + (self->alpha * 53.9));
+	if (self->_skew) {
+		h = (((((h * 0.97) + (self->_ma * 7.1)) + (self->_mb * 11.3)) + (self->_mc * 13.7)) + (self->_md * 17.9));
+	}
 	if (self->_ct != NULL) {
 		for (i = 0; i < 8; i++) {
 			h = ((h * 0.97) + (any_to_num(List_get(self->_ct, i)) * ((3.1 + i))));
@@ -346,7 +373,9 @@ Number DisplayObject_get_rotation(DisplayObject *self)
 
 void DisplayObject_set_rotation(DisplayObject *self, Number value)
 {
+	Number r = NAN;
 	AS3_SELF(self);
+	self->_skew = false;
 	value = as3_mod(value, 360);
 	if (value > 180) {
 		value -= 360;
@@ -354,22 +383,53 @@ void DisplayObject_set_rotation(DisplayObject *self, Number value)
 		value += 360;
 	}
 	self->_rotation = value;
+	if (value == 0) {
+		self->_rotCos = 1;
+		self->_rotSin = 0;
+	} else {
+		r = ((Number)(value * Math_PI) / 180);
+		self->_rotCos = cos(r);
+		self->_rotSin = sin(r);
+	}
+}
+
+void DisplayObject_clearSkew(DisplayObject *self)
+{
+	AS3_SELF(self);
+	self->_skew = false;
+}
+
+void DisplayObject_setMatrix2x2(DisplayObject *self, Number a, Number b, Number c, Number d)
+{
+	Number sy = NAN;
+	AS3_SELF(self);
+	sy = Math_sqrt(((c * c) + (d * d)));
+	if (((a * d) - (b * c)) < 0) {
+		sy = (-sy);
+	}
+	self->scaleX = Math_sqrt(((a * a) + (b * b)));
+	self->scaleY = sy;
+	DisplayObject_set_rotation((DisplayObject *)self, ((Number)(Math_atan2(b, a) * 180) / Math_PI));
+	if (Math_abs(((a * c) + (b * d))) > 1e-4) {
+		self->_skew = true;
+		self->_ma = a;
+		self->_mb = b;
+		self->_mc = c;
+		self->_md = d;
+	}
 }
 
 /* the transform from this object's space to its parent's */
 As3List *DisplayObject_localMatrix(DisplayObject *self)
 {
-	Number r = NAN;
-	Number cos_ = NAN;
-	Number sin_ = NAN;
 	AS3_SELF(self);
+	if (self->_skew) {
+		return LIST(any_num(self->_ma), any_num(self->_mb), any_num(self->_mc), any_num(self->_md), any_num(self->x), any_num(self->y));
+	}
 	if (self->_rotation == 0) {
 		return LIST(any_num(self->scaleX), any_num(0), any_num(0), any_num(self->scaleY), any_num(self->x), any_num(self->y));
 	}
-	r = ((Number)(self->_rotation * Math_PI) / 180);
-	cos_ = cos(r);
-	sin_ = sin(r);
-	return LIST(any_num((cos_ * self->scaleX)), any_num((sin_ * self->scaleX)), any_num(((-sin_) * self->scaleY)), any_num((cos_ * self->scaleY)), any_num(self->x), any_num(self->y));
+	return LIST(any_num((self->_rotCos * self->scaleX)), any_num((self->_rotSin * self->scaleX)), any_num(((-self->_rotSin) * self->scaleY)), any_num((self->_rotCos * self->scaleY)), any_num(self->x), any_num(self->y));
 	return NULL;
 }
 
@@ -383,7 +443,7 @@ As3List *DisplayObject_matrixIn(DisplayObject *self, As3List *m)
 	Number sy = NAN;
 	As3List *_t1;
 	AS3_SELF(self);
-	if (self->_rotation == 0) {
+	if (!self->_skew && (self->_rotation == 0)) {
 		if ((((self->scaleX == 1) && (self->scaleY == 1)) && (self->x == 0)) && (self->y == 0)) {
 			return m;
 		}
@@ -438,18 +498,16 @@ As3List *DisplayObject_concatenatedMatrix(DisplayObject *self)
 
 void DisplayObject_localNow(DisplayObject *self)
 {
-	Number r = NAN;
-	Number cos_ = NAN;
-	Number sin_ = NAN;
 	AS3_SELF(self);
+	if (self->_skew) {
+		DisplayObject_lA = self->_ma, DisplayObject_lB = self->_mb, DisplayObject_lC = self->_mc, DisplayObject_lD = self->_md;
+		return;
+	}
 	if (self->_rotation == 0) {
 		DisplayObject_lA = self->scaleX, DisplayObject_lB = 0, DisplayObject_lC = 0, DisplayObject_lD = self->scaleY;
 		return;
 	}
-	r = ((Number)(self->_rotation * Math_PI) / 180);
-	cos_ = cos(r);
-	sin_ = sin(r);
-	DisplayObject_lA = (cos_ * self->scaleX), DisplayObject_lB = (sin_ * self->scaleX), DisplayObject_lC = ((-sin_) * self->scaleY), DisplayObject_lD = (cos_ * self->scaleY);
+	DisplayObject_lA = (self->_rotCos * self->scaleX), DisplayObject_lB = (self->_rotSin * self->scaleX), DisplayObject_lC = ((-self->_rotSin) * self->scaleY), DisplayObject_lD = (self->_rotCos * self->scaleY);
 }
 
 void DisplayObject_concatenatedNow(DisplayObject *self)
@@ -604,22 +662,21 @@ void DisplayObject_addBoundsAsChild(DisplayObject *self, Number a, Number b, Num
 	Number lb = NAN;
 	Number lc = NAN;
 	Number ld = NAN;
-	Number rad = NAN;
-	Number cos_ = NAN;
-	Number sin_ = NAN;
 	AS3_SELF(self);
 	la = self->scaleX;
 	lb = 0;
 	lc = 0;
 	ld = self->scaleY;
-	if (self->_rotation != 0) {
-		rad = ((Number)(self->_rotation * Math_PI) / 180);
-		cos_ = cos(rad);
-		sin_ = sin(rad);
-		la = (cos_ * self->scaleX);
-		lb = (sin_ * self->scaleX);
-		lc = ((-sin_) * self->scaleY);
-		ld = (cos_ * self->scaleY);
+	if (self->_skew) {
+		la = self->_ma;
+		lb = self->_mb;
+		lc = self->_mc;
+		ld = self->_md;
+	} else if (self->_rotation != 0) {
+		la = (self->_rotCos * self->scaleX);
+		lb = (self->_rotSin * self->scaleX);
+		lc = ((-self->_rotSin) * self->scaleY);
+		ld = (self->_rotCos * self->scaleY);
 	}
 	V_DisplayObject_addBounds(self, ((la * a) + (lb * c)), ((la * b) + (lb * d)), ((lc * a) + (ld * c)), ((lc * b) + (ld * d)), (((self->x * a) + (self->y * c)) + tx), (((self->x * b) + (self->y * d)) + ty));
 }
@@ -627,18 +684,16 @@ void DisplayObject_addBoundsAsChild(DisplayObject *self, Number a, Number b, Num
 /* the bounds through this object's own matrix only (width, height) */
 void DisplayObject_addBoundsLocal(DisplayObject *self)
 {
-	Number rad = NAN;
-	Number cos_ = NAN;
-	Number sin_ = NAN;
 	AS3_SELF(self);
+	if (self->_skew) {
+		V_DisplayObject_addBounds(self, self->_ma, self->_mb, self->_mc, self->_md, self->x, self->y);
+		return;
+	}
 	if (self->_rotation == 0) {
 		V_DisplayObject_addBounds(self, self->scaleX, 0, 0, self->scaleY, self->x, self->y);
 		return;
 	}
-	rad = ((Number)(self->_rotation * Math_PI) / 180);
-	cos_ = cos(rad);
-	sin_ = sin(rad);
-	V_DisplayObject_addBounds(self, (cos_ * self->scaleX), (sin_ * self->scaleX), ((-sin_) * self->scaleY), (cos_ * self->scaleY), self->x, self->y);
+	V_DisplayObject_addBounds(self, (self->_rotCos * self->scaleX), (self->_rotSin * self->scaleX), ((-self->_rotSin) * self->scaleY), (self->_rotCos * self->scaleY), self->x, self->y);
 }
 
 /* one measure: what was being added up around it is kept (a contentRect may measure another object) */
@@ -710,22 +765,55 @@ As3List *DisplayObject_unionBounds(As3List *a, As3List *b)
 
 Rectangle *DisplayObject_getBounds(DisplayObject *self, DisplayObject *targetCoordinateSpace)
 {
-	As3List *m = NULL;
-	As3List *b = NULL;
-	As3List *_t1;
+	bool ok = false;
+	Number a = NAN;
+	Number b = NAN;
+	Number c = NAN;
+	Number d = NAN;
+	Number tx = NAN;
+	Number ty = NAN;
+	Number det = NAN;
+	Number ia = NAN;
+	Number ib = NAN;
+	Number ic = NAN;
+	Number id = NAN;
+	Number itx = NAN;
+	Number ity = NAN;
 	AS3_SELF(self);
 	/* null is the object's own space, as itself (Ruffle: the object when the argument is not one). It was */
 	/* the stage's space (code scan KS-66) */
 	if ((targetCoordinateSpace == NULL) || (targetCoordinateSpace == self)) {
-		m = LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num(0), any_num(0));
+		ok = DisplayObject_boundsMeasure((DisplayObject *)self, 0, 1, 0, 0, 1, 0, 0);
 	} else {
-		m = (_t1 = DisplayObject_concatenatedMatrix((DisplayObject *)self), DisplayObject_concatMatrix(_t1, DisplayObject_invertMatrix(DisplayObject_concatenatedMatrix((DisplayObject *)targetCoordinateSpace))));
+		DisplayObject_concatenatedNow((DisplayObject *)self);
+		a = DisplayObject_cA;
+		b = DisplayObject_cB;
+		c = DisplayObject_cC;
+		d = DisplayObject_cD;
+		tx = DisplayObject_cX;
+		ty = DisplayObject_cY;
+		DisplayObject_concatenatedNow((DisplayObject *)targetCoordinateSpace);
+		det = ((DisplayObject_cA * DisplayObject_cD) - (DisplayObject_cB * DisplayObject_cC));
+		ia = 0;
+		ib = 0;
+		ic = 0;
+		id = 0;
+		itx = (-DisplayObject_cX);
+		ity = (-DisplayObject_cY);
+		if (det != 0) {
+			ia = ((Number)DisplayObject_cD / det);
+			ib = ((Number)(-DisplayObject_cB) / det);
+			ic = ((Number)(-DisplayObject_cC) / det);
+			id = ((Number)DisplayObject_cA / det);
+			itx = (-(((ia * DisplayObject_cX) + (ic * DisplayObject_cY))));
+			ity = (-(((ib * DisplayObject_cX) + (id * DisplayObject_cY))));
+		}
+		ok = DisplayObject_boundsMeasure((DisplayObject *)self, 0, ((a * ia) + (b * ic)), ((a * ib) + (b * id)), ((c * ia) + (d * ic)), ((c * ib) + (d * id)), (((tx * ia) + (ty * ic)) + itx), (((tx * ib) + (ty * id)) + ity));
 	}
-	b = DisplayObject_boundsThrough((DisplayObject *)self, m);
-	if (b == NULL) {
+	if (!ok) {
 		return Rectangle_alloc(0, 0, 0, 0);
 	}
-	return Rectangle_alloc(any_to_num(List_get(b, 0)), any_to_num(List_get(b, 1)), (any_to_num(List_get(b, 2)) - any_to_num(List_get(b, 0))), (any_to_num(List_get(b, 3)) - any_to_num(List_get(b, 1))));
+	return Rectangle_alloc(DisplayObject_measL, DisplayObject_measT, (DisplayObject_measR - DisplayObject_measL), (DisplayObject_measB - DisplayObject_measT));
 	return NULL;
 }
 
@@ -770,13 +858,202 @@ void DisplayObject_set_height(DisplayObject *self, Number value)
 	}
 }
 
+/* Transform stage coordinates into this object's local space without heap allocation. */
+/* Returns false when any ancestor is collapsed (zero scale or singular matrix). */
+bool DisplayObject_stageToLocalXY(DisplayObject *self, Number sx, Number sy)
+{
+	Number ax = NAN;
+	Number ay = NAN;
+	Number tx = NAN;
+	Number ty = NAN;
+	Number ma = NAN;
+	Number mb = NAN;
+	Number mc = NAN;
+	Number md = NAN;
+	Number mtx = NAN;
+	Number mty = NAN;
+	bool rotated = false;
+	DisplayObject *p = NULL;
+	Number na = NAN;
+	Number nb = NAN;
+	Number nc = NAN;
+	Number nd = NAN;
+	Number nx = NAN;
+	Number ny = NAN;
+	Number rna = NAN;
+	Number rnb = NAN;
+	Number rnc = NAN;
+	Number rnd = NAN;
+	Number rnx = NAN;
+	Number rny = NAN;
+	Number det = NAN;
+	Number dx = NAN;
+	Number dy = NAN;
+	AS3_SELF(self);
+	ax = 1;
+	ay = 1;
+	tx = 0;
+	ty = 0;
+	ma = 1;
+	mb = 0;
+	mc = 0;
+	md = 1;
+	mtx = 0;
+	mty = 0;
+	rotated = false;
+	for (p = self; p != NULL; p = (DisplayObject *)AS3_NN(DisplayObject *, p)->_parent) {
+		if (AS3_NN(DisplayObject *, p)->_skew) {
+			if (((AS3_NN(DisplayObject *, p)->_ma * AS3_NN(DisplayObject *, p)->_md) - (AS3_NN(DisplayObject *, p)->_mb * AS3_NN(DisplayObject *, p)->_mc)) == 0) {
+				return false;
+			}
+			if (!rotated) {
+				ma = ax;
+				mb = 0;
+				mc = 0;
+				md = ay;
+				mtx = tx;
+				mty = ty;
+				rotated = true;
+			}
+			na = ((ma * AS3_NN(DisplayObject *, p)->_ma) + (mb * AS3_NN(DisplayObject *, p)->_mc));
+			nb = ((ma * AS3_NN(DisplayObject *, p)->_mb) + (mb * AS3_NN(DisplayObject *, p)->_md));
+			nc = ((mc * AS3_NN(DisplayObject *, p)->_ma) + (md * AS3_NN(DisplayObject *, p)->_mc));
+			nd = ((mc * AS3_NN(DisplayObject *, p)->_mb) + (md * AS3_NN(DisplayObject *, p)->_md));
+			nx = (((mtx * AS3_NN(DisplayObject *, p)->_ma) + (mty * AS3_NN(DisplayObject *, p)->_mc)) + AS3_NN(DisplayObject *, p)->x);
+			ny = (((mtx * AS3_NN(DisplayObject *, p)->_mb) + (mty * AS3_NN(DisplayObject *, p)->_md)) + AS3_NN(DisplayObject *, p)->y);
+			ma = na;
+			mb = nb;
+			mc = nc;
+			md = nd;
+			mtx = nx;
+			mty = ny;
+		} else {
+			if ((AS3_NN(DisplayObject *, p)->scaleX == 0) || (AS3_NN(DisplayObject *, p)->scaleY == 0)) {
+				return false;
+			}
+			if (!rotated && (AS3_NN(DisplayObject *, p)->_rotation == 0)) {
+				ax *= AS3_NN(DisplayObject *, p)->scaleX;
+				ay *= AS3_NN(DisplayObject *, p)->scaleY;
+				tx = ((tx * AS3_NN(DisplayObject *, p)->scaleX) + AS3_NN(DisplayObject *, p)->x);
+				ty = ((ty * AS3_NN(DisplayObject *, p)->scaleY) + AS3_NN(DisplayObject *, p)->y);
+			} else {
+				if (!rotated) {
+					ma = ax;
+					mb = 0;
+					mc = 0;
+					md = ay;
+					mtx = tx;
+					mty = ty;
+					rotated = true;
+				}
+				DisplayObject_localNow((DisplayObject *)p);
+				rna = ((ma * DisplayObject_lA) + (mb * DisplayObject_lC));
+				rnb = ((ma * DisplayObject_lB) + (mb * DisplayObject_lD));
+				rnc = ((mc * DisplayObject_lA) + (md * DisplayObject_lC));
+				rnd = ((mc * DisplayObject_lB) + (md * DisplayObject_lD));
+				rnx = (((mtx * DisplayObject_lA) + (mty * DisplayObject_lC)) + AS3_NN(DisplayObject *, p)->x);
+				rny = (((mtx * DisplayObject_lB) + (mty * DisplayObject_lD)) + AS3_NN(DisplayObject *, p)->y);
+				ma = rna;
+				mb = rnb;
+				mc = rnc;
+				md = rnd;
+				mtx = rnx;
+				mty = rny;
+			}
+		}
+	}
+	if (!rotated) {
+		DisplayObject_hitLocalX = ((Number)((sx - tx)) / ax);
+		DisplayObject_hitLocalY = ((Number)((sy - ty)) / ay);
+		return true;
+	}
+	det = ((ma * md) - (mb * mc));
+	if (det == 0) {
+		return false;
+	}
+	dx = (sx - mtx);
+	dy = (sy - mty);
+	DisplayObject_hitLocalX = ((Number)(((md * dx) - (mc * dy))) / det);
+	DisplayObject_hitLocalY = ((Number)((((-mb) * dx) + (ma * dy))) / det);
+	return true;
+	return false;
+}
+
+bool DisplayObject_contentHitTest(DisplayObject *self, Number lx, Number ly)
+{
+	AS3_SELF(self);
+	if (!(V_DisplayObject_contentBox(self))) {
+		return false;
+	}
+	return ((((lx >= DisplayObject_boxL) && (lx < DisplayObject_boxR)) && (ly >= DisplayObject_boxT)) && (ly < DisplayObject_boxB));
+	return false;
+}
+
+bool DisplayObject_hitTestLocal(DisplayObject *self, Number lx, Number ly)
+{
+	AS3_SELF(self);
+	return V_DisplayObject_contentHitTest(self, lx, ly);
+	return false;
+}
+
+bool DisplayObject_hitTestFromParent(DisplayObject *self, Number px, Number py)
+{
+	Number lx = NAN;
+	Number ly = NAN;
+	Number det = NAN;
+	Number sdx = NAN;
+	Number sdy = NAN;
+	Number dx = NAN;
+	Number dy = NAN;
+	AS3_SELF(self);
+	if (self->_skew) {
+		det = ((self->_ma * self->_md) - (self->_mb * self->_mc));
+		if (det == 0) {
+			return false;
+		}
+		sdx = (px - self->x);
+		sdy = (py - self->y);
+		lx = ((Number)(((self->_md * sdx) - (self->_mc * sdy))) / det);
+		ly = ((Number)((((-self->_mb) * sdx) + (self->_ma * sdy))) / det);
+	} else {
+		if ((self->scaleX == 0) || (self->scaleY == 0)) {
+			return false;
+		}
+		if (self->_rotation == 0) {
+			lx = ((Number)((px - self->x)) / self->scaleX);
+			ly = ((Number)((py - self->y)) / self->scaleY);
+		} else {
+			dx = (px - self->x);
+			dy = (py - self->y);
+			lx = ((Number)(((dx * self->_rotCos) + (dy * self->_rotSin))) / self->scaleX);
+			ly = ((Number)((((-dx) * self->_rotSin) + (dy * self->_rotCos))) / self->scaleY);
+		}
+	}
+	return V_DisplayObject_hitTestLocal(self, lx, ly);
+	return false;
+}
+
+/* Does (px, py) in this object's parent space fall inside this object's bounds? */
+/* Zero allocation; matches boundsThrough(localMatrix()). */
+bool DisplayObject_hitTestBoundsFromParent(DisplayObject *self, Number px, Number py)
+{
+	AS3_SELF(self);
+	return ((((DisplayObject_boundsMeasure((DisplayObject *)self, 2, 0, 0, 0, 0, 0, 0) && (px >= DisplayObject_measL)) && (px < DisplayObject_measR)) && (py >= DisplayObject_measT)) && (py < DisplayObject_measB));
+	return false;
+}
+
 /* shapeFlag is taken as false: the bounding box decides */
 bool DisplayObject_hitTestPoint(DisplayObject *self, Number x, Number y, bool shapeFlag)
 {
-	As3List *b = NULL;
 	AS3_SELF(self);
-	b = DisplayObject_boundsThrough((DisplayObject *)self, DisplayObject_concatenatedMatrix((DisplayObject *)self));
-	return (((((b != NULL) && (x >= any_to_num(List_get(b, 0)))) && (x < any_to_num(List_get(b, 2)))) && (y >= any_to_num(List_get(b, 1)))) && (y < any_to_num(List_get(b, 3))));
+	if (shapeFlag) {
+		if (!(DisplayObject_stageToLocalXY((DisplayObject *)self, x, y))) {
+			return false;
+		}
+		return V_DisplayObject_hitTestLocal(self, DisplayObject_hitLocalX, DisplayObject_hitLocalY);
+	}
+	DisplayObject_concatenatedNow((DisplayObject *)self);
+	return ((((DisplayObject_boundsMeasure((DisplayObject *)self, 0, DisplayObject_cA, DisplayObject_cB, DisplayObject_cC, DisplayObject_cD, DisplayObject_cX, DisplayObject_cY) && (x >= DisplayObject_measL)) && (x < DisplayObject_measR)) && (y >= DisplayObject_measT)) && (y < DisplayObject_measB));
 	return false;
 }
 
@@ -1135,12 +1412,27 @@ void DisplayObject_drawOnto(DisplayObject *self, BitmapData *target, bool hasMat
 
 bool DisplayObject_hitTestObject(DisplayObject *self, DisplayObject *obj)
 {
-	As3List *a = NULL;
-	As3List *b = NULL;
+	Number al = NAN;
+	Number at = NAN;
+	Number ar = NAN;
+	Number ab = NAN;
 	AS3_SELF(self);
-	a = DisplayObject_boundsThrough((DisplayObject *)self, DisplayObject_concatenatedMatrix((DisplayObject *)self));
-	b = DisplayObject_boundsThrough((DisplayObject *)obj, DisplayObject_concatenatedMatrix((DisplayObject *)obj));
-	return ((((((a != NULL) && (b != NULL)) && (any_to_num(List_get(a, 0)) < any_to_num(List_get(b, 2)))) && (any_to_num(List_get(b, 0)) < any_to_num(List_get(a, 2)))) && (any_to_num(List_get(a, 1)) < any_to_num(List_get(b, 3)))) && (any_to_num(List_get(b, 1)) < any_to_num(List_get(a, 3))));
+	if (obj == NULL) {
+		return false;
+	}
+	DisplayObject_concatenatedNow((DisplayObject *)self);
+	if (!(DisplayObject_boundsMeasure((DisplayObject *)self, 0, DisplayObject_cA, DisplayObject_cB, DisplayObject_cC, DisplayObject_cD, DisplayObject_cX, DisplayObject_cY))) {
+		return false;
+	}
+	al = DisplayObject_measL;
+	at = DisplayObject_measT;
+	ar = DisplayObject_measR;
+	ab = DisplayObject_measB;
+	DisplayObject_concatenatedNow((DisplayObject *)obj);
+	if (!(DisplayObject_boundsMeasure((DisplayObject *)obj, 0, DisplayObject_cA, DisplayObject_cB, DisplayObject_cC, DisplayObject_cD, DisplayObject_cX, DisplayObject_cY))) {
+		return false;
+	}
+	return ((((al < DisplayObject_measR) && (DisplayObject_measL < ar)) && (at < DisplayObject_measB)) && (DisplayObject_measT < ab));
 	return false;
 }
 
@@ -1156,6 +1448,13 @@ void DisplayObject_fields(DisplayObject *self)
 	self->cacheAsBitmap = false;
 	self->_maskLayer = false;
 	self->_rotation = 0;
+	self->_rotCos = 1;
+	self->_rotSin = 0;
+	self->_skew = false;
+	self->_ma = 1;
+	self->_mb = 0;
+	self->_mc = 0;
+	self->_md = 1;
 	AS3_STORE_FIELD(const char *, self, self->blendMode, "normal");
 	AS3_STORE_FIELD(As3List *, self, self->filters, List_new());
 	self->opaqueBackground = ANY_NULL;

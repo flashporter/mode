@@ -8,11 +8,13 @@ bool flash_ui_Mouse__hidden = false;
 
 const As3Class flash_ui_Mouse_class = {
 	"Mouse", NULL, (void *(*)(void))flash_ui_Mouse_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 flash_ui_Mouse *flash_ui_Mouse_new(void)
 {
-	flash_ui_Mouse *self = as3_alloc_obj(sizeof *self);
+	flash_ui_Mouse *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &flash_ui_Mouse_class;
 	flash_ui_Mouse_fields((flash_ui_Mouse *)self);
 	flash_ui_Mouse_ctor(self);

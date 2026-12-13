@@ -12,14 +12,20 @@ static const GameVT Timer_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Timer_gcRefs[] = {
+	{(uint16_t)offsetof(Timer, _listeners), 1},
+	{(uint16_t)offsetof(Timer, _dispatchTarget), 1},
+};
 const As3Class Timer_class = {
 	"Timer", &EventDispatcher_class, NULL,
 	.gvt = &Timer_gvt,
+	.gcRefs = Timer_gcRefs,
+	.gcRefCount = 2,
 };
 
 Timer *Timer_new(Number delay, int32_t repeatCount)
 {
-	Timer *self = as3_alloc_obj(sizeof *self);
+	Timer *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Timer_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	Timer_fields((Timer *)self);

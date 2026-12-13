@@ -24,16 +24,50 @@ static const GameVT Enemy_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef Enemy_gcRefs[] = {
+	{(uint16_t)offsetof(Enemy, cameras), 0},
+	{(uint16_t)offsetof(Enemy, velocity), 0},
+	{(uint16_t)offsetof(Enemy, acceleration), 0},
+	{(uint16_t)offsetof(Enemy, drag), 0},
+	{(uint16_t)offsetof(Enemy, maxVelocity), 0},
+	{(uint16_t)offsetof(Enemy, scrollFactor), 0},
+	{(uint16_t)offsetof(Enemy, _point), 0},
+	{(uint16_t)offsetof(Enemy, _rect), 0},
+	{(uint16_t)offsetof(Enemy, last), 0},
+	{(uint16_t)offsetof(Enemy, path), 0},
+	{(uint16_t)offsetof(Enemy, origin), 0},
+	{(uint16_t)offsetof(Enemy, offset), 0},
+	{(uint16_t)offsetof(Enemy, scale), 0},
+	{(uint16_t)offsetof(Enemy, blend), 0},
+	{(uint16_t)offsetof(Enemy, framePixels), 0},
+	{(uint16_t)offsetof(Enemy, _animations), 0},
+	{(uint16_t)offsetof(Enemy, _curAnim), 0},
+	{(uint16_t)offsetof(Enemy, _callback), 1},
+	{(uint16_t)offsetof(Enemy, _pixels), 0},
+	{(uint16_t)offsetof(Enemy, _flashPoint), 0},
+	{(uint16_t)offsetof(Enemy, _flashRect), 0},
+	{(uint16_t)offsetof(Enemy, _flashRect2), 0},
+	{(uint16_t)offsetof(Enemy, _flashPointZero), 0},
+	{(uint16_t)offsetof(Enemy, _colorTransform), 0},
+	{(uint16_t)offsetof(Enemy, _matrix), 0},
+	{(uint16_t)offsetof(Enemy, _player), 0},
+	{(uint16_t)offsetof(Enemy, _bullets), 0},
+	{(uint16_t)offsetof(Enemy, _gibs), 0},
+	{(uint16_t)offsetof(Enemy, _jets), 0},
+	{(uint16_t)offsetof(Enemy, _playerMidpoint), 0},
+};
 const As3Class Enemy_class = {
 	"Enemy", &FlxSprite_class, (void *(*)(void))Enemy_new,
 	.gvt = &Enemy_gvt,
+	.gcRefs = Enemy_gcRefs,
+	.gcRefCount = 30,
 };
 
 Enemy *Enemy_new(void)
 {
 	if (!Enemy_inited)
 		Enemy_static_init();
-	Enemy *self = as3_alloc_obj(sizeof *self);
+	Enemy *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Enemy_class;
 	self->x = NAN;
 	self->y = NAN;

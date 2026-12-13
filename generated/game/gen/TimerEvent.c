@@ -7,14 +7,21 @@ const char *TimerEvent_TIMER_COMPLETE = "timerComplete";
 static const GameVT TimerEvent_gvt = {
 	.Event_clone = (void *)TimerEvent_clone,
 };
+static const As3GcRef TimerEvent_gcRefs[] = {
+	{(uint16_t)offsetof(TimerEvent, type), 0},
+	{(uint16_t)offsetof(TimerEvent, target), 1},
+	{(uint16_t)offsetof(TimerEvent, currentTarget), 1},
+};
 const As3Class TimerEvent_class = {
 	"TimerEvent", &Event_class, NULL,
 	.gvt = &TimerEvent_gvt,
+	.gcRefs = TimerEvent_gcRefs,
+	.gcRefCount = 3,
 };
 
 TimerEvent *TimerEvent_new(const char *type, bool bubbles, bool cancelable)
 {
-	TimerEvent *self = as3_alloc_obj(sizeof *self);
+	TimerEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TimerEvent_class;
 	Event_fields((Event *)self);
 	TimerEvent_fields((TimerEvent *)self);

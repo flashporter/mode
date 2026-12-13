@@ -6,11 +6,13 @@ const char *Context3DProgramType_FRAGMENT = "fragment";
 
 const As3Class Context3DProgramType_class = {
 	"Context3DProgramType", NULL, (void *(*)(void))Context3DProgramType_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 Context3DProgramType *Context3DProgramType_new(void)
 {
-	Context3DProgramType *self = as3_alloc_obj(sizeof *self);
+	Context3DProgramType *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Context3DProgramType_class;
 	Context3DProgramType_fields((Context3DProgramType *)self);
 	Context3DProgramType_ctor(self);

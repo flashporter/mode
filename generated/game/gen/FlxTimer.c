@@ -1,13 +1,18 @@
 /* org/flixel/FlxTimer.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef FlxTimer_gcRefs[] = {
+	{(uint16_t)offsetof(FlxTimer, _callback), 1},
+};
 const As3Class FlxTimer_class = {
 	"FlxTimer", NULL, (void *(*)(void))FlxTimer_new,
+	.gcRefs = FlxTimer_gcRefs,
+	.gcRefCount = 1,
 };
 
 FlxTimer *FlxTimer_new(void)
 {
-	FlxTimer *self = as3_alloc_obj(sizeof *self);
+	FlxTimer *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxTimer_class;
 	self->time_ = NAN;
 	AS3_STORE_WB_ANY(self->_callback, ANY_NULL);

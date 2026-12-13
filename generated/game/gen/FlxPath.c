@@ -1,13 +1,20 @@
 /* org/flixel/FlxPath.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef FlxPath_gcRefs[] = {
+	{(uint16_t)offsetof(FlxPath, nodes), 0},
+	{(uint16_t)offsetof(FlxPath, debugScrollFactor), 0},
+	{(uint16_t)offsetof(FlxPath, _point), 0},
+};
 const As3Class FlxPath_class = {
 	"FlxPath", NULL, NULL,
+	.gcRefs = FlxPath_gcRefs,
+	.gcRefCount = 3,
 };
 
 FlxPath *FlxPath_new(As3List *Nodes)
 {
-	FlxPath *self = as3_alloc_obj(sizeof *self);
+	FlxPath *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxPath_class;
 	FlxPath_ctor(self, Nodes);
 	return self;

@@ -35,6 +35,8 @@ static const GameVT FlxGame_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -47,16 +49,53 @@ static const GameVT FlxGame_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef FlxGame_gcRefs[] = {
+	{(uint16_t)offsetof(FlxGame, _listeners), 1},
+	{(uint16_t)offsetof(FlxGame, _dispatchTarget), 1},
+	{(uint16_t)offsetof(FlxGame, name), 0},
+	{(uint16_t)offsetof(FlxGame, _mask), 0},
+	{(uint16_t)offsetof(FlxGame, _maskOwner), 0},
+	{(uint16_t)offsetof(FlxGame, _parent), 0},
+	{(uint16_t)offsetof(FlxGame, loadedBy), 0},
+	{(uint16_t)offsetof(FlxGame, blendMode), 0},
+	{(uint16_t)offsetof(FlxGame, filters), 0},
+	{(uint16_t)offsetof(FlxGame, scrollRect), 0},
+	{(uint16_t)offsetof(FlxGame, opaqueBackground), 1},
+	{(uint16_t)offsetof(FlxGame, accessibilityProperties), 1},
+	{(uint16_t)offsetof(FlxGame, scale9Grid), 0},
+	{(uint16_t)offsetof(FlxGame, _cacheBd), 0},
+	{(uint16_t)offsetof(FlxGame, _cacheM), 0},
+	{(uint16_t)offsetof(FlxGame, _ct), 0},
+	{(uint16_t)offsetof(FlxGame, focusRect), 1},
+	{(uint16_t)offsetof(FlxGame, contextMenu), 1},
+	{(uint16_t)offsetof(FlxGame, _children), 0},
+	{(uint16_t)offsetof(FlxGame, hitArea), 0},
+	{(uint16_t)offsetof(FlxGame, soundTransform), 1},
+	{(uint16_t)offsetof(FlxGame, _graphics), 0},
+	{(uint16_t)offsetof(FlxGame, _state), 0},
+	{(uint16_t)offsetof(FlxGame, _mouse), 0},
+	{(uint16_t)offsetof(FlxGame, _iState), 0},
+	{(uint16_t)offsetof(FlxGame, _requestedState), 0},
+	{(uint16_t)offsetof(FlxGame, _focus), 0},
+	{(uint16_t)offsetof(FlxGame, _soundTray), 0},
+	{(uint16_t)offsetof(FlxGame, _soundTrayBars), 0},
+	{(uint16_t)offsetof(FlxGame, _debugger), 0},
+	{(uint16_t)offsetof(FlxGame, _replay), 0},
+	{(uint16_t)offsetof(FlxGame, _replayCancelKeys), 0},
+	{(uint16_t)offsetof(FlxGame, _replayCallback), 1},
+};
 const As3Class FlxGame_class = {
 	"FlxGame", &Sprite_class, NULL,
 	.gvt = &FlxGame_gvt,
+	.gcRefs = FlxGame_gcRefs,
+	.gcRefCount = 33,
 };
 
 FlxGame *FlxGame_new(uint32_t GameSizeX, uint32_t GameSizeY, const void *InitialState, Number Zoom, uint32_t GameFramerate, uint32_t FlashFramerate, bool UseSystemCursor)
 {
 	if (!FlxGame_inited)
 		FlxGame_static_init();
-	FlxGame *self = as3_alloc_obj(sizeof *self);
+	FlxGame *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxGame_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

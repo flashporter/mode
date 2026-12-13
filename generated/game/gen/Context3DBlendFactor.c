@@ -14,11 +14,13 @@ const char *Context3DBlendFactor_ONE_MINUS_DESTINATION_COLOR = "oneMinusDestinat
 
 const As3Class Context3DBlendFactor_class = {
 	"Context3DBlendFactor", NULL, (void *(*)(void))Context3DBlendFactor_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 Context3DBlendFactor *Context3DBlendFactor_new(void)
 {
-	Context3DBlendFactor *self = as3_alloc_obj(sizeof *self);
+	Context3DBlendFactor *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Context3DBlendFactor_class;
 	Context3DBlendFactor_fields((Context3DBlendFactor *)self);
 	Context3DBlendFactor_ctor(self);

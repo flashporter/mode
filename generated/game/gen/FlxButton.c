@@ -25,16 +25,55 @@ static const GameVT FlxButton_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef FlxButton_gcRefs[] = {
+	{(uint16_t)offsetof(FlxButton, cameras), 0},
+	{(uint16_t)offsetof(FlxButton, velocity), 0},
+	{(uint16_t)offsetof(FlxButton, acceleration), 0},
+	{(uint16_t)offsetof(FlxButton, drag), 0},
+	{(uint16_t)offsetof(FlxButton, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxButton, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxButton, _point), 0},
+	{(uint16_t)offsetof(FlxButton, _rect), 0},
+	{(uint16_t)offsetof(FlxButton, last), 0},
+	{(uint16_t)offsetof(FlxButton, path), 0},
+	{(uint16_t)offsetof(FlxButton, origin), 0},
+	{(uint16_t)offsetof(FlxButton, offset), 0},
+	{(uint16_t)offsetof(FlxButton, scale), 0},
+	{(uint16_t)offsetof(FlxButton, blend), 0},
+	{(uint16_t)offsetof(FlxButton, framePixels), 0},
+	{(uint16_t)offsetof(FlxButton, _animations), 0},
+	{(uint16_t)offsetof(FlxButton, _curAnim), 0},
+	{(uint16_t)offsetof(FlxButton, _callback), 1},
+	{(uint16_t)offsetof(FlxButton, _pixels), 0},
+	{(uint16_t)offsetof(FlxButton, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxButton, _flashRect), 0},
+	{(uint16_t)offsetof(FlxButton, _flashRect2), 0},
+	{(uint16_t)offsetof(FlxButton, _flashPointZero), 0},
+	{(uint16_t)offsetof(FlxButton, _colorTransform), 0},
+	{(uint16_t)offsetof(FlxButton, _matrix), 0},
+	{(uint16_t)offsetof(FlxButton, label), 0},
+	{(uint16_t)offsetof(FlxButton, labelOffset), 0},
+	{(uint16_t)offsetof(FlxButton, onUp), 1},
+	{(uint16_t)offsetof(FlxButton, onDown), 1},
+	{(uint16_t)offsetof(FlxButton, onOver), 1},
+	{(uint16_t)offsetof(FlxButton, onOut), 1},
+	{(uint16_t)offsetof(FlxButton, soundOver), 0},
+	{(uint16_t)offsetof(FlxButton, soundOut), 0},
+	{(uint16_t)offsetof(FlxButton, soundDown), 0},
+	{(uint16_t)offsetof(FlxButton, soundUp), 0},
+};
 const As3Class FlxButton_class = {
 	"FlxButton", &FlxSprite_class, NULL,
 	.gvt = &FlxButton_gvt,
+	.gcRefs = FlxButton_gcRefs,
+	.gcRefCount = 35,
 };
 
 FlxButton *FlxButton_new(Number X, Number Y, const char *Label, Any OnClick)
 {
 	if (!FlxButton_inited)
 		FlxButton_static_init();
-	FlxButton *self = as3_alloc_obj(sizeof *self);
+	FlxButton *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxButton_class;
 	self->x = NAN;
 	self->y = NAN;

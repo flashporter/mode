@@ -19,16 +19,45 @@ static const GameVT FlxTileblock_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef FlxTileblock_gcRefs[] = {
+	{(uint16_t)offsetof(FlxTileblock, cameras), 0},
+	{(uint16_t)offsetof(FlxTileblock, velocity), 0},
+	{(uint16_t)offsetof(FlxTileblock, acceleration), 0},
+	{(uint16_t)offsetof(FlxTileblock, drag), 0},
+	{(uint16_t)offsetof(FlxTileblock, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxTileblock, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxTileblock, _point), 0},
+	{(uint16_t)offsetof(FlxTileblock, _rect), 0},
+	{(uint16_t)offsetof(FlxTileblock, last), 0},
+	{(uint16_t)offsetof(FlxTileblock, path), 0},
+	{(uint16_t)offsetof(FlxTileblock, origin), 0},
+	{(uint16_t)offsetof(FlxTileblock, offset), 0},
+	{(uint16_t)offsetof(FlxTileblock, scale), 0},
+	{(uint16_t)offsetof(FlxTileblock, blend), 0},
+	{(uint16_t)offsetof(FlxTileblock, framePixels), 0},
+	{(uint16_t)offsetof(FlxTileblock, _animations), 0},
+	{(uint16_t)offsetof(FlxTileblock, _curAnim), 0},
+	{(uint16_t)offsetof(FlxTileblock, _callback), 1},
+	{(uint16_t)offsetof(FlxTileblock, _pixels), 0},
+	{(uint16_t)offsetof(FlxTileblock, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxTileblock, _flashRect), 0},
+	{(uint16_t)offsetof(FlxTileblock, _flashRect2), 0},
+	{(uint16_t)offsetof(FlxTileblock, _flashPointZero), 0},
+	{(uint16_t)offsetof(FlxTileblock, _colorTransform), 0},
+	{(uint16_t)offsetof(FlxTileblock, _matrix), 0},
+};
 const As3Class FlxTileblock_class = {
 	"FlxTileblock", &FlxSprite_class, NULL,
 	.gvt = &FlxTileblock_gvt,
+	.gcRefs = FlxTileblock_gcRefs,
+	.gcRefCount = 25,
 };
 
 FlxTileblock *FlxTileblock_new(int32_t X, int32_t Y, uint32_t Width, uint32_t Height)
 {
 	if (!FlxTileblock_inited)
 		FlxTileblock_static_init();
-	FlxTileblock *self = as3_alloc_obj(sizeof *self);
+	FlxTileblock *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxTileblock_class;
 	self->x = NAN;
 	self->y = NAN;

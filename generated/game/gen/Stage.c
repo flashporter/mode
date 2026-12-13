@@ -14,6 +14,8 @@ static const GameVT Stage_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)DisplayObject_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
@@ -26,16 +28,51 @@ static const GameVT Stage_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Stage_gcRefs[] = {
+	{(uint16_t)offsetof(Stage, _listeners), 1},
+	{(uint16_t)offsetof(Stage, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Stage, name), 0},
+	{(uint16_t)offsetof(Stage, _mask), 0},
+	{(uint16_t)offsetof(Stage, _maskOwner), 0},
+	{(uint16_t)offsetof(Stage, _parent), 0},
+	{(uint16_t)offsetof(Stage, loadedBy), 0},
+	{(uint16_t)offsetof(Stage, blendMode), 0},
+	{(uint16_t)offsetof(Stage, filters), 0},
+	{(uint16_t)offsetof(Stage, scrollRect), 0},
+	{(uint16_t)offsetof(Stage, opaqueBackground), 1},
+	{(uint16_t)offsetof(Stage, accessibilityProperties), 1},
+	{(uint16_t)offsetof(Stage, scale9Grid), 0},
+	{(uint16_t)offsetof(Stage, _cacheBd), 0},
+	{(uint16_t)offsetof(Stage, _cacheM), 0},
+	{(uint16_t)offsetof(Stage, _ct), 0},
+	{(uint16_t)offsetof(Stage, focusRect), 1},
+	{(uint16_t)offsetof(Stage, contextMenu), 1},
+	{(uint16_t)offsetof(Stage, _children), 0},
+	{(uint16_t)offsetof(Stage, scaleMode), 0},
+	{(uint16_t)offsetof(Stage, align), 0},
+	{(uint16_t)offsetof(Stage, quality), 0},
+	{(uint16_t)offsetof(Stage, displayState), 0},
+	{(uint16_t)offsetof(Stage, focus), 0},
+	{(uint16_t)offsetof(Stage, fullScreenSourceRect), 1},
+	{(uint16_t)offsetof(Stage, orientation), 0},
+	{(uint16_t)offsetof(Stage, deviceOrientation), 0},
+	{(uint16_t)offsetof(Stage, softKeyboardRect), 1},
+	{(uint16_t)offsetof(Stage, colorCorrection), 0},
+	{(uint16_t)offsetof(Stage, colorCorrectionSupport), 0},
+	{(uint16_t)offsetof(Stage, stage3Ds), 0},
+};
 const As3Class Stage_class = {
 	"Stage", &DisplayObjectContainer_class, NULL,
 	.gvt = &Stage_gvt,
+	.gcRefs = Stage_gcRefs,
+	.gcRefCount = 31,
 };
 
 Stage *Stage_new(int32_t width, int32_t height)
 {
 	if (!Stage_inited)
 		Stage_static_init();
-	Stage *self = as3_alloc_obj(sizeof *self);
+	Stage *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Stage_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

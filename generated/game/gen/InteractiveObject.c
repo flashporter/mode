@@ -14,6 +14,8 @@ static const GameVT InteractiveObject_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)DisplayObject_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObject_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObject_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObject_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
@@ -26,16 +28,38 @@ static const GameVT InteractiveObject_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef InteractiveObject_gcRefs[] = {
+	{(uint16_t)offsetof(InteractiveObject, _listeners), 1},
+	{(uint16_t)offsetof(InteractiveObject, _dispatchTarget), 1},
+	{(uint16_t)offsetof(InteractiveObject, name), 0},
+	{(uint16_t)offsetof(InteractiveObject, _mask), 0},
+	{(uint16_t)offsetof(InteractiveObject, _maskOwner), 0},
+	{(uint16_t)offsetof(InteractiveObject, _parent), 0},
+	{(uint16_t)offsetof(InteractiveObject, loadedBy), 0},
+	{(uint16_t)offsetof(InteractiveObject, blendMode), 0},
+	{(uint16_t)offsetof(InteractiveObject, filters), 0},
+	{(uint16_t)offsetof(InteractiveObject, scrollRect), 0},
+	{(uint16_t)offsetof(InteractiveObject, opaqueBackground), 1},
+	{(uint16_t)offsetof(InteractiveObject, accessibilityProperties), 1},
+	{(uint16_t)offsetof(InteractiveObject, scale9Grid), 0},
+	{(uint16_t)offsetof(InteractiveObject, _cacheBd), 0},
+	{(uint16_t)offsetof(InteractiveObject, _cacheM), 0},
+	{(uint16_t)offsetof(InteractiveObject, _ct), 0},
+	{(uint16_t)offsetof(InteractiveObject, focusRect), 1},
+	{(uint16_t)offsetof(InteractiveObject, contextMenu), 1},
+};
 const As3Class InteractiveObject_class = {
 	"InteractiveObject", &DisplayObject_class, (void *(*)(void))InteractiveObject_new,
 	.gvt = &InteractiveObject_gvt,
+	.gcRefs = InteractiveObject_gcRefs,
+	.gcRefCount = 18,
 };
 
 InteractiveObject *InteractiveObject_new(void)
 {
 	if (!InteractiveObject_inited)
 		InteractiveObject_static_init();
-	InteractiveObject *self = as3_alloc_obj(sizeof *self);
+	InteractiveObject *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &InteractiveObject_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

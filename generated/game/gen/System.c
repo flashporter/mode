@@ -5,11 +5,13 @@ bool System_useCodePage = false;
 
 const As3Class System_class = {
 	"System", NULL, (void *(*)(void))System_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 System *System_new(void)
 {
-	System *self = as3_alloc_obj(sizeof *self);
+	System *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &System_class;
 	System_fields((System *)self);
 	System_ctor(self);

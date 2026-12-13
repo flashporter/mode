@@ -6,11 +6,13 @@ const char *AntiAliasType_NORMAL = "normal";
 
 const As3Class AntiAliasType_class = {
 	"AntiAliasType", NULL, (void *(*)(void))AntiAliasType_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 AntiAliasType *AntiAliasType_new(void)
 {
-	AntiAliasType *self = as3_alloc_obj(sizeof *self);
+	AntiAliasType *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &AntiAliasType_class;
 	AntiAliasType_fields((AntiAliasType *)self);
 	AntiAliasType_ctor(self);

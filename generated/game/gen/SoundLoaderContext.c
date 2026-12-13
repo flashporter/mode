@@ -3,11 +3,13 @@
 
 const As3Class SoundLoaderContext_class = {
 	"SoundLoaderContext", NULL, NULL,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 SoundLoaderContext *SoundLoaderContext_new(Number bufferTime, bool checkPolicyFile)
 {
-	SoundLoaderContext *self = as3_alloc_obj(sizeof *self);
+	SoundLoaderContext *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SoundLoaderContext_class;
 	SoundLoaderContext_fields((SoundLoaderContext *)self);
 	SoundLoaderContext_ctor(self, bufferTime, checkPolicyFile);

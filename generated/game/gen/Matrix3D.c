@@ -1,13 +1,18 @@
 /* flash/geom/Matrix3D.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef Matrix3D_gcRefs[] = {
+	{(uint16_t)offsetof(Matrix3D, m), 0},
+};
 const As3Class Matrix3D_class = {
 	"Matrix3D", NULL, NULL,
+	.gcRefs = Matrix3D_gcRefs,
+	.gcRefCount = 1,
 };
 
 Matrix3D *Matrix3D_new(As3List *v)
 {
-	Matrix3D *self = as3_alloc_obj(sizeof *self);
+	Matrix3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Matrix3D_class;
 	Matrix3D_fields((Matrix3D *)self);
 	Matrix3D_ctor(self, v);

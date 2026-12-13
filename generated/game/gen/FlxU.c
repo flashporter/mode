@@ -3,11 +3,13 @@
 
 const As3Class FlxU_class = {
 	"FlxU", NULL, (void *(*)(void))FlxU_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 FlxU *FlxU_new(void)
 {
-	FlxU *self = as3_alloc_obj(sizeof *self);
+	FlxU *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxU_class;
 	FlxU_ctor(self);
 	return self;

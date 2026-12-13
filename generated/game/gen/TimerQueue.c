@@ -8,13 +8,15 @@ uint32_t TimerQueue__nextId = 1;
 
 const As3Class TimerQueue_class = {
 	"TimerQueue", NULL, (void *(*)(void))TimerQueue_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 TimerQueue *TimerQueue_new(void)
 {
 	if (!TimerQueue_inited)
 		TimerQueue_static_init();
-	TimerQueue *self = as3_alloc_obj(sizeof *self);
+	TimerQueue *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TimerQueue_class;
 	TimerQueue_fields((TimerQueue *)self);
 	TimerQueue_ctor(self);

@@ -13,14 +13,19 @@ static const GameVT FlxBasic_gvt = {
 	.FlxBasic_drawDebug = (void *)FlxBasic_drawDebug,
 	.FlxBasic_kill = (void *)FlxBasic_kill,
 };
+static const As3GcRef FlxBasic_gcRefs[] = {
+	{(uint16_t)offsetof(FlxBasic, cameras), 0},
+};
 const As3Class FlxBasic_class = {
 	"FlxBasic", NULL, (void *(*)(void))FlxBasic_new,
 	.gvt = &FlxBasic_gvt,
+	.gcRefs = FlxBasic_gcRefs,
+	.gcRefCount = 1,
 };
 
 FlxBasic *FlxBasic_new(void)
 {
-	FlxBasic *self = as3_alloc_obj(sizeof *self);
+	FlxBasic *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxBasic_class;
 	FlxBasic_ctor(self);
 	return self;

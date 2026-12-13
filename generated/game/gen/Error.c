@@ -1,13 +1,20 @@
 /* Error.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef Error_gcRefs[] = {
+	{(uint16_t)offsetof(Error, _dyn), 0},
+	{(uint16_t)offsetof(Error, message), 0},
+	{(uint16_t)offsetof(Error, name), 0},
+};
 const As3Class Error_class = {
 	"Error", NULL, NULL,
+	.gcRefs = Error_gcRefs,
+	.gcRefCount = 3,
 };
 
 Error *Error_new(const char *message, int32_t id)
 {
-	Error *self = as3_alloc_obj(sizeof *self);
+	Error *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Error_class;
 	Error_fields((Error *)self);
 	Error_ctor(self, message, id);

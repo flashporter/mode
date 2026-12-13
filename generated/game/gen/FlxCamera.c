@@ -19,14 +19,35 @@ static const GameVT FlxCamera_gvt = {
 	.FlxBasic_drawDebug = (void *)FlxBasic_drawDebug,
 	.FlxBasic_kill = (void *)FlxBasic_kill,
 };
+static const As3GcRef FlxCamera_gcRefs[] = {
+	{(uint16_t)offsetof(FlxCamera, cameras), 0},
+	{(uint16_t)offsetof(FlxCamera, target), 0},
+	{(uint16_t)offsetof(FlxCamera, deadzone), 0},
+	{(uint16_t)offsetof(FlxCamera, bounds), 0},
+	{(uint16_t)offsetof(FlxCamera, scroll), 0},
+	{(uint16_t)offsetof(FlxCamera, buffer), 0},
+	{(uint16_t)offsetof(FlxCamera, screen), 0},
+	{(uint16_t)offsetof(FlxCamera, _point), 0},
+	{(uint16_t)offsetof(FlxCamera, _flashBitmap), 0},
+	{(uint16_t)offsetof(FlxCamera, _flashSprite), 0},
+	{(uint16_t)offsetof(FlxCamera, _flashRect), 0},
+	{(uint16_t)offsetof(FlxCamera, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxCamera, _fxFlashComplete), 1},
+	{(uint16_t)offsetof(FlxCamera, _fxFadeComplete), 1},
+	{(uint16_t)offsetof(FlxCamera, _fxShakeComplete), 1},
+	{(uint16_t)offsetof(FlxCamera, _fxShakeOffset), 0},
+	{(uint16_t)offsetof(FlxCamera, _fill), 0},
+};
 const As3Class FlxCamera_class = {
 	"FlxCamera", &FlxBasic_class, NULL,
 	.gvt = &FlxCamera_gvt,
+	.gcRefs = FlxCamera_gcRefs,
+	.gcRefCount = 17,
 };
 
 FlxCamera *FlxCamera_new(int32_t X, int32_t Y, int32_t Width, int32_t Height, Number Zoom)
 {
-	FlxCamera *self = as3_alloc_obj(sizeof *self);
+	FlxCamera *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxCamera_class;
 	self->x = NAN;
 	self->y = NAN;

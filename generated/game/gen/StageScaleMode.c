@@ -8,11 +8,13 @@ const char *StageScaleMode_SHOW_ALL = "showAll";
 
 const As3Class StageScaleMode_class = {
 	"StageScaleMode", NULL, (void *(*)(void))StageScaleMode_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 StageScaleMode *StageScaleMode_new(void)
 {
-	StageScaleMode *self = as3_alloc_obj(sizeof *self);
+	StageScaleMode *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &StageScaleMode_class;
 	StageScaleMode_fields((StageScaleMode *)self);
 	StageScaleMode_ctor(self);

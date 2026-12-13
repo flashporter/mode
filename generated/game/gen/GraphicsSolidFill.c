@@ -3,11 +3,13 @@
 
 const As3Class GraphicsSolidFill_class = {
 	"GraphicsSolidFill", NULL, NULL,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 GraphicsSolidFill *GraphicsSolidFill_new(uint32_t color, Number alpha)
 {
-	GraphicsSolidFill *self = as3_alloc_obj(sizeof *self);
+	GraphicsSolidFill *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &GraphicsSolidFill_class;
 	GraphicsSolidFill_fields((GraphicsSolidFill *)self);
 	GraphicsSolidFill_ctor(self, color, alpha);

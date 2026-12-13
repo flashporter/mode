@@ -14,6 +14,8 @@ static const GameVT DisplayObjectContainer_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)DisplayObject_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
@@ -26,16 +28,39 @@ static const GameVT DisplayObjectContainer_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef DisplayObjectContainer_gcRefs[] = {
+	{(uint16_t)offsetof(DisplayObjectContainer, _listeners), 1},
+	{(uint16_t)offsetof(DisplayObjectContainer, _dispatchTarget), 1},
+	{(uint16_t)offsetof(DisplayObjectContainer, name), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _mask), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _maskOwner), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _parent), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, loadedBy), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, blendMode), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, filters), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, scrollRect), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, opaqueBackground), 1},
+	{(uint16_t)offsetof(DisplayObjectContainer, accessibilityProperties), 1},
+	{(uint16_t)offsetof(DisplayObjectContainer, scale9Grid), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _cacheBd), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _cacheM), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _ct), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, focusRect), 1},
+	{(uint16_t)offsetof(DisplayObjectContainer, contextMenu), 1},
+	{(uint16_t)offsetof(DisplayObjectContainer, _children), 0},
+};
 const As3Class DisplayObjectContainer_class = {
 	"DisplayObjectContainer", &InteractiveObject_class, (void *(*)(void))DisplayObjectContainer_new,
 	.gvt = &DisplayObjectContainer_gvt,
+	.gcRefs = DisplayObjectContainer_gcRefs,
+	.gcRefCount = 19,
 };
 
 DisplayObjectContainer *DisplayObjectContainer_new(void)
 {
 	if (!DisplayObjectContainer_inited)
 		DisplayObjectContainer_static_init();
-	DisplayObjectContainer *self = as3_alloc_obj(sizeof *self);
+	DisplayObjectContainer *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &DisplayObjectContainer_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);
@@ -59,30 +84,29 @@ int32_t DisplayObjectContainer_get_numChildren(DisplayObjectContainer *self)
 
 /* with shapeFlag the shapes of the content, not the box around all of it (a hole between two children is */
 /* no hit): each child's own test, then the container's own drawing */
-bool DisplayObjectContainer_hitTestPoint(DisplayObjectContainer *self, Number x, Number y, bool shapeFlag)
+bool DisplayObjectContainer_hitTestLocal(DisplayObjectContainer *self, Number lx, Number ly)
 {
 	int32_t i = 0;
-	As3List *own = NULL;
-	As3List *b = NULL;
-	Number _t1;
-	Number _t2;
-	Number _t3;
-	Number _t4;
+	AS3_SELF(self);
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
+		if (DisplayObject_hitTestFromParent((DisplayObject *)(AS3_AS(any_to_inst(List_get(self->_children, i)), DisplayObject)), lx, ly)) {
+			return true;
+		}
+	}
+	return V_DisplayObject_contentHitTest(self, lx, ly);
+	return false;
+}
+
+bool DisplayObjectContainer_hitTestPoint(DisplayObjectContainer *self, Number x, Number y, bool shapeFlag)
+{
 	AS3_SELF(self);
 	if (!shapeFlag || ((int64_t)(AS3_NN(As3List *, self->_children)->length) == (int64_t)0)) {
 		return SUPER(DisplayObject_hitTestPoint((DisplayObject *)self, x, y, shapeFlag));
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length); i++) {
-		if (V_DisplayObject_hitTestPoint((AS3_AS(any_to_inst(List_get(self->_children, i)), DisplayObject)), x, y, true)) {
-			return true;
-		}
-	}
-	own = V_DisplayObject_contentRect(self);
-	if (own == NULL) {
+	if (!(DisplayObject_stageToLocalXY((DisplayObject *)self, x, y))) {
 		return false;
 	}
-	b = (_t1 = any_to_num(List_get(own, 0)), _t2 = any_to_num(List_get(own, 1)), _t3 = (any_to_num(List_get(own, 2)) - any_to_num(List_get(own, 0))), _t4 = (any_to_num(List_get(own, 3)) - any_to_num(List_get(own, 1))), ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_rectThrough(_t1, _t2, _t3, _t4, DisplayObject_concatenatedMatrix((DisplayObject *)self))));
-	return (((((b != NULL) && (x >= any_to_num(List_get(b, 0)))) && (x < any_to_num(List_get(b, 2)))) && (y >= any_to_num(List_get(b, 1)))) && (y < any_to_num(List_get(b, 3))));
+	return V_DisplayObject_hitTestLocal(self, DisplayObject_hitLocalX, DisplayObject_hitLocalY);
 	return false;
 }
 

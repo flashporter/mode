@@ -3,13 +3,18 @@
 
 static As3DynSite _dx1; /* a dynamic access's site */
 
+static const As3GcRef FlxReplay_gcRefs[] = {
+	{(uint16_t)offsetof(FlxReplay, _frames), 0},
+};
 const As3Class FlxReplay_class = {
 	"FlxReplay", NULL, (void *(*)(void))FlxReplay_new,
+	.gcRefs = FlxReplay_gcRefs,
+	.gcRefCount = 1,
 };
 
 FlxReplay *FlxReplay_new(void)
 {
-	FlxReplay *self = as3_alloc_obj(sizeof *self);
+	FlxReplay *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxReplay_class;
 	self->seed = NAN;
 	FlxReplay_ctor(self);

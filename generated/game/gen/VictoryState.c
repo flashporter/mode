@@ -13,14 +13,21 @@ static const GameVT VictoryState_gvt = {
 	.FlxBasic_kill = (void *)FlxGroup_kill,
 	.FlxState_create = (void *)VictoryState_create,
 };
+static const As3GcRef VictoryState_gcRefs[] = {
+	{(uint16_t)offsetof(VictoryState, cameras), 0},
+	{(uint16_t)offsetof(VictoryState, members), 0},
+	{(uint16_t)offsetof(VictoryState, _sortIndex), 0},
+};
 const As3Class VictoryState_class = {
 	"VictoryState", &FlxState_class, (void *(*)(void))VictoryState_new,
 	.gvt = &VictoryState_gvt,
+	.gcRefs = VictoryState_gcRefs,
+	.gcRefCount = 3,
 };
 
 VictoryState *VictoryState_new(void)
 {
-	VictoryState *self = as3_alloc_obj(sizeof *self);
+	VictoryState *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &VictoryState_class;
 	self->length = NAN;
 	self->_timer = NAN;

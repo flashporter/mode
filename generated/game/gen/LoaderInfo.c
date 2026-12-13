@@ -12,14 +12,29 @@ static const GameVT LoaderInfo_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef LoaderInfo_gcRefs[] = {
+	{(uint16_t)offsetof(LoaderInfo, _listeners), 1},
+	{(uint16_t)offsetof(LoaderInfo, _dispatchTarget), 1},
+	{(uint16_t)offsetof(LoaderInfo, url), 0},
+	{(uint16_t)offsetof(LoaderInfo, loaderURL), 0},
+	{(uint16_t)offsetof(LoaderInfo, contentType), 0},
+	{(uint16_t)offsetof(LoaderInfo, parameters), 1},
+	{(uint16_t)offsetof(LoaderInfo, content), 0},
+	{(uint16_t)offsetof(LoaderInfo, loader), 1},
+	{(uint16_t)offsetof(LoaderInfo, sharedEvents), 0},
+	{(uint16_t)offsetof(LoaderInfo, applicationDomain), 1},
+	{(uint16_t)offsetof(LoaderInfo, bytes), 1},
+};
 const As3Class LoaderInfo_class = {
 	"LoaderInfo", &EventDispatcher_class, (void *(*)(void))LoaderInfo_new,
 	.gvt = &LoaderInfo_gvt,
+	.gcRefs = LoaderInfo_gcRefs,
+	.gcRefCount = 11,
 };
 
 LoaderInfo *LoaderInfo_new(void)
 {
-	LoaderInfo *self = as3_alloc_obj(sizeof *self);
+	LoaderInfo *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &LoaderInfo_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	LoaderInfo_fields((LoaderInfo *)self);

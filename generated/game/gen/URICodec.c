@@ -5,11 +5,13 @@ const char *URICodec_HEX = "0123456789ABCDEF";
 
 const As3Class URICodec_class = {
 	"URICodec", NULL, (void *(*)(void))URICodec_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 URICodec *URICodec_new(void)
 {
-	URICodec *self = as3_alloc_obj(sizeof *self);
+	URICodec *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &URICodec_class;
 	URICodec_fields((URICodec *)self);
 	URICodec_ctor(self);

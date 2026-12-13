@@ -12,11 +12,13 @@ const char *StageAlign_BOTTOM_RIGHT = "BR";
 
 const As3Class StageAlign_class = {
 	"StageAlign", NULL, (void *(*)(void))StageAlign_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 StageAlign *StageAlign_new(void)
 {
-	StageAlign *self = as3_alloc_obj(sizeof *self);
+	StageAlign *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &StageAlign_class;
 	StageAlign_fields((StageAlign *)self);
 	StageAlign_ctor(self);

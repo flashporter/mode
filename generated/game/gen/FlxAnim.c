@@ -1,13 +1,19 @@
 /* org/flixel/system/FlxAnim.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef FlxAnim_gcRefs[] = {
+	{(uint16_t)offsetof(FlxAnim, name), 0},
+	{(uint16_t)offsetof(FlxAnim, frames), 0},
+};
 const As3Class FlxAnim_class = {
 	"FlxAnim", NULL, NULL,
+	.gcRefs = FlxAnim_gcRefs,
+	.gcRefCount = 2,
 };
 
 FlxAnim *FlxAnim_new(const char *Name, As3List *Frames, Number FrameRate, bool Looped)
 {
-	FlxAnim *self = as3_alloc_obj(sizeof *self);
+	FlxAnim *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxAnim_class;
 	self->delay = NAN;
 	FlxAnim_ctor(self, Name, Frames, FrameRate, Looped);

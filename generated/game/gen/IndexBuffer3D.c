@@ -1,13 +1,18 @@
 /* flash/display3D/IndexBuffer3D.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef IndexBuffer3D_gcRefs[] = {
+	{(uint16_t)offsetof(IndexBuffer3D, data), 0},
+};
 const As3Class IndexBuffer3D_class = {
 	"IndexBuffer3D", NULL, NULL,
+	.gcRefs = IndexBuffer3D_gcRefs,
+	.gcRefCount = 1,
 };
 
 IndexBuffer3D *IndexBuffer3D_new(int32_t numIndices)
 {
-	IndexBuffer3D *self = as3_alloc_obj(sizeof *self);
+	IndexBuffer3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &IndexBuffer3D_class;
 	IndexBuffer3D_fields((IndexBuffer3D *)self);
 	IndexBuffer3D_ctor(self, numIndices);

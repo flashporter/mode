@@ -6,14 +6,22 @@ const char *NetStatusEvent_NET_STATUS = "netStatus";
 static const GameVT NetStatusEvent_gvt = {
 	.Event_clone = (void *)NetStatusEvent_clone,
 };
+static const As3GcRef NetStatusEvent_gcRefs[] = {
+	{(uint16_t)offsetof(NetStatusEvent, type), 0},
+	{(uint16_t)offsetof(NetStatusEvent, target), 1},
+	{(uint16_t)offsetof(NetStatusEvent, currentTarget), 1},
+	{(uint16_t)offsetof(NetStatusEvent, info), 1},
+};
 const As3Class NetStatusEvent_class = {
 	"NetStatusEvent", &Event_class, NULL,
 	.gvt = &NetStatusEvent_gvt,
+	.gcRefs = NetStatusEvent_gcRefs,
+	.gcRefCount = 4,
 };
 
 NetStatusEvent *NetStatusEvent_new(const char *type, bool bubbles, bool cancelable, Any info)
 {
-	NetStatusEvent *self = as3_alloc_obj(sizeof *self);
+	NetStatusEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &NetStatusEvent_class;
 	Event_fields((Event *)self);
 	NetStatusEvent_fields((NetStatusEvent *)self);

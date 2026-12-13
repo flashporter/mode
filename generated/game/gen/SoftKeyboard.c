@@ -5,11 +5,13 @@ Any SoftKeyboard_answer = {.tag = ANY_T_NULL};
 
 const As3Class SoftKeyboard_class = {
 	"SoftKeyboard", NULL, (void *(*)(void))SoftKeyboard_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 SoftKeyboard *SoftKeyboard_new(void)
 {
-	SoftKeyboard *self = as3_alloc_obj(sizeof *self);
+	SoftKeyboard *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SoftKeyboard_class;
 	SoftKeyboard_fields((SoftKeyboard *)self);
 	SoftKeyboard_ctor(self);

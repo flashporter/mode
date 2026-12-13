@@ -21,14 +21,27 @@ static const GameVT FileReference_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef FileReference_gcRefs[] = {
+	{(uint16_t)offsetof(FileReference, _listeners), 1},
+	{(uint16_t)offsetof(FileReference, _dispatchTarget), 1},
+	{(uint16_t)offsetof(FileReference, name), 0},
+	{(uint16_t)offsetof(FileReference, type), 0},
+	{(uint16_t)offsetof(FileReference, creationDate), 0},
+	{(uint16_t)offsetof(FileReference, modificationDate), 0},
+	{(uint16_t)offsetof(FileReference, creator), 0},
+	{(uint16_t)offsetof(FileReference, data), 1},
+	{(uint16_t)offsetof(FileReference, extension), 0},
+};
 const As3Class FileReference_class = {
 	"FileReference", &EventDispatcher_class, (void *(*)(void))FileReference_new,
 	.gvt = &FileReference_gvt,
+	.gcRefs = FileReference_gcRefs,
+	.gcRefCount = 9,
 };
 
 FileReference *FileReference_new(void)
 {
-	FileReference *self = as3_alloc_obj(sizeof *self);
+	FileReference *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FileReference_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	FileReference_fields((FileReference *)self);

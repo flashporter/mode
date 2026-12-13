@@ -56,11 +56,13 @@ Any FlxG__cache = {.tag = ANY_T_NULL};
 
 const As3Class FlxG_class = {
 	"FlxG", NULL, (void *(*)(void))FlxG_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 FlxG *FlxG_new(void)
 {
-	FlxG *self = as3_alloc_obj(sizeof *self);
+	FlxG *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxG_class;
 	FlxG_ctor(self);
 	return self;

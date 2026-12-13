@@ -7,11 +7,13 @@ const char *GridFitType_SUBPIXEL = "subpixel";
 
 const As3Class GridFitType_class = {
 	"GridFitType", NULL, (void *(*)(void))GridFitType_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 GridFitType *GridFitType_new(void)
 {
-	GridFitType *self = as3_alloc_obj(sizeof *self);
+	GridFitType *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &GridFitType_class;
 	GridFitType_fields((GridFitType *)self);
 	GridFitType_ctor(self);

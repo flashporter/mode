@@ -11,14 +11,21 @@ static const GameVT FlxState_gvt = {
 	.FlxBasic_kill = (void *)FlxGroup_kill,
 	.FlxState_create = (void *)FlxState_create,
 };
+static const As3GcRef FlxState_gcRefs[] = {
+	{(uint16_t)offsetof(FlxState, cameras), 0},
+	{(uint16_t)offsetof(FlxState, members), 0},
+	{(uint16_t)offsetof(FlxState, _sortIndex), 0},
+};
 const As3Class FlxState_class = {
 	"FlxState", &FlxGroup_class, (void *(*)(void))FlxState_new,
 	.gvt = &FlxState_gvt,
+	.gcRefs = FlxState_gcRefs,
+	.gcRefCount = 3,
 };
 
 FlxState *FlxState_new(void)
 {
-	FlxState *self = as3_alloc_obj(sizeof *self);
+	FlxState *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxState_class;
 	self->length = NAN;
 	FlxState_ctor(self);

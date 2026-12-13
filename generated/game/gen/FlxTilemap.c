@@ -27,16 +27,41 @@ static const GameVT FlxTilemap_gvt = {
 	.FlxObject_onScreen = (void *)FlxObject_onScreen,
 	.FlxObject_hurt = (void *)FlxObject_hurt,
 };
+static const As3GcRef FlxTilemap_gcRefs[] = {
+	{(uint16_t)offsetof(FlxTilemap, cameras), 0},
+	{(uint16_t)offsetof(FlxTilemap, velocity), 0},
+	{(uint16_t)offsetof(FlxTilemap, acceleration), 0},
+	{(uint16_t)offsetof(FlxTilemap, drag), 0},
+	{(uint16_t)offsetof(FlxTilemap, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxTilemap, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxTilemap, _point), 0},
+	{(uint16_t)offsetof(FlxTilemap, _rect), 0},
+	{(uint16_t)offsetof(FlxTilemap, last), 0},
+	{(uint16_t)offsetof(FlxTilemap, path), 0},
+	{(uint16_t)offsetof(FlxTilemap, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxTilemap, _flashRect), 0},
+	{(uint16_t)offsetof(FlxTilemap, _tiles), 0},
+	{(uint16_t)offsetof(FlxTilemap, _buffers), 0},
+	{(uint16_t)offsetof(FlxTilemap, _data), 0},
+	{(uint16_t)offsetof(FlxTilemap, _rects), 0},
+	{(uint16_t)offsetof(FlxTilemap, _tileObjects), 0},
+	{(uint16_t)offsetof(FlxTilemap, _debugTileNotSolid), 0},
+	{(uint16_t)offsetof(FlxTilemap, _debugTilePartial), 0},
+	{(uint16_t)offsetof(FlxTilemap, _debugTileSolid), 0},
+	{(uint16_t)offsetof(FlxTilemap, _debugRect), 0},
+};
 const As3Class FlxTilemap_class = {
 	"FlxTilemap", &FlxObject_class, (void *(*)(void))FlxTilemap_new,
 	.gvt = &FlxTilemap_gvt,
+	.gcRefs = FlxTilemap_gcRefs,
+	.gcRefCount = 21,
 };
 
 FlxTilemap *FlxTilemap_new(void)
 {
 	if (!FlxTilemap_inited)
 		FlxTilemap_static_init();
-	FlxTilemap *self = as3_alloc_obj(sizeof *self);
+	FlxTilemap *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxTilemap_class;
 	self->x = NAN;
 	self->y = NAN;

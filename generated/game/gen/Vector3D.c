@@ -7,13 +7,15 @@ Vector3D *Vector3D_Z_AXIS;
 
 const As3Class Vector3D_class = {
 	"Vector3D", NULL, NULL,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 Vector3D *Vector3D_new(Number x, Number y, Number z, Number w)
 {
 	if (!Vector3D_inited)
 		Vector3D_static_init();
-	Vector3D *self = as3_alloc_obj(sizeof *self);
+	Vector3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Vector3D_class;
 	Vector3D_fields((Vector3D *)self);
 	Vector3D_ctor(self, x, y, z, w);

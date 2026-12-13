@@ -1,13 +1,20 @@
 /* TypeError.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef TypeError_gcRefs[] = {
+	{(uint16_t)offsetof(TypeError, _dyn), 0},
+	{(uint16_t)offsetof(TypeError, message), 0},
+	{(uint16_t)offsetof(TypeError, name), 0},
+};
 const As3Class TypeError_class = {
 	"TypeError", &Error_class, NULL,
+	.gcRefs = TypeError_gcRefs,
+	.gcRefCount = 3,
 };
 
 TypeError *TypeError_new(const char *message, int32_t id)
 {
-	TypeError *self = as3_alloc_obj(sizeof *self);
+	TypeError *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TypeError_class;
 	Error_fields((Error *)self);
 	TypeError_fields((TypeError *)self);

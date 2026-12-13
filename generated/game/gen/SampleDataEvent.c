@@ -6,14 +6,22 @@ const char *SampleDataEvent_SAMPLE_DATA = "sampleData";
 static const GameVT SampleDataEvent_gvt = {
 	.Event_clone = (void *)SampleDataEvent_clone,
 };
+static const As3GcRef SampleDataEvent_gcRefs[] = {
+	{(uint16_t)offsetof(SampleDataEvent, type), 0},
+	{(uint16_t)offsetof(SampleDataEvent, target), 1},
+	{(uint16_t)offsetof(SampleDataEvent, currentTarget), 1},
+	{(uint16_t)offsetof(SampleDataEvent, data), 0},
+};
 const As3Class SampleDataEvent_class = {
 	"SampleDataEvent", &Event_class, NULL,
 	.gvt = &SampleDataEvent_gvt,
+	.gcRefs = SampleDataEvent_gcRefs,
+	.gcRefCount = 4,
 };
 
 SampleDataEvent *SampleDataEvent_new(const char *type, bool bubbles, bool cancelable, Number theposition, As3Bytes *thedata)
 {
-	SampleDataEvent *self = as3_alloc_obj(sizeof *self);
+	SampleDataEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SampleDataEvent_class;
 	Event_fields((Event *)self);
 	SampleDataEvent_fields((SampleDataEvent *)self);

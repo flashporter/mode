@@ -23,16 +23,50 @@ static const GameVT Spawner_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef Spawner_gcRefs[] = {
+	{(uint16_t)offsetof(Spawner, cameras), 0},
+	{(uint16_t)offsetof(Spawner, velocity), 0},
+	{(uint16_t)offsetof(Spawner, acceleration), 0},
+	{(uint16_t)offsetof(Spawner, drag), 0},
+	{(uint16_t)offsetof(Spawner, maxVelocity), 0},
+	{(uint16_t)offsetof(Spawner, scrollFactor), 0},
+	{(uint16_t)offsetof(Spawner, _point), 0},
+	{(uint16_t)offsetof(Spawner, _rect), 0},
+	{(uint16_t)offsetof(Spawner, last), 0},
+	{(uint16_t)offsetof(Spawner, path), 0},
+	{(uint16_t)offsetof(Spawner, origin), 0},
+	{(uint16_t)offsetof(Spawner, offset), 0},
+	{(uint16_t)offsetof(Spawner, scale), 0},
+	{(uint16_t)offsetof(Spawner, blend), 0},
+	{(uint16_t)offsetof(Spawner, framePixels), 0},
+	{(uint16_t)offsetof(Spawner, _animations), 0},
+	{(uint16_t)offsetof(Spawner, _curAnim), 0},
+	{(uint16_t)offsetof(Spawner, _callback), 1},
+	{(uint16_t)offsetof(Spawner, _pixels), 0},
+	{(uint16_t)offsetof(Spawner, _flashPoint), 0},
+	{(uint16_t)offsetof(Spawner, _flashRect), 0},
+	{(uint16_t)offsetof(Spawner, _flashRect2), 0},
+	{(uint16_t)offsetof(Spawner, _flashPointZero), 0},
+	{(uint16_t)offsetof(Spawner, _colorTransform), 0},
+	{(uint16_t)offsetof(Spawner, _matrix), 0},
+	{(uint16_t)offsetof(Spawner, _bots), 0},
+	{(uint16_t)offsetof(Spawner, _botBullets), 0},
+	{(uint16_t)offsetof(Spawner, _botGibs), 0},
+	{(uint16_t)offsetof(Spawner, _gibs), 0},
+	{(uint16_t)offsetof(Spawner, _player), 0},
+};
 const As3Class Spawner_class = {
 	"Spawner", &FlxSprite_class, NULL,
 	.gvt = &Spawner_gvt,
+	.gcRefs = Spawner_gcRefs,
+	.gcRefCount = 30,
 };
 
 Spawner *Spawner_new(int32_t X, int32_t Y, FlxEmitter *Gibs, FlxGroup *Bots, FlxGroup *BotBullets, FlxEmitter *BotGibs, Player *ThePlayer)
 {
 	if (!Spawner_inited)
 		Spawner_static_init();
-	Spawner *self = as3_alloc_obj(sizeof *self);
+	Spawner *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Spawner_class;
 	self->x = NAN;
 	self->y = NAN;

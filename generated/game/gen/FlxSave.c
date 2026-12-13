@@ -7,13 +7,21 @@ uint32_t FlxSave_SUCCESS = 0;
 uint32_t FlxSave_PENDING = 1;
 uint32_t FlxSave_ERROR = 2;
 
+static const As3GcRef FlxSave_gcRefs[] = {
+	{(uint16_t)offsetof(FlxSave, data), 1},
+	{(uint16_t)offsetof(FlxSave, name), 0},
+	{(uint16_t)offsetof(FlxSave, _sharedObject), 0},
+	{(uint16_t)offsetof(FlxSave, _onComplete), 1},
+};
 const As3Class FlxSave_class = {
 	"FlxSave", NULL, (void *(*)(void))FlxSave_new,
+	.gcRefs = FlxSave_gcRefs,
+	.gcRefCount = 4,
 };
 
 FlxSave *FlxSave_new(void)
 {
-	FlxSave *self = as3_alloc_obj(sizeof *self);
+	FlxSave *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxSave_class;
 	AS3_STORE_WB_ANY(self->data, ANY_NULL);
 	AS3_STORE_WB_ANY(self->_onComplete, ANY_NULL);

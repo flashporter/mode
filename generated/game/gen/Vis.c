@@ -15,6 +15,8 @@ static const GameVT Vis_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -27,16 +29,43 @@ static const GameVT Vis_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Vis_gcRefs[] = {
+	{(uint16_t)offsetof(Vis, _listeners), 1},
+	{(uint16_t)offsetof(Vis, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Vis, name), 0},
+	{(uint16_t)offsetof(Vis, _mask), 0},
+	{(uint16_t)offsetof(Vis, _maskOwner), 0},
+	{(uint16_t)offsetof(Vis, _parent), 0},
+	{(uint16_t)offsetof(Vis, loadedBy), 0},
+	{(uint16_t)offsetof(Vis, blendMode), 0},
+	{(uint16_t)offsetof(Vis, filters), 0},
+	{(uint16_t)offsetof(Vis, scrollRect), 0},
+	{(uint16_t)offsetof(Vis, opaqueBackground), 1},
+	{(uint16_t)offsetof(Vis, accessibilityProperties), 1},
+	{(uint16_t)offsetof(Vis, scale9Grid), 0},
+	{(uint16_t)offsetof(Vis, _cacheBd), 0},
+	{(uint16_t)offsetof(Vis, _cacheM), 0},
+	{(uint16_t)offsetof(Vis, _ct), 0},
+	{(uint16_t)offsetof(Vis, focusRect), 1},
+	{(uint16_t)offsetof(Vis, contextMenu), 1},
+	{(uint16_t)offsetof(Vis, _children), 0},
+	{(uint16_t)offsetof(Vis, hitArea), 0},
+	{(uint16_t)offsetof(Vis, soundTransform), 1},
+	{(uint16_t)offsetof(Vis, _graphics), 0},
+	{(uint16_t)offsetof(Vis, _bounds), 0},
+};
 const As3Class Vis_class = {
 	"Vis", &Sprite_class, (void *(*)(void))Vis_new,
 	.gvt = &Vis_gvt,
+	.gcRefs = Vis_gcRefs,
+	.gcRefCount = 23,
 };
 
 Vis *Vis_new(void)
 {
 	if (!Vis_inited)
 		Vis_static_init();
-	Vis *self = as3_alloc_obj(sizeof *self);
+	Vis *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Vis_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

@@ -14,16 +14,23 @@ static const GameVT SoundChannel_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef SoundChannel_gcRefs[] = {
+	{(uint16_t)offsetof(SoundChannel, _listeners), 1},
+	{(uint16_t)offsetof(SoundChannel, _dispatchTarget), 1},
+	{(uint16_t)offsetof(SoundChannel, _transform), 0},
+};
 const As3Class SoundChannel_class = {
 	"SoundChannel", &EventDispatcher_class, (void *(*)(void))SoundChannel_new,
 	.gvt = &SoundChannel_gvt,
+	.gcRefs = SoundChannel_gcRefs,
+	.gcRefCount = 3,
 };
 
 SoundChannel *SoundChannel_new(void)
 {
 	if (!SoundChannel_inited)
 		SoundChannel_static_init();
-	SoundChannel *self = as3_alloc_obj(sizeof *self);
+	SoundChannel *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SoundChannel_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	SoundChannel_fields((SoundChannel *)self);

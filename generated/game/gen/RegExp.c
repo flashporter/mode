@@ -115,15 +115,24 @@ static Any RegExp_fn8_thunk(void *_penv, int argc, const Any *argv);
 
 As3List *RegExp_FOLD;
 
+static const As3GcRef RegExp_gcRefs[] = {
+	{(uint16_t)offsetof(RegExp, _dyn), 0},
+	{(uint16_t)offsetof(RegExp, source), 0},
+	{(uint16_t)offsetof(RegExp, _tree), 0},
+	{(uint16_t)offsetof(RegExp, _s), 0},
+	{(uint16_t)offsetof(RegExp, _caps), 0},
+};
 const As3Class RegExp_class = {
 	"RegExp", NULL, NULL,
+	.gcRefs = RegExp_gcRefs,
+	.gcRefCount = 5,
 };
 
 RegExp *RegExp_new(Any re, const char *flags)
 {
 	if (!RegExp_inited)
 		RegExp_static_init();
-	RegExp *self = as3_alloc_obj(sizeof *self);
+	RegExp *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &RegExp_class;
 	RegExp_fields((RegExp *)self);
 	RegExp_ctor(self, re, flags);

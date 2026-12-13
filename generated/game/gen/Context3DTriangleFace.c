@@ -8,11 +8,13 @@ const char *Context3DTriangleFace_FRONT_AND_BACK = "frontAndBack";
 
 const As3Class Context3DTriangleFace_class = {
 	"Context3DTriangleFace", NULL, (void *(*)(void))Context3DTriangleFace_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 Context3DTriangleFace *Context3DTriangleFace_new(void)
 {
-	Context3DTriangleFace *self = as3_alloc_obj(sizeof *self);
+	Context3DTriangleFace *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Context3DTriangleFace_class;
 	Context3DTriangleFace_fields((Context3DTriangleFace *)self);
 	Context3DTriangleFace_ctor(self);

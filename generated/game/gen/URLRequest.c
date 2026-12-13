@@ -1,13 +1,24 @@
 /* flash/net/URLRequest.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef URLRequest_gcRefs[] = {
+	{(uint16_t)offsetof(URLRequest, url), 0},
+	{(uint16_t)offsetof(URLRequest, method), 0},
+	{(uint16_t)offsetof(URLRequest, data), 1},
+	{(uint16_t)offsetof(URLRequest, contentType), 0},
+	{(uint16_t)offsetof(URLRequest, requestHeaders), 0},
+	{(uint16_t)offsetof(URLRequest, digest), 0},
+	{(uint16_t)offsetof(URLRequest, userAgent), 0},
+};
 const As3Class URLRequest_class = {
 	"URLRequest", NULL, NULL,
+	.gcRefs = URLRequest_gcRefs,
+	.gcRefCount = 7,
 };
 
 URLRequest *URLRequest_new(const char *url)
 {
-	URLRequest *self = as3_alloc_obj(sizeof *self);
+	URLRequest *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &URLRequest_class;
 	URLRequest_fields((URLRequest *)self);
 	URLRequest_ctor(self, url);

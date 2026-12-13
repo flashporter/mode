@@ -10,14 +10,20 @@ static const GameVT DebugPathDisplay_gvt = {
 	.FlxBasic_drawDebug = (void *)DebugPathDisplay_drawDebug,
 	.FlxBasic_kill = (void *)FlxBasic_kill,
 };
+static const As3GcRef DebugPathDisplay_gcRefs[] = {
+	{(uint16_t)offsetof(DebugPathDisplay, cameras), 0},
+	{(uint16_t)offsetof(DebugPathDisplay, _paths), 0},
+};
 const As3Class DebugPathDisplay_class = {
 	"DebugPathDisplay", &FlxBasic_class, (void *(*)(void))DebugPathDisplay_new,
 	.gvt = &DebugPathDisplay_gvt,
+	.gcRefs = DebugPathDisplay_gcRefs,
+	.gcRefCount = 2,
 };
 
 DebugPathDisplay *DebugPathDisplay_new(void)
 {
-	DebugPathDisplay *self = as3_alloc_obj(sizeof *self);
+	DebugPathDisplay *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &DebugPathDisplay_class;
 	DebugPathDisplay_ctor(self);
 	return self;

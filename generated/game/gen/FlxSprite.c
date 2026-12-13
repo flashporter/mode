@@ -22,16 +22,45 @@ static const GameVT FlxSprite_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef FlxSprite_gcRefs[] = {
+	{(uint16_t)offsetof(FlxSprite, cameras), 0},
+	{(uint16_t)offsetof(FlxSprite, velocity), 0},
+	{(uint16_t)offsetof(FlxSprite, acceleration), 0},
+	{(uint16_t)offsetof(FlxSprite, drag), 0},
+	{(uint16_t)offsetof(FlxSprite, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxSprite, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxSprite, _point), 0},
+	{(uint16_t)offsetof(FlxSprite, _rect), 0},
+	{(uint16_t)offsetof(FlxSprite, last), 0},
+	{(uint16_t)offsetof(FlxSprite, path), 0},
+	{(uint16_t)offsetof(FlxSprite, origin), 0},
+	{(uint16_t)offsetof(FlxSprite, offset), 0},
+	{(uint16_t)offsetof(FlxSprite, scale), 0},
+	{(uint16_t)offsetof(FlxSprite, blend), 0},
+	{(uint16_t)offsetof(FlxSprite, framePixels), 0},
+	{(uint16_t)offsetof(FlxSprite, _animations), 0},
+	{(uint16_t)offsetof(FlxSprite, _curAnim), 0},
+	{(uint16_t)offsetof(FlxSprite, _callback), 1},
+	{(uint16_t)offsetof(FlxSprite, _pixels), 0},
+	{(uint16_t)offsetof(FlxSprite, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxSprite, _flashRect), 0},
+	{(uint16_t)offsetof(FlxSprite, _flashRect2), 0},
+	{(uint16_t)offsetof(FlxSprite, _flashPointZero), 0},
+	{(uint16_t)offsetof(FlxSprite, _colorTransform), 0},
+	{(uint16_t)offsetof(FlxSprite, _matrix), 0},
+};
 const As3Class FlxSprite_class = {
 	"FlxSprite", &FlxObject_class, NULL,
 	.gvt = &FlxSprite_gvt,
+	.gcRefs = FlxSprite_gcRefs,
+	.gcRefCount = 25,
 };
 
 FlxSprite *FlxSprite_new(Number X, Number Y, const void *SimpleGraphic)
 {
 	if (!FlxSprite_inited)
 		FlxSprite_static_init();
-	FlxSprite *self = as3_alloc_obj(sizeof *self);
+	FlxSprite *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxSprite_class;
 	self->x = NAN;
 	self->y = NAN;

@@ -218,6 +218,8 @@ static const As3StaticInfo statics[] = {
 	{"DisplayObject.measT", &DisplayObject_measT, sizeof(DisplayObject_measT)},
 	{"DisplayObject.measR", &DisplayObject_measR, sizeof(DisplayObject_measR)},
 	{"DisplayObject.measB", &DisplayObject_measB, sizeof(DisplayObject_measB)},
+	{"DisplayObject.hitLocalX", &DisplayObject_hitLocalX, sizeof(DisplayObject_hitLocalX)},
+	{"DisplayObject.hitLocalY", &DisplayObject_hitLocalY, sizeof(DisplayObject_hitLocalY)},
 	{"DisplayObject.layerTarget", &DisplayObject_layerTarget, sizeof(DisplayObject_layerTarget)},
 	{"DisplayObject.layerPool", &DisplayObject_layerPool, sizeof(DisplayObject_layerPool)},
 	{"DisplayObject.layerUsed", &DisplayObject_layerUsed, sizeof(DisplayObject_layerUsed)},

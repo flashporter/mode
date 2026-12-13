@@ -3,11 +3,13 @@
 
 const As3Class FlxRect_class = {
 	"FlxRect", NULL, NULL,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 FlxRect *FlxRect_new(Number X, Number Y, Number Width, Number Height)
 {
-	FlxRect *self = as3_alloc_obj(sizeof *self);
+	FlxRect *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxRect_class;
 	self->x = NAN;
 	self->y = NAN;

@@ -3,15 +3,22 @@
 
 As3List *Font_registered;
 
+static const As3GcRef Font_gcRefs[] = {
+	{(uint16_t)offsetof(Font, fontName), 0},
+	{(uint16_t)offsetof(Font, fontStyle), 0},
+	{(uint16_t)offsetof(Font, fontType), 0},
+};
 const As3Class Font_class = {
 	"Font", NULL, (void *(*)(void))Font_new,
+	.gcRefs = Font_gcRefs,
+	.gcRefCount = 3,
 };
 
 Font *Font_new(void)
 {
 	if (!Font_inited)
 		Font_static_init();
-	Font *self = as3_alloc_obj(sizeof *self);
+	Font *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Font_class;
 	Font_fields((Font *)self);
 	Font_ctor(self);

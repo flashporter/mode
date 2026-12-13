@@ -1,13 +1,20 @@
 /* ArgumentError.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef ArgumentError_gcRefs[] = {
+	{(uint16_t)offsetof(ArgumentError, _dyn), 0},
+	{(uint16_t)offsetof(ArgumentError, message), 0},
+	{(uint16_t)offsetof(ArgumentError, name), 0},
+};
 const As3Class ArgumentError_class = {
 	"ArgumentError", &Error_class, NULL,
+	.gcRefs = ArgumentError_gcRefs,
+	.gcRefCount = 3,
 };
 
 ArgumentError *ArgumentError_new(const char *message, int32_t id)
 {
-	ArgumentError *self = as3_alloc_obj(sizeof *self);
+	ArgumentError *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &ArgumentError_class;
 	Error_fields((Error *)self);
 	ArgumentError_fields((ArgumentError *)self);

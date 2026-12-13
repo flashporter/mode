@@ -2,13 +2,21 @@
 #include "../game.h"
 
 const char Mouse_ImgDefaultCursor[] = "org/flixel/data/cursor.png";
+static const As3GcRef Mouse_gcRefs[] = {
+	{(uint16_t)offsetof(Mouse, _cursorContainer), 0},
+	{(uint16_t)offsetof(Mouse, _cursor), 0},
+	{(uint16_t)offsetof(Mouse, _point), 0},
+	{(uint16_t)offsetof(Mouse, _globalScreenPosition), 0},
+};
 const As3Class Mouse_class = {
 	"Mouse", &FlxPoint_class, NULL,
+	.gcRefs = Mouse_gcRefs,
+	.gcRefCount = 4,
 };
 
 Mouse *Mouse_new(Sprite *CursorContainer)
 {
-	Mouse *self = as3_alloc_obj(sizeof *self);
+	Mouse *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Mouse_class;
 	self->x = NAN;
 	self->y = NAN;

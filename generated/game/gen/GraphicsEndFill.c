@@ -3,11 +3,13 @@
 
 const As3Class GraphicsEndFill_class = {
 	"GraphicsEndFill", NULL, (void *(*)(void))GraphicsEndFill_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 GraphicsEndFill *GraphicsEndFill_new(void)
 {
-	GraphicsEndFill *self = as3_alloc_obj(sizeof *self);
+	GraphicsEndFill *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &GraphicsEndFill_class;
 	GraphicsEndFill_fields((GraphicsEndFill *)self);
 	GraphicsEndFill_ctor(self);

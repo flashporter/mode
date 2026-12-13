@@ -19,16 +19,46 @@ static const GameVT FlxText_gvt = {
 	.FlxSprite_set_color = (void *)FlxText_set_color,
 	.FlxSprite_calcFrame = (void *)FlxText_calcFrame,
 };
+static const As3GcRef FlxText_gcRefs[] = {
+	{(uint16_t)offsetof(FlxText, cameras), 0},
+	{(uint16_t)offsetof(FlxText, velocity), 0},
+	{(uint16_t)offsetof(FlxText, acceleration), 0},
+	{(uint16_t)offsetof(FlxText, drag), 0},
+	{(uint16_t)offsetof(FlxText, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxText, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxText, _point), 0},
+	{(uint16_t)offsetof(FlxText, _rect), 0},
+	{(uint16_t)offsetof(FlxText, last), 0},
+	{(uint16_t)offsetof(FlxText, path), 0},
+	{(uint16_t)offsetof(FlxText, origin), 0},
+	{(uint16_t)offsetof(FlxText, offset), 0},
+	{(uint16_t)offsetof(FlxText, scale), 0},
+	{(uint16_t)offsetof(FlxText, blend), 0},
+	{(uint16_t)offsetof(FlxText, framePixels), 0},
+	{(uint16_t)offsetof(FlxText, _animations), 0},
+	{(uint16_t)offsetof(FlxText, _curAnim), 0},
+	{(uint16_t)offsetof(FlxText, _callback), 1},
+	{(uint16_t)offsetof(FlxText, _pixels), 0},
+	{(uint16_t)offsetof(FlxText, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxText, _flashRect), 0},
+	{(uint16_t)offsetof(FlxText, _flashRect2), 0},
+	{(uint16_t)offsetof(FlxText, _flashPointZero), 0},
+	{(uint16_t)offsetof(FlxText, _colorTransform), 0},
+	{(uint16_t)offsetof(FlxText, _matrix), 0},
+	{(uint16_t)offsetof(FlxText, _textField), 0},
+};
 const As3Class FlxText_class = {
 	"FlxText", &FlxSprite_class, NULL,
 	.gvt = &FlxText_gvt,
+	.gcRefs = FlxText_gcRefs,
+	.gcRefCount = 26,
 };
 
 FlxText *FlxText_new(Number X, Number Y, uint32_t Width, const char *Text, bool EmbeddedFont)
 {
 	if (!FlxText_inited)
 		FlxText_static_init();
-	FlxText *self = as3_alloc_obj(sizeof *self);
+	FlxText *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxText_class;
 	self->x = NAN;
 	self->y = NAN;

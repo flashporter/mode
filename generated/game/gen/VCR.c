@@ -26,6 +26,8 @@ static const GameVT VCR_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -38,16 +40,53 @@ static const GameVT VCR_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef VCR_gcRefs[] = {
+	{(uint16_t)offsetof(VCR, _listeners), 1},
+	{(uint16_t)offsetof(VCR, _dispatchTarget), 1},
+	{(uint16_t)offsetof(VCR, name), 0},
+	{(uint16_t)offsetof(VCR, _mask), 0},
+	{(uint16_t)offsetof(VCR, _maskOwner), 0},
+	{(uint16_t)offsetof(VCR, _parent), 0},
+	{(uint16_t)offsetof(VCR, loadedBy), 0},
+	{(uint16_t)offsetof(VCR, blendMode), 0},
+	{(uint16_t)offsetof(VCR, filters), 0},
+	{(uint16_t)offsetof(VCR, scrollRect), 0},
+	{(uint16_t)offsetof(VCR, opaqueBackground), 1},
+	{(uint16_t)offsetof(VCR, accessibilityProperties), 1},
+	{(uint16_t)offsetof(VCR, scale9Grid), 0},
+	{(uint16_t)offsetof(VCR, _cacheBd), 0},
+	{(uint16_t)offsetof(VCR, _cacheM), 0},
+	{(uint16_t)offsetof(VCR, _ct), 0},
+	{(uint16_t)offsetof(VCR, focusRect), 1},
+	{(uint16_t)offsetof(VCR, contextMenu), 1},
+	{(uint16_t)offsetof(VCR, _children), 0},
+	{(uint16_t)offsetof(VCR, hitArea), 0},
+	{(uint16_t)offsetof(VCR, soundTransform), 1},
+	{(uint16_t)offsetof(VCR, _graphics), 0},
+	{(uint16_t)offsetof(VCR, _open), 0},
+	{(uint16_t)offsetof(VCR, _recordOff), 0},
+	{(uint16_t)offsetof(VCR, _recordOn), 0},
+	{(uint16_t)offsetof(VCR, _stop), 0},
+	{(uint16_t)offsetof(VCR, _flixel), 0},
+	{(uint16_t)offsetof(VCR, _restart), 0},
+	{(uint16_t)offsetof(VCR, _pause), 0},
+	{(uint16_t)offsetof(VCR, _play), 0},
+	{(uint16_t)offsetof(VCR, _step), 0},
+	{(uint16_t)offsetof(VCR, _file), 0},
+	{(uint16_t)offsetof(VCR, _runtimeDisplay), 0},
+};
 const As3Class VCR_class = {
 	"VCR", &Sprite_class, (void *(*)(void))VCR_new,
 	.gvt = &VCR_gvt,
+	.gcRefs = VCR_gcRefs,
+	.gcRefCount = 33,
 };
 
 VCR *VCR_new(void)
 {
 	if (!VCR_inited)
 		VCR_static_init();
-	VCR *self = as3_alloc_obj(sizeof *self);
+	VCR *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &VCR_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

@@ -1,13 +1,18 @@
 /* flash/geom/PerspectiveProjection.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef PerspectiveProjection_gcRefs[] = {
+	{(uint16_t)offsetof(PerspectiveProjection, projectionCenter), 0},
+};
 const As3Class PerspectiveProjection_class = {
 	"PerspectiveProjection", NULL, (void *(*)(void))PerspectiveProjection_new,
+	.gcRefs = PerspectiveProjection_gcRefs,
+	.gcRefCount = 1,
 };
 
 PerspectiveProjection *PerspectiveProjection_new(void)
 {
-	PerspectiveProjection *self = as3_alloc_obj(sizeof *self);
+	PerspectiveProjection *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &PerspectiveProjection_class;
 	PerspectiveProjection_fields((PerspectiveProjection *)self);
 	PerspectiveProjection_ctor(self);

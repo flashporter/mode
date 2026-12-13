@@ -8,13 +8,15 @@ bool SoundMixer_useSpeakerphoneForVoice = false;
 
 const As3Class SoundMixer_class = {
 	"SoundMixer", NULL, (void *(*)(void))SoundMixer_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 SoundMixer *SoundMixer_new(void)
 {
 	if (!SoundMixer_inited)
 		SoundMixer_static_init();
-	SoundMixer *self = as3_alloc_obj(sizeof *self);
+	SoundMixer *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SoundMixer_class;
 	SoundMixer_fields((SoundMixer *)self);
 	SoundMixer_ctor(self);

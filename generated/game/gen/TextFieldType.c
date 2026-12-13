@@ -6,11 +6,13 @@ const char *TextFieldType_INPUT = "input";
 
 const As3Class TextFieldType_class = {
 	"TextFieldType", NULL, (void *(*)(void))TextFieldType_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 TextFieldType *TextFieldType_new(void)
 {
-	TextFieldType *self = as3_alloc_obj(sizeof *self);
+	TextFieldType *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TextFieldType_class;
 	TextFieldType_fields((TextFieldType *)self);
 	TextFieldType_ctor(self);

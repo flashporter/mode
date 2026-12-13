@@ -1,13 +1,19 @@
 /* flash/display3D/textures/Texture.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef Texture_gcRefs[] = {
+	{(uint16_t)offsetof(Texture, bitmapData), 0},
+	{(uint16_t)offsetof(Texture, format), 0},
+};
 const As3Class Texture_class = {
 	"Texture", NULL, NULL,
+	.gcRefs = Texture_gcRefs,
+	.gcRefCount = 2,
 };
 
 Texture *Texture_new(int32_t width, int32_t height, const char *format)
 {
-	Texture *self = as3_alloc_obj(sizeof *self);
+	Texture *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Texture_class;
 	Texture_fields((Texture *)self);
 	Texture_ctor(self, width, height, format);

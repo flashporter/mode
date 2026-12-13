@@ -6,13 +6,22 @@ static As3DynSite _dx2; /* a dynamic access's site */
 
 int32_t Graphics_STROKE_RUNS = 512;
 
+static const As3GcRef Graphics_gcRefs[] = {
+	{(uint16_t)offsetof(Graphics, _paths), 0},
+	{(uint16_t)offsetof(Graphics, _fill), 0},
+	{(uint16_t)offsetof(Graphics, _line), 0},
+	{(uint16_t)offsetof(Graphics, _points), 0},
+	{(uint16_t)offsetof(Graphics, _boundsKept), 0},
+};
 const As3Class Graphics_class = {
 	"Graphics", NULL, (void *(*)(void))Graphics_new,
+	.gcRefs = Graphics_gcRefs,
+	.gcRefCount = 5,
 };
 
 Graphics *Graphics_new(void)
 {
-	Graphics *self = as3_alloc_obj(sizeof *self);
+	Graphics *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Graphics_class;
 	Graphics_fields((Graphics *)self);
 	Graphics_ctor(self);
@@ -428,6 +437,107 @@ As3List *Graphics_boundsNow(Graphics *self)
 	}
 	return b;
 	return NULL;
+}
+
+/* Geometric hit test in this Graphics object's local coordinate space without allocating. */
+bool Graphics_hitTestLocal(Graphics *self, Number lx, Number ly)
+{
+	As3List *b = NULL;
+	int32_t p = 0;
+	As3List *path = NULL;
+	As3List *pts = NULL;
+	bool inside = false;
+	int32_t i = 0;
+	int32_t start = 0;
+	int32_t end = 0;
+	int32_t j = 0;
+	Number ax = NAN;
+	Number ay = NAN;
+	int32_t nj = 0;
+	Number bx = NAN;
+	Number by = NAN;
+	Number half = NAN;
+	Number r2 = NAN;
+	int32_t k = 0;
+	Number sx = NAN;
+	Number sy = NAN;
+	Number dx = NAN;
+	Number dy = NAN;
+	Number len2 = NAN;
+	Number px = NAN;
+	Number py = NAN;
+	Number t = NAN;
+	Number cx = NAN;
+	Number cy = NAN;
+	AS3_SELF(self);
+	Graphics_flush((Graphics *)self);
+	b = Graphics_boundsShared((Graphics *)self);
+	if (((((b == NULL) || (lx < any_to_num(List_get(b, 0)))) || (lx >= any_to_num(List_get(b, 2)))) || (ly < any_to_num(List_get(b, 1)))) || (ly >= any_to_num(List_get(b, 3)))) {
+		return false;
+	}
+	for (p = 0; (int64_t)p < (int64_t)(AS3_NN(As3List *, self->_paths)->length); p++) {
+		path = ((As3List *)List_getObj(self->_paths, p));
+		pts = ((As3List *)List_getObj(path, 2));
+		if (!any_is_null(List_get(path, 0))) {
+			inside = false;
+			i = 0;
+			while ((int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, pts)->length)) {
+				if (isnan(any_to_num(List_get(pts, i)))) {
+					i += 2;
+					continue;
+				}
+				start = i;
+				while (((int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, pts)->length)) && !(isnan(any_to_num(List_get(pts, i))))) {
+					i += 2;
+				}
+				end = i;
+				if (((int64_t)end - start) >= 6) {
+					for (j = start; j < end; j += 2) {
+						ax = any_to_num(List_get(pts, j));
+						ay = any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)j + 1))));
+						nj = AS3_INT(((((int64_t)j + 2) < end) ? (Number)(((int64_t)j + 2)) : start));
+						bx = any_to_num(List_get(pts, nj));
+						by = any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)nj + 1))));
+						if ((((ay > ly)) != ((by > ly))) && (lx < (ax + ((Number)(((ly - ay)) * ((bx - ax))) / ((by - ay)))))) {
+							inside = !inside;
+						}
+					}
+				}
+			}
+			if (inside) {
+				return true;
+			}
+		}
+		if (!any_is_null(List_get(path, 1))) {
+			half = (any_to_num(dyn_index_in(&Graphics_class, List_get(path, 1), any_num(0))) * 0.5);
+			r2 = (half * half);
+			for (k = 0; (int64_t)((int64_t)k + 3) < (int64_t)(AS3_NN(As3List *, pts)->length); k += 2) {
+				if (isnan(any_to_num(List_get(pts, k))) || isnan(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)k + 2)))))) {
+					continue;
+				}
+				sx = any_to_num(List_get(pts, k));
+				sy = any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)k + 1))));
+				dx = (any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)k + 2)))) - sx);
+				dy = (any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)k + 3)))) - sy);
+				len2 = ((dx * dx) + (dy * dy));
+				px = (lx - sx);
+				py = (ly - sy);
+				t = ((len2 > 0) ? ((Number)(((px * dx) + (py * dy))) / len2) : 0);
+				if (t < 0) {
+					t = 0;
+				} else if (t > 1) {
+					t = 1;
+				}
+				cx = (px - (t * dx));
+				cy = (py - (t * dy));
+				if (((cx * cx) + (cy * cy)) <= r2) {
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+	return false;
 }
 
 /* does the GPU draw every path by itself into target (flash/raster.c GraphicsRaster_recordable: target */

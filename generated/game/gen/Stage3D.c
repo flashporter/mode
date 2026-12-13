@@ -12,14 +12,21 @@ static const GameVT Stage3D_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Stage3D_gcRefs[] = {
+	{(uint16_t)offsetof(Stage3D, _listeners), 1},
+	{(uint16_t)offsetof(Stage3D, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Stage3D, context3D), 0},
+};
 const As3Class Stage3D_class = {
 	"Stage3D", &EventDispatcher_class, (void *(*)(void))Stage3D_new,
 	.gvt = &Stage3D_gvt,
+	.gcRefs = Stage3D_gcRefs,
+	.gcRefCount = 3,
 };
 
 Stage3D *Stage3D_new(void)
 {
-	Stage3D *self = as3_alloc_obj(sizeof *self);
+	Stage3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Stage3D_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	Stage3D_fields((Stage3D *)self);

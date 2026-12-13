@@ -1,13 +1,36 @@
 /* flash/text/TextFormat.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef TextFormat_gcRefs[] = {
+	{(uint16_t)offsetof(TextFormat, font), 0},
+	{(uint16_t)offsetof(TextFormat, size), 1},
+	{(uint16_t)offsetof(TextFormat, color), 1},
+	{(uint16_t)offsetof(TextFormat, bold), 1},
+	{(uint16_t)offsetof(TextFormat, italic), 1},
+	{(uint16_t)offsetof(TextFormat, underline), 1},
+	{(uint16_t)offsetof(TextFormat, url), 0},
+	{(uint16_t)offsetof(TextFormat, target), 0},
+	{(uint16_t)offsetof(TextFormat, align), 0},
+	{(uint16_t)offsetof(TextFormat, leftMargin), 1},
+	{(uint16_t)offsetof(TextFormat, rightMargin), 1},
+	{(uint16_t)offsetof(TextFormat, indent), 1},
+	{(uint16_t)offsetof(TextFormat, leading), 1},
+	{(uint16_t)offsetof(TextFormat, letterSpacing), 1},
+	{(uint16_t)offsetof(TextFormat, kerning), 1},
+	{(uint16_t)offsetof(TextFormat, blockIndent), 1},
+	{(uint16_t)offsetof(TextFormat, bullet), 1},
+	{(uint16_t)offsetof(TextFormat, tabStops), 0},
+	{(uint16_t)offsetof(TextFormat, display), 0},
+};
 const As3Class TextFormat_class = {
 	"TextFormat", NULL, NULL,
+	.gcRefs = TextFormat_gcRefs,
+	.gcRefCount = 19,
 };
 
 TextFormat *TextFormat_new(const char *font, Any size, Any color, Any bold, Any italic, Any underline, const char *url, const char *target, const char *align, Any leftMargin, Any rightMargin, Any indent, Any leading)
 {
-	TextFormat *self = as3_alloc_obj(sizeof *self);
+	TextFormat *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TextFormat_class;
 	TextFormat_fields((TextFormat *)self);
 	TextFormat_ctor(self, font, size, color, bold, italic, underline, url, target, align, leftMargin, rightMargin, indent, leading);

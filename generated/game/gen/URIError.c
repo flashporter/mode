@@ -1,13 +1,20 @@
 /* URIError.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef URIError_gcRefs[] = {
+	{(uint16_t)offsetof(URIError, _dyn), 0},
+	{(uint16_t)offsetof(URIError, message), 0},
+	{(uint16_t)offsetof(URIError, name), 0},
+};
 const As3Class URIError_class = {
 	"URIError", &Error_class, NULL,
+	.gcRefs = URIError_gcRefs,
+	.gcRefCount = 3,
 };
 
 URIError *URIError_new(const char *message, int32_t id)
 {
-	URIError *self = as3_alloc_obj(sizeof *self);
+	URIError *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &URIError_class;
 	Error_fields((Error *)self);
 	URIError_fields((URIError *)self);

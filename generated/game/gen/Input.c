@@ -23,13 +23,19 @@ static As3DynSite _dx19; /* a dynamic access's site */
 static As3DynSite _dx20; /* a dynamic access's site */
 static As3DynSite _dx21; /* a dynamic access's site */
 
+static const As3GcRef Input_gcRefs[] = {
+	{(uint16_t)offsetof(Input, _lookup), 1},
+	{(uint16_t)offsetof(Input, _map), 0},
+};
 const As3Class Input_class = {
 	"Input", NULL, (void *(*)(void))Input_new,
+	.gcRefs = Input_gcRefs,
+	.gcRefCount = 2,
 };
 
 Input *Input_new(void)
 {
-	Input *self = as3_alloc_obj(sizeof *self);
+	Input *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Input_class;
 	AS3_STORE_WB_ANY(self->_lookup, ANY_NULL);
 	self->_total = 256;

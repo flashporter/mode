@@ -12,14 +12,20 @@ static const GameVT EventDispatcher_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef EventDispatcher_gcRefs[] = {
+	{(uint16_t)offsetof(EventDispatcher, _listeners), 1},
+	{(uint16_t)offsetof(EventDispatcher, _dispatchTarget), 1},
+};
 const As3Class EventDispatcher_class = {
 	"EventDispatcher", NULL, NULL,
 	.gvt = &EventDispatcher_gvt,
+	.gcRefs = EventDispatcher_gcRefs,
+	.gcRefCount = 2,
 };
 
 EventDispatcher *EventDispatcher_new(void *target)
 {
-	EventDispatcher *self = as3_alloc_obj(sizeof *self);
+	EventDispatcher *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &EventDispatcher_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	EventDispatcher_ctor(self, target);

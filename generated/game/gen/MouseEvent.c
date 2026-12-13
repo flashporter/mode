@@ -15,14 +15,22 @@ const char *MouseEvent_ROLL_OVER = "rollOver";
 static const GameVT MouseEvent_gvt = {
 	.Event_clone = (void *)MouseEvent_clone,
 };
+static const As3GcRef MouseEvent_gcRefs[] = {
+	{(uint16_t)offsetof(MouseEvent, type), 0},
+	{(uint16_t)offsetof(MouseEvent, target), 1},
+	{(uint16_t)offsetof(MouseEvent, currentTarget), 1},
+	{(uint16_t)offsetof(MouseEvent, relatedObject), 1},
+};
 const As3Class MouseEvent_class = {
 	"MouseEvent", &Event_class, NULL,
 	.gvt = &MouseEvent_gvt,
+	.gcRefs = MouseEvent_gcRefs,
+	.gcRefCount = 4,
 };
 
 MouseEvent *MouseEvent_new(const char *type, bool bubbles, bool cancelable, Number localX, Number localY, Any relatedObject, bool ctrlKey, bool altKey, bool shiftKey, bool buttonDown, int32_t delta)
 {
-	MouseEvent *self = as3_alloc_obj(sizeof *self);
+	MouseEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &MouseEvent_class;
 	Event_fields((Event *)self);
 	MouseEvent_fields((MouseEvent *)self);

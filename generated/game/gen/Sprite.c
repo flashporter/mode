@@ -16,6 +16,8 @@ static const GameVT Sprite_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -28,16 +30,42 @@ static const GameVT Sprite_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Sprite_gcRefs[] = {
+	{(uint16_t)offsetof(Sprite, _listeners), 1},
+	{(uint16_t)offsetof(Sprite, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Sprite, name), 0},
+	{(uint16_t)offsetof(Sprite, _mask), 0},
+	{(uint16_t)offsetof(Sprite, _maskOwner), 0},
+	{(uint16_t)offsetof(Sprite, _parent), 0},
+	{(uint16_t)offsetof(Sprite, loadedBy), 0},
+	{(uint16_t)offsetof(Sprite, blendMode), 0},
+	{(uint16_t)offsetof(Sprite, filters), 0},
+	{(uint16_t)offsetof(Sprite, scrollRect), 0},
+	{(uint16_t)offsetof(Sprite, opaqueBackground), 1},
+	{(uint16_t)offsetof(Sprite, accessibilityProperties), 1},
+	{(uint16_t)offsetof(Sprite, scale9Grid), 0},
+	{(uint16_t)offsetof(Sprite, _cacheBd), 0},
+	{(uint16_t)offsetof(Sprite, _cacheM), 0},
+	{(uint16_t)offsetof(Sprite, _ct), 0},
+	{(uint16_t)offsetof(Sprite, focusRect), 1},
+	{(uint16_t)offsetof(Sprite, contextMenu), 1},
+	{(uint16_t)offsetof(Sprite, _children), 0},
+	{(uint16_t)offsetof(Sprite, hitArea), 0},
+	{(uint16_t)offsetof(Sprite, soundTransform), 1},
+	{(uint16_t)offsetof(Sprite, _graphics), 0},
+};
 const As3Class Sprite_class = {
 	"Sprite", &DisplayObjectContainer_class, (void *(*)(void))Sprite_new,
 	.gvt = &Sprite_gvt,
+	.gcRefs = Sprite_gcRefs,
+	.gcRefCount = 22,
 };
 
 Sprite *Sprite_new(void)
 {
 	if (!Sprite_inited)
 		Sprite_static_init();
-	Sprite *self = as3_alloc_obj(sizeof *self);
+	Sprite *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Sprite_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);
@@ -83,6 +111,13 @@ void Sprite_renderContent(Sprite *self, BitmapData *target, As3List *m, As3List 
 	if (self->_graphics != NULL) {
 		Graphics_render((Graphics *)self->_graphics, target, m, ct);
 	}
+}
+
+bool Sprite_contentHitTest(Sprite *self, Number lx, Number ly)
+{
+	AS3_SELF(self);
+	return ((self->_graphics != NULL) && Graphics_hitTestLocal((Graphics *)self->_graphics, lx, ly));
+	return false;
 }
 
 bool Sprite_pixelContent(Sprite *self)

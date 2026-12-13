@@ -1,13 +1,18 @@
 /* flash/display3D/VertexBuffer3D.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef VertexBuffer3D_gcRefs[] = {
+	{(uint16_t)offsetof(VertexBuffer3D, data), 0},
+};
 const As3Class VertexBuffer3D_class = {
 	"VertexBuffer3D", NULL, NULL,
+	.gcRefs = VertexBuffer3D_gcRefs,
+	.gcRefCount = 1,
 };
 
 VertexBuffer3D *VertexBuffer3D_new(int32_t numVertices, int32_t data32PerVertex)
 {
-	VertexBuffer3D *self = as3_alloc_obj(sizeof *self);
+	VertexBuffer3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &VertexBuffer3D_class;
 	VertexBuffer3D_fields((VertexBuffer3D *)self);
 	VertexBuffer3D_ctor(self, numVertices, data32PerVertex);

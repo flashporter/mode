@@ -1,13 +1,21 @@
 /* flash/display/GraphicsStroke.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef GraphicsStroke_gcRefs[] = {
+	{(uint16_t)offsetof(GraphicsStroke, scaleMode), 0},
+	{(uint16_t)offsetof(GraphicsStroke, caps), 0},
+	{(uint16_t)offsetof(GraphicsStroke, joints), 0},
+	{(uint16_t)offsetof(GraphicsStroke, fill), 0},
+};
 const As3Class GraphicsStroke_class = {
 	"GraphicsStroke", NULL, NULL,
+	.gcRefs = GraphicsStroke_gcRefs,
+	.gcRefCount = 4,
 };
 
 GraphicsStroke *GraphicsStroke_new(Number thickness, bool pixelHinting, const char *scaleMode, const char *caps, const char *joints, Number miterLimit, void *fill)
 {
-	GraphicsStroke *self = as3_alloc_obj(sizeof *self);
+	GraphicsStroke *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &GraphicsStroke_class;
 	GraphicsStroke_fields((GraphicsStroke *)self);
 	GraphicsStroke_ctor(self, thickness, pixelHinting, scaleMode, caps, joints, miterLimit, fill);

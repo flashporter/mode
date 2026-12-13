@@ -18,6 +18,8 @@ static const GameVT Log_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -30,16 +32,53 @@ static const GameVT Log_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Log_gcRefs[] = {
+	{(uint16_t)offsetof(Log, _listeners), 1},
+	{(uint16_t)offsetof(Log, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Log, name), 0},
+	{(uint16_t)offsetof(Log, _mask), 0},
+	{(uint16_t)offsetof(Log, _maskOwner), 0},
+	{(uint16_t)offsetof(Log, _parent), 0},
+	{(uint16_t)offsetof(Log, loadedBy), 0},
+	{(uint16_t)offsetof(Log, blendMode), 0},
+	{(uint16_t)offsetof(Log, filters), 0},
+	{(uint16_t)offsetof(Log, scrollRect), 0},
+	{(uint16_t)offsetof(Log, opaqueBackground), 1},
+	{(uint16_t)offsetof(Log, accessibilityProperties), 1},
+	{(uint16_t)offsetof(Log, scale9Grid), 0},
+	{(uint16_t)offsetof(Log, _cacheBd), 0},
+	{(uint16_t)offsetof(Log, _cacheM), 0},
+	{(uint16_t)offsetof(Log, _ct), 0},
+	{(uint16_t)offsetof(Log, focusRect), 1},
+	{(uint16_t)offsetof(Log, contextMenu), 1},
+	{(uint16_t)offsetof(Log, _children), 0},
+	{(uint16_t)offsetof(Log, hitArea), 0},
+	{(uint16_t)offsetof(Log, soundTransform), 1},
+	{(uint16_t)offsetof(Log, _graphics), 0},
+	{(uint16_t)offsetof(Log, minSize), 0},
+	{(uint16_t)offsetof(Log, maxSize), 0},
+	{(uint16_t)offsetof(Log, _bounds), 0},
+	{(uint16_t)offsetof(Log, _background), 0},
+	{(uint16_t)offsetof(Log, _header), 0},
+	{(uint16_t)offsetof(Log, _shadow), 0},
+	{(uint16_t)offsetof(Log, _title), 0},
+	{(uint16_t)offsetof(Log, _handle), 0},
+	{(uint16_t)offsetof(Log, _drag), 0},
+	{(uint16_t)offsetof(Log, _text), 0},
+	{(uint16_t)offsetof(Log, _lines), 0},
+};
 const As3Class Log_class = {
 	"Log", &FlxWindow_class, NULL,
 	.gvt = &Log_gvt,
+	.gcRefs = Log_gcRefs,
+	.gcRefCount = 33,
 };
 
 Log *Log_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
 {
 	if (!Log_inited)
 		Log_static_init();
-	Log *self = as3_alloc_obj(sizeof *self);
+	Log *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Log_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

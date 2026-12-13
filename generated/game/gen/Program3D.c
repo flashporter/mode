@@ -1,13 +1,19 @@
 /* flash/display3D/Program3D.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef Program3D_gcRefs[] = {
+	{(uint16_t)offsetof(Program3D, vertexCode), 0},
+	{(uint16_t)offsetof(Program3D, fragmentCode), 0},
+};
 const As3Class Program3D_class = {
 	"Program3D", NULL, (void *(*)(void))Program3D_new,
+	.gcRefs = Program3D_gcRefs,
+	.gcRefCount = 2,
 };
 
 Program3D *Program3D_new(void)
 {
-	Program3D *self = as3_alloc_obj(sizeof *self);
+	Program3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Program3D_class;
 	Program3D_fields((Program3D *)self);
 	Program3D_ctor(self);

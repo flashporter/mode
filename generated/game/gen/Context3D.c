@@ -14,14 +14,31 @@ static const GameVT Context3D_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Context3D_gcRefs[] = {
+	{(uint16_t)offsetof(Context3D, _listeners), 1},
+	{(uint16_t)offsetof(Context3D, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Context3D, stage3D), 0},
+	{(uint16_t)offsetof(Context3D, backBuffer), 0},
+	{(uint16_t)offsetof(Context3D, renderTarget), 0},
+	{(uint16_t)offsetof(Context3D, currentProgram), 0},
+	{(uint16_t)offsetof(Context3D, vertexConstants), 0},
+	{(uint16_t)offsetof(Context3D, fragmentConstants), 0},
+	{(uint16_t)offsetof(Context3D, attributeBuffers), 0},
+	{(uint16_t)offsetof(Context3D, attributeOffsets), 0},
+	{(uint16_t)offsetof(Context3D, attributeFormats), 0},
+	{(uint16_t)offsetof(Context3D, textures), 0},
+	{(uint16_t)offsetof(Context3D, scissor), 0},
+};
 const As3Class Context3D_class = {
 	"Context3D", &EventDispatcher_class, NULL,
 	.gvt = &Context3D_gvt,
+	.gcRefs = Context3D_gcRefs,
+	.gcRefCount = 13,
 };
 
 Context3D *Context3D_new(Stage3D *owner)
 {
-	Context3D *self = as3_alloc_obj(sizeof *self);
+	Context3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Context3D_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	Context3D_fields((Context3D *)self);

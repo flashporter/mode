@@ -13,14 +13,21 @@ static const GameVT FlxGroup_gvt = {
 	.FlxBasic_drawDebug = (void *)FlxBasic_drawDebug,
 	.FlxBasic_kill = (void *)FlxGroup_kill,
 };
+static const As3GcRef FlxGroup_gcRefs[] = {
+	{(uint16_t)offsetof(FlxGroup, cameras), 0},
+	{(uint16_t)offsetof(FlxGroup, members), 0},
+	{(uint16_t)offsetof(FlxGroup, _sortIndex), 0},
+};
 const As3Class FlxGroup_class = {
 	"FlxGroup", &FlxBasic_class, NULL,
 	.gvt = &FlxGroup_gvt,
+	.gcRefs = FlxGroup_gcRefs,
+	.gcRefCount = 3,
 };
 
 FlxGroup *FlxGroup_new(uint32_t MaxSize)
 {
-	FlxGroup *self = as3_alloc_obj(sizeof *self);
+	FlxGroup *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxGroup_class;
 	self->length = NAN;
 	FlxGroup_ctor(self, MaxSize);

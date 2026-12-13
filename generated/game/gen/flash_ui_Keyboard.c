@@ -110,11 +110,13 @@ const char *flash_ui_Keyboard_physicalKeyboardType = "none";
 
 const As3Class flash_ui_Keyboard_class = {
 	"Keyboard", NULL, (void *(*)(void))flash_ui_Keyboard_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 flash_ui_Keyboard *flash_ui_Keyboard_new(void)
 {
-	flash_ui_Keyboard *self = as3_alloc_obj(sizeof *self);
+	flash_ui_Keyboard *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &flash_ui_Keyboard_class;
 	flash_ui_Keyboard_fields((flash_ui_Keyboard *)self);
 	flash_ui_Keyboard_ctor(self);

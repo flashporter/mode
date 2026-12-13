@@ -1,13 +1,19 @@
 /* flash/events/ListenerEntry.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef ListenerEntry_gcRefs[] = {
+	{(uint16_t)offsetof(ListenerEntry, listener), 1},
+	{(uint16_t)offsetof(ListenerEntry, weak), 1},
+};
 const As3Class ListenerEntry_class = {
 	"ListenerEntry", NULL, NULL,
+	.gcRefs = ListenerEntry_gcRefs,
+	.gcRefCount = 2,
 };
 
 ListenerEntry *ListenerEntry_new(Any listener, bool useCapture, int32_t priority, Any weak)
 {
-	ListenerEntry *self = as3_alloc_obj(sizeof *self);
+	ListenerEntry *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &ListenerEntry_class;
 	ListenerEntry_fields((ListenerEntry *)self);
 	ListenerEntry_ctor(self, listener, useCapture, priority, weak);

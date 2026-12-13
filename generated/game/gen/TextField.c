@@ -14,6 +14,8 @@ static const GameVT TextField_gvt = {
 	.DisplayObject_set_width = (void *)TextField_set_width,
 	.DisplayObject_get_height = (void *)TextField_get_height,
 	.DisplayObject_set_height = (void *)TextField_set_height,
+	.DisplayObject_contentHitTest = (void *)DisplayObject_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObject_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObject_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObject_renderTree,
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
@@ -26,16 +28,48 @@ static const GameVT TextField_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef TextField_gcRefs[] = {
+	{(uint16_t)offsetof(TextField, _listeners), 1},
+	{(uint16_t)offsetof(TextField, _dispatchTarget), 1},
+	{(uint16_t)offsetof(TextField, name), 0},
+	{(uint16_t)offsetof(TextField, _mask), 0},
+	{(uint16_t)offsetof(TextField, _maskOwner), 0},
+	{(uint16_t)offsetof(TextField, _parent), 0},
+	{(uint16_t)offsetof(TextField, loadedBy), 0},
+	{(uint16_t)offsetof(TextField, blendMode), 0},
+	{(uint16_t)offsetof(TextField, filters), 0},
+	{(uint16_t)offsetof(TextField, scrollRect), 0},
+	{(uint16_t)offsetof(TextField, opaqueBackground), 1},
+	{(uint16_t)offsetof(TextField, accessibilityProperties), 1},
+	{(uint16_t)offsetof(TextField, scale9Grid), 0},
+	{(uint16_t)offsetof(TextField, _cacheBd), 0},
+	{(uint16_t)offsetof(TextField, _cacheM), 0},
+	{(uint16_t)offsetof(TextField, _ct), 0},
+	{(uint16_t)offsetof(TextField, focusRect), 1},
+	{(uint16_t)offsetof(TextField, contextMenu), 1},
+	{(uint16_t)offsetof(TextField, antiAliasType), 0},
+	{(uint16_t)offsetof(TextField, gridFitType), 0},
+	{(uint16_t)offsetof(TextField, type), 0},
+	{(uint16_t)offsetof(TextField, restrict_), 0},
+	{(uint16_t)offsetof(TextField, styleSheet), 1},
+	{(uint16_t)offsetof(TextField, _text), 0},
+	{(uint16_t)offsetof(TextField, _format), 0},
+	{(uint16_t)offsetof(TextField, _default), 0},
+	{(uint16_t)offsetof(TextField, _autoSize), 0},
+	{(uint16_t)offsetof(TextField, _lines), 0},
+};
 const As3Class TextField_class = {
 	"TextField", &InteractiveObject_class, (void *(*)(void))TextField_new,
 	.gvt = &TextField_gvt,
+	.gcRefs = TextField_gcRefs,
+	.gcRefCount = 28,
 };
 
 TextField *TextField_new(void)
 {
 	if (!TextField_inited)
 		TextField_static_init();
-	TextField *self = as3_alloc_obj(sizeof *self);
+	TextField *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TextField_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);
@@ -244,7 +278,7 @@ void TextField_set_htmlText(TextField *self, const char *value)
 				break;
 			}
 			tag = as3_str_toLowerCase(AS3_NN(const char *, as3_str_substring(AS3_NN(const char *, value), (Number)(((int64_t)i + 1)), end)));
-			if (((as3_streq(tag, "br") || as3_streq(tag, "br/")) || as3_streq(tag, "br /")) || as3_streq(tag, "/p")) {
+			if ((((((as3_streq(tag, "br") || as3_streq(tag, "br/")) || as3_streq(tag, "br /")) || as3_streq(tag, "/p")) || as3_streq(tag, "sbr")) || as3_streq(tag, "sbr/")) || as3_streq(tag, "sbr /")) {
 				out = AS3_CAT(out, "\r");
 			}
 			i = (int32_t)(uint32_t)(((int64_t)end + 1));

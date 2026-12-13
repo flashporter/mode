@@ -9,14 +9,22 @@ const char *IOErrorEvent_STANDARD_INPUT_IO_ERROR = "standardInputIoError";
 static const GameVT IOErrorEvent_gvt = {
 	.Event_clone = (void *)IOErrorEvent_clone,
 };
+static const As3GcRef IOErrorEvent_gcRefs[] = {
+	{(uint16_t)offsetof(IOErrorEvent, type), 0},
+	{(uint16_t)offsetof(IOErrorEvent, target), 1},
+	{(uint16_t)offsetof(IOErrorEvent, currentTarget), 1},
+	{(uint16_t)offsetof(IOErrorEvent, text), 0},
+};
 const As3Class IOErrorEvent_class = {
 	"IOErrorEvent", &ErrorEvent_class, NULL,
 	.gvt = &IOErrorEvent_gvt,
+	.gcRefs = IOErrorEvent_gcRefs,
+	.gcRefCount = 4,
 };
 
 IOErrorEvent *IOErrorEvent_new(const char *type, bool bubbles, bool cancelable, const char *text, int32_t id)
 {
-	IOErrorEvent *self = as3_alloc_obj(sizeof *self);
+	IOErrorEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &IOErrorEvent_class;
 	Event_fields((Event *)self);
 	TextEvent_fields((TextEvent *)self);

@@ -17,16 +17,25 @@ static const GameVT SharedObject_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef SharedObject_gcRefs[] = {
+	{(uint16_t)offsetof(SharedObject, _listeners), 1},
+	{(uint16_t)offsetof(SharedObject, _dispatchTarget), 1},
+	{(uint16_t)offsetof(SharedObject, data), 1},
+	{(uint16_t)offsetof(SharedObject, client), 1},
+	{(uint16_t)offsetof(SharedObject, _name), 0},
+};
 const As3Class SharedObject_class = {
 	"SharedObject", &EventDispatcher_class, (void *(*)(void))SharedObject_new,
 	.gvt = &SharedObject_gvt,
+	.gcRefs = SharedObject_gcRefs,
+	.gcRefCount = 5,
 };
 
 SharedObject *SharedObject_new(void)
 {
 	if (!SharedObject_inited)
 		SharedObject_static_init();
-	SharedObject *self = as3_alloc_obj(sizeof *self);
+	SharedObject *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SharedObject_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	SharedObject_fields((SharedObject *)self);

@@ -7,14 +7,21 @@ const char *KeyboardEvent_KEY_UP = "keyUp";
 static const GameVT KeyboardEvent_gvt = {
 	.Event_clone = (void *)KeyboardEvent_clone,
 };
+static const As3GcRef KeyboardEvent_gcRefs[] = {
+	{(uint16_t)offsetof(KeyboardEvent, type), 0},
+	{(uint16_t)offsetof(KeyboardEvent, target), 1},
+	{(uint16_t)offsetof(KeyboardEvent, currentTarget), 1},
+};
 const As3Class KeyboardEvent_class = {
 	"KeyboardEvent", &Event_class, NULL,
 	.gvt = &KeyboardEvent_gvt,
+	.gcRefs = KeyboardEvent_gcRefs,
+	.gcRefCount = 3,
 };
 
 KeyboardEvent *KeyboardEvent_new(const char *type, bool bubbles, bool cancelable, uint32_t charCodeValue, uint32_t keyCodeValue, uint32_t keyLocationValue, bool ctrlKeyValue, bool altKeyValue, bool shiftKeyValue)
 {
-	KeyboardEvent *self = as3_alloc_obj(sizeof *self);
+	KeyboardEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &KeyboardEvent_class;
 	Event_fields((Event *)self);
 	KeyboardEvent_fields((KeyboardEvent *)self);

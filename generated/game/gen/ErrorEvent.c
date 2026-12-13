@@ -6,14 +6,22 @@ const char *ErrorEvent_ERROR = "error";
 static const GameVT ErrorEvent_gvt = {
 	.Event_clone = (void *)ErrorEvent_clone,
 };
+static const As3GcRef ErrorEvent_gcRefs[] = {
+	{(uint16_t)offsetof(ErrorEvent, type), 0},
+	{(uint16_t)offsetof(ErrorEvent, target), 1},
+	{(uint16_t)offsetof(ErrorEvent, currentTarget), 1},
+	{(uint16_t)offsetof(ErrorEvent, text), 0},
+};
 const As3Class ErrorEvent_class = {
 	"ErrorEvent", &TextEvent_class, NULL,
 	.gvt = &ErrorEvent_gvt,
+	.gcRefs = ErrorEvent_gcRefs,
+	.gcRefCount = 4,
 };
 
 ErrorEvent *ErrorEvent_new(const char *type, bool bubbles, bool cancelable, const char *text, int32_t id)
 {
-	ErrorEvent *self = as3_alloc_obj(sizeof *self);
+	ErrorEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &ErrorEvent_class;
 	Event_fields((Event *)self);
 	TextEvent_fields((TextEvent *)self);

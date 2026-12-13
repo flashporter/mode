@@ -1,13 +1,25 @@
 /* org/flixel/system/debug/WatchEntry.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef WatchEntry_gcRefs[] = {
+	{(uint16_t)offsetof(WatchEntry, object), 1},
+	{(uint16_t)offsetof(WatchEntry, field), 0},
+	{(uint16_t)offsetof(WatchEntry, custom), 0},
+	{(uint16_t)offsetof(WatchEntry, nameDisplay), 0},
+	{(uint16_t)offsetof(WatchEntry, valueDisplay), 0},
+	{(uint16_t)offsetof(WatchEntry, oldValue), 1},
+	{(uint16_t)offsetof(WatchEntry, _whiteText), 0},
+	{(uint16_t)offsetof(WatchEntry, _blackText), 0},
+};
 const As3Class WatchEntry_class = {
 	"WatchEntry", NULL, NULL,
+	.gcRefs = WatchEntry_gcRefs,
+	.gcRefCount = 8,
 };
 
 WatchEntry *WatchEntry_new(Number Y, Number NameWidth, Number ValueWidth, Any Obj, const char *Field, const char *Custom)
 {
-	WatchEntry *self = as3_alloc_obj(sizeof *self);
+	WatchEntry *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &WatchEntry_class;
 	AS3_STORE_WB_ANY(self->object, ANY_NULL);
 	AS3_STORE_WB_ANY(self->oldValue, ANY_NULL);

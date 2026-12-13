@@ -7,11 +7,13 @@ uint32_t EventPhase_BUBBLING_PHASE = 3;
 
 const As3Class EventPhase_class = {
 	"EventPhase", NULL, (void *(*)(void))EventPhase_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 EventPhase *EventPhase_new(void)
 {
-	EventPhase *self = as3_alloc_obj(sizeof *self);
+	EventPhase *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &EventPhase_class;
 	EventPhase_fields((EventPhase *)self);
 	EventPhase_ctor(self);

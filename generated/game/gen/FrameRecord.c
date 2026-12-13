@@ -6,13 +6,19 @@ static As3DynSite _dx2; /* a dynamic access's site */
 static As3DynSite _dx3; /* a dynamic access's site */
 static As3DynSite _dx4; /* a dynamic access's site */
 
+static const As3GcRef FrameRecord_gcRefs[] = {
+	{(uint16_t)offsetof(FrameRecord, keys), 0},
+	{(uint16_t)offsetof(FrameRecord, mouse), 0},
+};
 const As3Class FrameRecord_class = {
 	"FrameRecord", NULL, (void *(*)(void))FrameRecord_new,
+	.gcRefs = FrameRecord_gcRefs,
+	.gcRefCount = 2,
 };
 
 FrameRecord *FrameRecord_new(void)
 {
-	FrameRecord *self = as3_alloc_obj(sizeof *self);
+	FrameRecord *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FrameRecord_class;
 	FrameRecord_ctor(self);
 	return self;

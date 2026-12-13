@@ -10,11 +10,13 @@ int32_t GraphicsPathCommand_WIDE_LINE_TO = 5;
 
 const As3Class GraphicsPathCommand_class = {
 	"GraphicsPathCommand", NULL, (void *(*)(void))GraphicsPathCommand_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 GraphicsPathCommand *GraphicsPathCommand_new(void)
 {
-	GraphicsPathCommand *self = as3_alloc_obj(sizeof *self);
+	GraphicsPathCommand *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &GraphicsPathCommand_class;
 	GraphicsPathCommand_fields((GraphicsPathCommand *)self);
 	GraphicsPathCommand_ctor(self);

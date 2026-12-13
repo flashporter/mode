@@ -5,15 +5,20 @@ Number Date_MS_PER_DAY = 86400000;
 As3List *Date_DAYS;
 As3List *Date_MONTHS;
 
+static const As3GcRef Date_gcRefs[] = {
+	{(uint16_t)offsetof(Date, _dyn), 0},
+};
 const As3Class Date_class = {
 	"Date", NULL, NULL,
+	.gcRefs = Date_gcRefs,
+	.gcRefCount = 1,
 };
 
 Date *Date_new(Any yearOrTimevalue, Number month, Number date, Number hour, Number minute, Number second, Number millisecond)
 {
 	if (!Date_inited)
 		Date_static_init();
-	Date *self = as3_alloc_obj(sizeof *self);
+	Date *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Date_class;
 	Date_fields((Date *)self);
 	Date_ctor(self, yearOrTimevalue, month, date, hour, minute, second, millisecond);

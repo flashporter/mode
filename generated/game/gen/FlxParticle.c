@@ -19,16 +19,45 @@ static const GameVT FlxParticle_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef FlxParticle_gcRefs[] = {
+	{(uint16_t)offsetof(FlxParticle, cameras), 0},
+	{(uint16_t)offsetof(FlxParticle, velocity), 0},
+	{(uint16_t)offsetof(FlxParticle, acceleration), 0},
+	{(uint16_t)offsetof(FlxParticle, drag), 0},
+	{(uint16_t)offsetof(FlxParticle, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxParticle, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxParticle, _point), 0},
+	{(uint16_t)offsetof(FlxParticle, _rect), 0},
+	{(uint16_t)offsetof(FlxParticle, last), 0},
+	{(uint16_t)offsetof(FlxParticle, path), 0},
+	{(uint16_t)offsetof(FlxParticle, origin), 0},
+	{(uint16_t)offsetof(FlxParticle, offset), 0},
+	{(uint16_t)offsetof(FlxParticle, scale), 0},
+	{(uint16_t)offsetof(FlxParticle, blend), 0},
+	{(uint16_t)offsetof(FlxParticle, framePixels), 0},
+	{(uint16_t)offsetof(FlxParticle, _animations), 0},
+	{(uint16_t)offsetof(FlxParticle, _curAnim), 0},
+	{(uint16_t)offsetof(FlxParticle, _callback), 1},
+	{(uint16_t)offsetof(FlxParticle, _pixels), 0},
+	{(uint16_t)offsetof(FlxParticle, _flashPoint), 0},
+	{(uint16_t)offsetof(FlxParticle, _flashRect), 0},
+	{(uint16_t)offsetof(FlxParticle, _flashRect2), 0},
+	{(uint16_t)offsetof(FlxParticle, _flashPointZero), 0},
+	{(uint16_t)offsetof(FlxParticle, _colorTransform), 0},
+	{(uint16_t)offsetof(FlxParticle, _matrix), 0},
+};
 const As3Class FlxParticle_class = {
 	"FlxParticle", &FlxSprite_class, (void *(*)(void))FlxParticle_new,
 	.gvt = &FlxParticle_gvt,
+	.gcRefs = FlxParticle_gcRefs,
+	.gcRefCount = 25,
 };
 
 FlxParticle *FlxParticle_new(void)
 {
 	if (!FlxParticle_inited)
 		FlxParticle_static_init();
-	FlxParticle *self = as3_alloc_obj(sizeof *self);
+	FlxParticle *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxParticle_class;
 	self->x = NAN;
 	self->y = NAN;

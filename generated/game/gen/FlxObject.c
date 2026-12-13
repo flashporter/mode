@@ -34,16 +34,30 @@ static const GameVT FlxObject_gvt = {
 	.FlxObject_onScreen = (void *)FlxObject_onScreen,
 	.FlxObject_hurt = (void *)FlxObject_hurt,
 };
+static const As3GcRef FlxObject_gcRefs[] = {
+	{(uint16_t)offsetof(FlxObject, cameras), 0},
+	{(uint16_t)offsetof(FlxObject, velocity), 0},
+	{(uint16_t)offsetof(FlxObject, acceleration), 0},
+	{(uint16_t)offsetof(FlxObject, drag), 0},
+	{(uint16_t)offsetof(FlxObject, maxVelocity), 0},
+	{(uint16_t)offsetof(FlxObject, scrollFactor), 0},
+	{(uint16_t)offsetof(FlxObject, _point), 0},
+	{(uint16_t)offsetof(FlxObject, _rect), 0},
+	{(uint16_t)offsetof(FlxObject, last), 0},
+	{(uint16_t)offsetof(FlxObject, path), 0},
+};
 const As3Class FlxObject_class = {
 	"FlxObject", &FlxBasic_class, NULL,
 	.gvt = &FlxObject_gvt,
+	.gcRefs = FlxObject_gcRefs,
+	.gcRefCount = 10,
 };
 
 FlxObject *FlxObject_new(Number X, Number Y, Number Width, Number Height)
 {
 	if (!FlxObject_inited)
 		FlxObject_static_init();
-	FlxObject *self = as3_alloc_obj(sizeof *self);
+	FlxObject *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxObject_class;
 	self->x = NAN;
 	self->y = NAN;

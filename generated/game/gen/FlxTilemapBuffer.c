@@ -1,13 +1,19 @@
 /* org/flixel/system/FlxTilemapBuffer.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef FlxTilemapBuffer_gcRefs[] = {
+	{(uint16_t)offsetof(FlxTilemapBuffer, _pixels), 0},
+	{(uint16_t)offsetof(FlxTilemapBuffer, _flashRect), 0},
+};
 const As3Class FlxTilemapBuffer_class = {
 	"FlxTilemapBuffer", NULL, NULL,
+	.gcRefs = FlxTilemapBuffer_gcRefs,
+	.gcRefCount = 2,
 };
 
 FlxTilemapBuffer *FlxTilemapBuffer_new(Number TileWidth, Number TileHeight, uint32_t WidthInTiles, uint32_t HeightInTiles, FlxCamera *Camera)
 {
-	FlxTilemapBuffer *self = as3_alloc_obj(sizeof *self);
+	FlxTilemapBuffer *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxTilemapBuffer_class;
 	self->x = NAN;
 	self->y = NAN;

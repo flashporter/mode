@@ -174,6 +174,8 @@ typedef struct GameVT {
 	void *DisplayObject_set_width;
 	void *DisplayObject_get_height;
 	void *DisplayObject_set_height;
+	void *DisplayObject_contentHitTest;
+	void *DisplayObject_hitTestLocal;
 	void *DisplayObject_hitTestPoint;
 	void *DisplayObject_renderTree;
 	void *DisplayObject_contentCacheKey;
@@ -831,6 +833,13 @@ extern const char Mouse_ImgDefaultCursor[];
 	bool _maskLayer; \
 	DisplayObjectContainer *_parent; \
 	Number _rotation; \
+	Number _rotCos; \
+	Number _rotSin; \
+	bool _skew; \
+	Number _ma; \
+	Number _mb; \
+	Number _mc; \
+	Number _md; \
 	LoaderInfo *loadedBy; \
 	const char *blendMode; \
 	As3List *filters; \
@@ -2664,6 +2673,8 @@ extern Number DisplayObject_measL;
 extern Number DisplayObject_measT;
 extern Number DisplayObject_measR;
 extern Number DisplayObject_measB;
+extern Number DisplayObject_hitLocalX;
+extern Number DisplayObject_hitLocalY;
 extern BitmapData *DisplayObject_layerTarget;
 extern As3List *DisplayObject_layerPool;
 extern int32_t DisplayObject_layerUsed;
@@ -2695,6 +2706,8 @@ Stage *DisplayObject_get_stage(DisplayObject *self);
 DisplayObject *DisplayObject_get_root(DisplayObject *self);
 Number DisplayObject_get_rotation(DisplayObject *self);
 void DisplayObject_set_rotation(DisplayObject *self, Number value);
+void DisplayObject_clearSkew(DisplayObject *self);
+void DisplayObject_setMatrix2x2(DisplayObject *self, Number a, Number b, Number c, Number d);
 As3List *DisplayObject_localMatrix(DisplayObject *self);
 As3List *DisplayObject_matrixIn(DisplayObject *self, As3List *m);
 As3List *DisplayObject_concatMatrix(As3List *m1, As3List *m2);
@@ -2721,6 +2734,11 @@ Number DisplayObject_get_width(DisplayObject *self);
 void DisplayObject_set_width(DisplayObject *self, Number value);
 Number DisplayObject_get_height(DisplayObject *self);
 void DisplayObject_set_height(DisplayObject *self, Number value);
+bool DisplayObject_stageToLocalXY(DisplayObject *self, Number sx, Number sy);
+bool DisplayObject_contentHitTest(DisplayObject *self, Number lx, Number ly);
+bool DisplayObject_hitTestLocal(DisplayObject *self, Number lx, Number ly);
+bool DisplayObject_hitTestFromParent(DisplayObject *self, Number px, Number py);
+bool DisplayObject_hitTestBoundsFromParent(DisplayObject *self, Number px, Number py);
 bool DisplayObject_hitTestPoint(DisplayObject *self, Number x, Number y, bool shapeFlag);
 bool DisplayObject_mouseHitTest(DisplayObject *self, Number x, Number y);
 void DisplayObject_renderContent(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct);
@@ -2754,6 +2772,7 @@ extern const As3Class DisplayObjectContainer_class;
 DisplayObjectContainer *DisplayObjectContainer_new(void);
 void DisplayObjectContainer_ctor(DisplayObjectContainer *self);
 int32_t DisplayObjectContainer_get_numChildren(DisplayObjectContainer *self);
+bool DisplayObjectContainer_hitTestLocal(DisplayObjectContainer *self, Number lx, Number ly);
 bool DisplayObjectContainer_hitTestPoint(DisplayObjectContainer *self, Number x, Number y, bool shapeFlag);
 InteractiveObject *DisplayObjectContainer_mouseTargetAt(DisplayObjectContainer *self, Number x, Number y);
 As3List *DisplayObjectContainer_getObjectsUnderPoint(DisplayObjectContainer *self, Point *point);
@@ -2815,6 +2834,7 @@ void Graphics_copyFrom(Graphics *self, Graphics *source);
 As3List *Graphics_bounds(Graphics *self);
 As3List *Graphics_boundsShared(Graphics *self);
 As3List *Graphics_boundsNow(Graphics *self);
+bool Graphics_hitTestLocal(Graphics *self, Number lx, Number ly);
 bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3List *ct);
 void Graphics_render(Graphics *self, BitmapData *target, As3List *m, As3List *ct);
 uint32_t Graphics_argb(uint32_t rgb, Number alpha, As3List *ct);
@@ -2985,6 +3005,7 @@ Graphics *Sprite_get_graphics(Sprite *self);
 Number Sprite_sigOf(Sprite *self, Number h);
 As3List *Sprite_contentRect(Sprite *self);
 void Sprite_renderContent(Sprite *self, BitmapData *target, As3List *m, As3List *ct);
+bool Sprite_contentHitTest(Sprite *self, Number lx, Number ly);
 bool Sprite_pixelContent(Sprite *self);
 bool Sprite_contentRecordable(Sprite *self, BitmapData *target, As3List *m, As3List *ct);
 int32_t Sprite_contentCacheKey(Sprite *self);
@@ -4648,6 +4669,30 @@ static inline void V_DisplayObject_set_height(void *self, Number a0)
 	const GameVT *t = GVT(self);
 	if (t != NULL && t->DisplayObject_set_height != NULL) { ((void (*)(void *, Number))t->DisplayObject_set_height)(self, a0); return; }
 	DisplayObject_set_height((DisplayObject *)self, a0);
+}
+static inline bool V_DisplayObject_contentHitTest(void *self, Number a0, Number a1)
+{
+	AS3_SELF(self); /* Flash: TypeError #1009 */
+	const GameVT *t = GVT(self);
+	if (t != NULL && t->DisplayObject_contentHitTest != NULL) { return ((bool (*)(void *, Number, Number))t->DisplayObject_contentHitTest)(self, a0, a1); }
+	return DisplayObject_contentHitTest((DisplayObject *)self, a0, a1);
+}
+static inline void *VF_DisplayObject_contentHitTest(const void *self)
+{
+	const GameVT *t = self != NULL ? GVT(self) : NULL;
+	return t != NULL && t->DisplayObject_contentHitTest != NULL ? t->DisplayObject_contentHitTest : (void *)DisplayObject_contentHitTest;
+}
+static inline bool V_DisplayObject_hitTestLocal(void *self, Number a0, Number a1)
+{
+	AS3_SELF(self); /* Flash: TypeError #1009 */
+	const GameVT *t = GVT(self);
+	if (t != NULL && t->DisplayObject_hitTestLocal != NULL) { return ((bool (*)(void *, Number, Number))t->DisplayObject_hitTestLocal)(self, a0, a1); }
+	return DisplayObject_hitTestLocal((DisplayObject *)self, a0, a1);
+}
+static inline void *VF_DisplayObject_hitTestLocal(const void *self)
+{
+	const GameVT *t = self != NULL ? GVT(self) : NULL;
+	return t != NULL && t->DisplayObject_hitTestLocal != NULL ? t->DisplayObject_hitTestLocal : (void *)DisplayObject_hitTestLocal;
 }
 static inline bool V_DisplayObject_hitTestPoint(void *self, Number a0, Number a1, bool a2)
 {

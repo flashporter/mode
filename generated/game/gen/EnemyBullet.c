@@ -22,16 +22,45 @@ static const GameVT EnemyBullet_gvt = {
 	.FlxSprite_set_color = (void *)FlxSprite_set_color,
 	.FlxSprite_calcFrame = (void *)FlxSprite_calcFrame,
 };
+static const As3GcRef EnemyBullet_gcRefs[] = {
+	{(uint16_t)offsetof(EnemyBullet, cameras), 0},
+	{(uint16_t)offsetof(EnemyBullet, velocity), 0},
+	{(uint16_t)offsetof(EnemyBullet, acceleration), 0},
+	{(uint16_t)offsetof(EnemyBullet, drag), 0},
+	{(uint16_t)offsetof(EnemyBullet, maxVelocity), 0},
+	{(uint16_t)offsetof(EnemyBullet, scrollFactor), 0},
+	{(uint16_t)offsetof(EnemyBullet, _point), 0},
+	{(uint16_t)offsetof(EnemyBullet, _rect), 0},
+	{(uint16_t)offsetof(EnemyBullet, last), 0},
+	{(uint16_t)offsetof(EnemyBullet, path), 0},
+	{(uint16_t)offsetof(EnemyBullet, origin), 0},
+	{(uint16_t)offsetof(EnemyBullet, offset), 0},
+	{(uint16_t)offsetof(EnemyBullet, scale), 0},
+	{(uint16_t)offsetof(EnemyBullet, blend), 0},
+	{(uint16_t)offsetof(EnemyBullet, framePixels), 0},
+	{(uint16_t)offsetof(EnemyBullet, _animations), 0},
+	{(uint16_t)offsetof(EnemyBullet, _curAnim), 0},
+	{(uint16_t)offsetof(EnemyBullet, _callback), 1},
+	{(uint16_t)offsetof(EnemyBullet, _pixels), 0},
+	{(uint16_t)offsetof(EnemyBullet, _flashPoint), 0},
+	{(uint16_t)offsetof(EnemyBullet, _flashRect), 0},
+	{(uint16_t)offsetof(EnemyBullet, _flashRect2), 0},
+	{(uint16_t)offsetof(EnemyBullet, _flashPointZero), 0},
+	{(uint16_t)offsetof(EnemyBullet, _colorTransform), 0},
+	{(uint16_t)offsetof(EnemyBullet, _matrix), 0},
+};
 const As3Class EnemyBullet_class = {
 	"EnemyBullet", &FlxSprite_class, (void *(*)(void))EnemyBullet_new,
 	.gvt = &EnemyBullet_gvt,
+	.gcRefs = EnemyBullet_gcRefs,
+	.gcRefCount = 25,
 };
 
 EnemyBullet *EnemyBullet_new(void)
 {
 	if (!EnemyBullet_inited)
 		EnemyBullet_static_init();
-	EnemyBullet *self = as3_alloc_obj(sizeof *self);
+	EnemyBullet *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &EnemyBullet_class;
 	self->x = NAN;
 	self->y = NAN;

@@ -1,13 +1,20 @@
 /* flash/display/Shader.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef Shader_gcRefs[] = {
+	{(uint16_t)offsetof(Shader, data), 0},
+	{(uint16_t)offsetof(Shader, precisionHint), 0},
+	{(uint16_t)offsetof(Shader, _byteCode), 0},
+};
 const As3Class Shader_class = {
 	"Shader", NULL, NULL,
+	.gcRefs = Shader_gcRefs,
+	.gcRefCount = 3,
 };
 
 Shader *Shader_new(As3Bytes *code)
 {
-	Shader *self = as3_alloc_obj(sizeof *self);
+	Shader *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Shader_class;
 	Shader_fields((Shader *)self);
 	Shader_ctor(self, code);

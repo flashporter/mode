@@ -7,14 +7,22 @@ const char *TextEvent_TEXT_INPUT = "textInput";
 static const GameVT TextEvent_gvt = {
 	.Event_clone = (void *)TextEvent_clone,
 };
+static const As3GcRef TextEvent_gcRefs[] = {
+	{(uint16_t)offsetof(TextEvent, type), 0},
+	{(uint16_t)offsetof(TextEvent, target), 1},
+	{(uint16_t)offsetof(TextEvent, currentTarget), 1},
+	{(uint16_t)offsetof(TextEvent, text), 0},
+};
 const As3Class TextEvent_class = {
 	"TextEvent", &Event_class, NULL,
 	.gvt = &TextEvent_gvt,
+	.gcRefs = TextEvent_gcRefs,
+	.gcRefCount = 4,
 };
 
 TextEvent *TextEvent_new(const char *type, bool bubbles, bool cancelable, const char *text)
 {
-	TextEvent *self = as3_alloc_obj(sizeof *self);
+	TextEvent *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TextEvent_class;
 	Event_fields((Event *)self);
 	TextEvent_fields((TextEvent *)self);

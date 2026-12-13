@@ -14,6 +14,8 @@ static const GameVT Mode_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -26,16 +28,53 @@ static const GameVT Mode_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef Mode_gcRefs[] = {
+	{(uint16_t)offsetof(Mode, _listeners), 1},
+	{(uint16_t)offsetof(Mode, _dispatchTarget), 1},
+	{(uint16_t)offsetof(Mode, name), 0},
+	{(uint16_t)offsetof(Mode, _mask), 0},
+	{(uint16_t)offsetof(Mode, _maskOwner), 0},
+	{(uint16_t)offsetof(Mode, _parent), 0},
+	{(uint16_t)offsetof(Mode, loadedBy), 0},
+	{(uint16_t)offsetof(Mode, blendMode), 0},
+	{(uint16_t)offsetof(Mode, filters), 0},
+	{(uint16_t)offsetof(Mode, scrollRect), 0},
+	{(uint16_t)offsetof(Mode, opaqueBackground), 1},
+	{(uint16_t)offsetof(Mode, accessibilityProperties), 1},
+	{(uint16_t)offsetof(Mode, scale9Grid), 0},
+	{(uint16_t)offsetof(Mode, _cacheBd), 0},
+	{(uint16_t)offsetof(Mode, _cacheM), 0},
+	{(uint16_t)offsetof(Mode, _ct), 0},
+	{(uint16_t)offsetof(Mode, focusRect), 1},
+	{(uint16_t)offsetof(Mode, contextMenu), 1},
+	{(uint16_t)offsetof(Mode, _children), 0},
+	{(uint16_t)offsetof(Mode, hitArea), 0},
+	{(uint16_t)offsetof(Mode, soundTransform), 1},
+	{(uint16_t)offsetof(Mode, _graphics), 0},
+	{(uint16_t)offsetof(Mode, _state), 0},
+	{(uint16_t)offsetof(Mode, _mouse), 0},
+	{(uint16_t)offsetof(Mode, _iState), 0},
+	{(uint16_t)offsetof(Mode, _requestedState), 0},
+	{(uint16_t)offsetof(Mode, _focus), 0},
+	{(uint16_t)offsetof(Mode, _soundTray), 0},
+	{(uint16_t)offsetof(Mode, _soundTrayBars), 0},
+	{(uint16_t)offsetof(Mode, _debugger), 0},
+	{(uint16_t)offsetof(Mode, _replay), 0},
+	{(uint16_t)offsetof(Mode, _replayCancelKeys), 0},
+	{(uint16_t)offsetof(Mode, _replayCallback), 1},
+};
 const As3Class Mode_class = {
 	"Mode", &FlxGame_class, (void *(*)(void))Mode_new,
 	.gvt = &Mode_gvt,
+	.gcRefs = Mode_gcRefs,
+	.gcRefCount = 33,
 };
 
 Mode *Mode_new(void)
 {
 	if (!Mode_inited)
 		Mode_static_init();
-	Mode *self = as3_alloc_obj(sizeof *self);
+	Mode *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Mode_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

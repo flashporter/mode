@@ -17,6 +17,8 @@ static const GameVT FlxWindow_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObjectContainer_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -29,16 +31,51 @@ static const GameVT FlxWindow_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef FlxWindow_gcRefs[] = {
+	{(uint16_t)offsetof(FlxWindow, _listeners), 1},
+	{(uint16_t)offsetof(FlxWindow, _dispatchTarget), 1},
+	{(uint16_t)offsetof(FlxWindow, name), 0},
+	{(uint16_t)offsetof(FlxWindow, _mask), 0},
+	{(uint16_t)offsetof(FlxWindow, _maskOwner), 0},
+	{(uint16_t)offsetof(FlxWindow, _parent), 0},
+	{(uint16_t)offsetof(FlxWindow, loadedBy), 0},
+	{(uint16_t)offsetof(FlxWindow, blendMode), 0},
+	{(uint16_t)offsetof(FlxWindow, filters), 0},
+	{(uint16_t)offsetof(FlxWindow, scrollRect), 0},
+	{(uint16_t)offsetof(FlxWindow, opaqueBackground), 1},
+	{(uint16_t)offsetof(FlxWindow, accessibilityProperties), 1},
+	{(uint16_t)offsetof(FlxWindow, scale9Grid), 0},
+	{(uint16_t)offsetof(FlxWindow, _cacheBd), 0},
+	{(uint16_t)offsetof(FlxWindow, _cacheM), 0},
+	{(uint16_t)offsetof(FlxWindow, _ct), 0},
+	{(uint16_t)offsetof(FlxWindow, focusRect), 1},
+	{(uint16_t)offsetof(FlxWindow, contextMenu), 1},
+	{(uint16_t)offsetof(FlxWindow, _children), 0},
+	{(uint16_t)offsetof(FlxWindow, hitArea), 0},
+	{(uint16_t)offsetof(FlxWindow, soundTransform), 1},
+	{(uint16_t)offsetof(FlxWindow, _graphics), 0},
+	{(uint16_t)offsetof(FlxWindow, minSize), 0},
+	{(uint16_t)offsetof(FlxWindow, maxSize), 0},
+	{(uint16_t)offsetof(FlxWindow, _bounds), 0},
+	{(uint16_t)offsetof(FlxWindow, _background), 0},
+	{(uint16_t)offsetof(FlxWindow, _header), 0},
+	{(uint16_t)offsetof(FlxWindow, _shadow), 0},
+	{(uint16_t)offsetof(FlxWindow, _title), 0},
+	{(uint16_t)offsetof(FlxWindow, _handle), 0},
+	{(uint16_t)offsetof(FlxWindow, _drag), 0},
+};
 const As3Class FlxWindow_class = {
 	"FlxWindow", &Sprite_class, NULL,
 	.gvt = &FlxWindow_gvt,
+	.gcRefs = FlxWindow_gcRefs,
+	.gcRefCount = 31,
 };
 
 FlxWindow *FlxWindow_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
 {
 	if (!FlxWindow_inited)
 		FlxWindow_static_init();
-	FlxWindow *self = as3_alloc_obj(sizeof *self);
+	FlxWindow *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxWindow_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

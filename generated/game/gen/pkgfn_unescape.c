@@ -3,11 +3,13 @@
 
 const As3Class pkgfn_unescape_class = {
 	"pkgfn_unescape", NULL, (void *(*)(void))pkgfn_unescape_new,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 pkgfn_unescape *pkgfn_unescape_new(void)
 {
-	pkgfn_unescape *self = as3_alloc_obj(sizeof *self);
+	pkgfn_unescape *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &pkgfn_unescape_class;
 	pkgfn_unescape_ctor(self);
 	return self;

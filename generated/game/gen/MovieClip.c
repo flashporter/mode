@@ -17,6 +17,8 @@ static const GameVT MovieClip_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)MovieClip_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -29,16 +31,50 @@ static const GameVT MovieClip_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef MovieClip_gcRefs[] = {
+	{(uint16_t)offsetof(MovieClip, _dyn), 0},
+	{(uint16_t)offsetof(MovieClip, _listeners), 1},
+	{(uint16_t)offsetof(MovieClip, _dispatchTarget), 1},
+	{(uint16_t)offsetof(MovieClip, name), 0},
+	{(uint16_t)offsetof(MovieClip, _mask), 0},
+	{(uint16_t)offsetof(MovieClip, _maskOwner), 0},
+	{(uint16_t)offsetof(MovieClip, _parent), 0},
+	{(uint16_t)offsetof(MovieClip, loadedBy), 0},
+	{(uint16_t)offsetof(MovieClip, blendMode), 0},
+	{(uint16_t)offsetof(MovieClip, filters), 0},
+	{(uint16_t)offsetof(MovieClip, scrollRect), 0},
+	{(uint16_t)offsetof(MovieClip, opaqueBackground), 1},
+	{(uint16_t)offsetof(MovieClip, accessibilityProperties), 1},
+	{(uint16_t)offsetof(MovieClip, scale9Grid), 0},
+	{(uint16_t)offsetof(MovieClip, _cacheBd), 0},
+	{(uint16_t)offsetof(MovieClip, _cacheM), 0},
+	{(uint16_t)offsetof(MovieClip, _ct), 0},
+	{(uint16_t)offsetof(MovieClip, focusRect), 1},
+	{(uint16_t)offsetof(MovieClip, contextMenu), 1},
+	{(uint16_t)offsetof(MovieClip, _children), 0},
+	{(uint16_t)offsetof(MovieClip, hitArea), 0},
+	{(uint16_t)offsetof(MovieClip, soundTransform), 1},
+	{(uint16_t)offsetof(MovieClip, _graphics), 0},
+	{(uint16_t)offsetof(MovieClip, _swfShow), 1},
+	{(uint16_t)offsetof(MovieClip, _swfDraw), 1},
+	{(uint16_t)offsetof(MovieClip, _labelNames), 0},
+	{(uint16_t)offsetof(MovieClip, _labelFrames), 0},
+	{(uint16_t)offsetof(MovieClip, _scripts), 1},
+	{(uint16_t)offsetof(MovieClip, currentScene), 1},
+	{(uint16_t)offsetof(MovieClip, scenes), 0},
+};
 const As3Class MovieClip_class = {
 	"MovieClip", &Sprite_class, (void *(*)(void))MovieClip_new,
 	.gvt = &MovieClip_gvt,
+	.gcRefs = MovieClip_gcRefs,
+	.gcRefCount = 30,
 };
 
 MovieClip *MovieClip_new(void)
 {
 	if (!MovieClip_inited)
 		MovieClip_static_init();
-	MovieClip *self = as3_alloc_obj(sizeof *self);
+	MovieClip *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &MovieClip_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

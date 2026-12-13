@@ -10,14 +10,20 @@ static const GameVT TimerManager_gvt = {
 	.FlxBasic_drawDebug = (void *)FlxBasic_drawDebug,
 	.FlxBasic_kill = (void *)FlxBasic_kill,
 };
+static const As3GcRef TimerManager_gcRefs[] = {
+	{(uint16_t)offsetof(TimerManager, cameras), 0},
+	{(uint16_t)offsetof(TimerManager, _timers), 0},
+};
 const As3Class TimerManager_class = {
 	"TimerManager", &FlxBasic_class, (void *(*)(void))TimerManager_new,
 	.gvt = &TimerManager_gvt,
+	.gcRefs = TimerManager_gcRefs,
+	.gcRefCount = 2,
 };
 
 TimerManager *TimerManager_new(void)
 {
-	TimerManager *self = as3_alloc_obj(sizeof *self);
+	TimerManager *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &TimerManager_class;
 	TimerManager_ctor(self);
 	return self;

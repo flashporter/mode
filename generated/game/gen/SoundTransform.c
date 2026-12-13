@@ -3,11 +3,13 @@
 
 const As3Class SoundTransform_class = {
 	"SoundTransform", NULL, NULL,
+	.gcRefs = as3_gc_no_refs,
+	.gcRefCount = 0,
 };
 
 SoundTransform *SoundTransform_new(Number vol, Number panning)
 {
-	SoundTransform *self = as3_alloc_obj(sizeof *self);
+	SoundTransform *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &SoundTransform_class;
 	SoundTransform_fields((SoundTransform *)self);
 	SoundTransform_ctor(self, vol, panning);

@@ -17,14 +17,25 @@ static const GameVT FlxSound_gvt = {
 	.FlxBasic_drawDebug = (void *)FlxBasic_drawDebug,
 	.FlxBasic_kill = (void *)FlxSound_kill,
 };
+static const As3GcRef FlxSound_gcRefs[] = {
+	{(uint16_t)offsetof(FlxSound, cameras), 0},
+	{(uint16_t)offsetof(FlxSound, name), 0},
+	{(uint16_t)offsetof(FlxSound, artist), 0},
+	{(uint16_t)offsetof(FlxSound, _sound), 0},
+	{(uint16_t)offsetof(FlxSound, _channel), 0},
+	{(uint16_t)offsetof(FlxSound, _transform), 0},
+	{(uint16_t)offsetof(FlxSound, _target), 0},
+};
 const As3Class FlxSound_class = {
 	"FlxSound", &FlxBasic_class, (void *(*)(void))FlxSound_new,
 	.gvt = &FlxSound_gvt,
+	.gcRefs = FlxSound_gcRefs,
+	.gcRefCount = 7,
 };
 
 FlxSound *FlxSound_new(void)
 {
-	FlxSound *self = as3_alloc_obj(sizeof *self);
+	FlxSound *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxSound_class;
 	self->x = NAN;
 	self->y = NAN;

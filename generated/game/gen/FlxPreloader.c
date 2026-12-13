@@ -17,6 +17,8 @@ static const GameVT FlxPreloader_gvt = {
 	.DisplayObject_set_width = (void *)DisplayObject_set_width,
 	.DisplayObject_get_height = (void *)DisplayObject_get_height,
 	.DisplayObject_set_height = (void *)DisplayObject_set_height,
+	.DisplayObject_contentHitTest = (void *)Sprite_contentHitTest,
+	.DisplayObject_hitTestLocal = (void *)DisplayObjectContainer_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObjectContainer_hitTestPoint,
 	.DisplayObject_renderTree = (void *)MovieClip_renderTree,
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
@@ -29,16 +31,57 @@ static const GameVT FlxPreloader_gvt = {
 	.IEventDispatcher_hasEventListener = (void *)EventDispatcher_hasEventListener,
 	.IEventDispatcher_willTrigger = (void *)EventDispatcher_willTrigger,
 };
+static const As3GcRef FlxPreloader_gcRefs[] = {
+	{(uint16_t)offsetof(FlxPreloader, _dyn), 0},
+	{(uint16_t)offsetof(FlxPreloader, _listeners), 1},
+	{(uint16_t)offsetof(FlxPreloader, _dispatchTarget), 1},
+	{(uint16_t)offsetof(FlxPreloader, name), 0},
+	{(uint16_t)offsetof(FlxPreloader, _mask), 0},
+	{(uint16_t)offsetof(FlxPreloader, _maskOwner), 0},
+	{(uint16_t)offsetof(FlxPreloader, _parent), 0},
+	{(uint16_t)offsetof(FlxPreloader, loadedBy), 0},
+	{(uint16_t)offsetof(FlxPreloader, blendMode), 0},
+	{(uint16_t)offsetof(FlxPreloader, filters), 0},
+	{(uint16_t)offsetof(FlxPreloader, scrollRect), 0},
+	{(uint16_t)offsetof(FlxPreloader, opaqueBackground), 1},
+	{(uint16_t)offsetof(FlxPreloader, accessibilityProperties), 1},
+	{(uint16_t)offsetof(FlxPreloader, scale9Grid), 0},
+	{(uint16_t)offsetof(FlxPreloader, _cacheBd), 0},
+	{(uint16_t)offsetof(FlxPreloader, _cacheM), 0},
+	{(uint16_t)offsetof(FlxPreloader, _ct), 0},
+	{(uint16_t)offsetof(FlxPreloader, focusRect), 1},
+	{(uint16_t)offsetof(FlxPreloader, contextMenu), 1},
+	{(uint16_t)offsetof(FlxPreloader, _children), 0},
+	{(uint16_t)offsetof(FlxPreloader, hitArea), 0},
+	{(uint16_t)offsetof(FlxPreloader, soundTransform), 1},
+	{(uint16_t)offsetof(FlxPreloader, _graphics), 0},
+	{(uint16_t)offsetof(FlxPreloader, _swfShow), 1},
+	{(uint16_t)offsetof(FlxPreloader, _swfDraw), 1},
+	{(uint16_t)offsetof(FlxPreloader, _labelNames), 0},
+	{(uint16_t)offsetof(FlxPreloader, _labelFrames), 0},
+	{(uint16_t)offsetof(FlxPreloader, _scripts), 1},
+	{(uint16_t)offsetof(FlxPreloader, currentScene), 1},
+	{(uint16_t)offsetof(FlxPreloader, scenes), 0},
+	{(uint16_t)offsetof(FlxPreloader, _buffer), 0},
+	{(uint16_t)offsetof(FlxPreloader, _bmpBar), 0},
+	{(uint16_t)offsetof(FlxPreloader, _text), 0},
+	{(uint16_t)offsetof(FlxPreloader, _logo), 0},
+	{(uint16_t)offsetof(FlxPreloader, _logoGlow), 0},
+	{(uint16_t)offsetof(FlxPreloader, className), 0},
+	{(uint16_t)offsetof(FlxPreloader, myURL), 0},
+};
 const As3Class FlxPreloader_class = {
 	"FlxPreloader", &MovieClip_class, (void *(*)(void))FlxPreloader_new,
 	.gvt = &FlxPreloader_gvt,
+	.gcRefs = FlxPreloader_gcRefs,
+	.gcRefCount = 37,
 };
 
 FlxPreloader *FlxPreloader_new(void)
 {
 	if (!FlxPreloader_inited)
 		FlxPreloader_static_init();
-	FlxPreloader *self = as3_alloc_obj(sizeof *self);
+	FlxPreloader *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FlxPreloader_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	DisplayObject_fields((DisplayObject *)self);

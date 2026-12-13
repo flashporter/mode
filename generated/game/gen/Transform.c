@@ -1,13 +1,20 @@
 /* flash/geom/Transform.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static const As3GcRef Transform_gcRefs[] = {
+	{(uint16_t)offsetof(Transform, _o), 0},
+	{(uint16_t)offsetof(Transform, _m3), 0},
+	{(uint16_t)offsetof(Transform, _pp), 0},
+};
 const As3Class Transform_class = {
 	"Transform", NULL, NULL,
+	.gcRefs = Transform_gcRefs,
+	.gcRefCount = 3,
 };
 
 Transform *Transform_new(DisplayObject *displayObject)
 {
-	Transform *self = as3_alloc_obj(sizeof *self);
+	Transform *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Transform_class;
 	Transform_fields((Transform *)self);
 	Transform_ctor(self, displayObject);
