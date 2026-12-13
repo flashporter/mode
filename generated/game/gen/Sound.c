@@ -228,6 +228,7 @@ void Sound_static_init(void)
 	if (Sound_inited)
 		return;
 	Sound_inited = true;
+	EventDispatcher_static_init();
 	Sound_SAMPLED_MAX = AS3_INT(((Number)44100 * 3));
 }
 

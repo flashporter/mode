@@ -21,6 +21,7 @@ static const GameVT FlxDebugger_gvt = {
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
 	.DisplayObject_contentRecordable = (void *)Sprite_contentRecordable,
+	.DisplayObject_drawContent = (void *)Sprite_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -43,7 +44,6 @@ static const As3GcRef FlxDebugger_gcRefs[] = {
 	{(uint16_t)offsetof(FlxDebugger, accessibilityProperties), 1},
 	{(uint16_t)offsetof(FlxDebugger, scale9Grid), 0},
 	{(uint16_t)offsetof(FlxDebugger, _cacheBd), 0},
-	{(uint16_t)offsetof(FlxDebugger, _cacheM), 0},
 	{(uint16_t)offsetof(FlxDebugger, _ct), 0},
 	{(uint16_t)offsetof(FlxDebugger, focusRect), 1},
 	{(uint16_t)offsetof(FlxDebugger, contextMenu), 1},
@@ -62,7 +62,7 @@ const As3Class FlxDebugger_class = {
 	"FlxDebugger", &Sprite_class, NULL,
 	.gvt = &FlxDebugger_gvt,
 	.gcRefs = FlxDebugger_gcRefs,
-	.gcRefCount = 28,
+	.gcRefCount = 27,
 };
 
 FlxDebugger *FlxDebugger_new(Number Width, Number Height)

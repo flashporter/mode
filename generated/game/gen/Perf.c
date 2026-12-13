@@ -23,6 +23,7 @@ static const GameVT Perf_gvt = {
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
 	.DisplayObject_contentRecordable = (void *)Sprite_contentRecordable,
+	.DisplayObject_drawContent = (void *)Sprite_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -45,7 +46,6 @@ static const As3GcRef Perf_gcRefs[] = {
 	{(uint16_t)offsetof(Perf, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Perf, scale9Grid), 0},
 	{(uint16_t)offsetof(Perf, _cacheBd), 0},
-	{(uint16_t)offsetof(Perf, _cacheM), 0},
 	{(uint16_t)offsetof(Perf, _ct), 0},
 	{(uint16_t)offsetof(Perf, focusRect), 1},
 	{(uint16_t)offsetof(Perf, contextMenu), 1},
@@ -73,7 +73,7 @@ const As3Class Perf_class = {
 	"Perf", &FlxWindow_class, NULL,
 	.gvt = &Perf_gvt,
 	.gcRefs = Perf_gcRefs,
-	.gcRefCount = 37,
+	.gcRefCount = 36,
 };
 
 Perf *Perf_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)

@@ -41,6 +41,8 @@ const As3Class FileReference_class = {
 
 FileReference *FileReference_new(void)
 {
+	if (!FileReference_inited)
+		FileReference_static_init();
 	FileReference *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &FileReference_class;
 	EventDispatcher_fields((EventDispatcher *)self);
@@ -109,8 +111,13 @@ void FileReference_fields(FileReference *self)
 	self->data = ANY_NULL;
 }
 
+bool FileReference_inited;
 void FileReference_static_init(void)
 {
+	if (FileReference_inited)
+		return;
+	FileReference_inited = true;
+	EventDispatcher_static_init();
 }
 
 static void FileReference_fn1(FileReference_cancelSoon_env *_penv)

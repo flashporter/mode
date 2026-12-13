@@ -25,6 +25,8 @@ const As3Class Timer_class = {
 
 Timer *Timer_new(Number delay, int32_t repeatCount)
 {
+	if (!Timer_inited)
+		Timer_static_init();
 	Timer *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Timer_class;
 	EventDispatcher_fields((EventDispatcher *)self);
@@ -139,6 +141,11 @@ void Timer_fields(Timer *self)
 	self->_id = 0;
 }
 
+bool Timer_inited;
 void Timer_static_init(void)
 {
+	if (Timer_inited)
+		return;
+	Timer_inited = true;
+	EventDispatcher_static_init();
 }

@@ -24,6 +24,7 @@ static const GameVT FlxWindow_gvt = {
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
 	.DisplayObject_contentRecordable = (void *)Sprite_contentRecordable,
+	.DisplayObject_drawContent = (void *)Sprite_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -46,7 +47,6 @@ static const As3GcRef FlxWindow_gcRefs[] = {
 	{(uint16_t)offsetof(FlxWindow, accessibilityProperties), 1},
 	{(uint16_t)offsetof(FlxWindow, scale9Grid), 0},
 	{(uint16_t)offsetof(FlxWindow, _cacheBd), 0},
-	{(uint16_t)offsetof(FlxWindow, _cacheM), 0},
 	{(uint16_t)offsetof(FlxWindow, _ct), 0},
 	{(uint16_t)offsetof(FlxWindow, focusRect), 1},
 	{(uint16_t)offsetof(FlxWindow, contextMenu), 1},
@@ -68,7 +68,7 @@ const As3Class FlxWindow_class = {
 	"FlxWindow", &Sprite_class, NULL,
 	.gvt = &FlxWindow_gvt,
 	.gcRefs = FlxWindow_gcRefs,
-	.gcRefCount = 31,
+	.gcRefCount = 30,
 };
 
 FlxWindow *FlxWindow_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)

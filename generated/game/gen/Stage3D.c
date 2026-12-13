@@ -26,6 +26,8 @@ const As3Class Stage3D_class = {
 
 Stage3D *Stage3D_new(void)
 {
+	if (!Stage3D_inited)
+		Stage3D_static_init();
 	Stage3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Stage3D_class;
 	EventDispatcher_fields((EventDispatcher *)self);
@@ -68,6 +70,11 @@ void Stage3D_fields(Stage3D *self)
 	self->visible = true;
 }
 
+bool Stage3D_inited;
 void Stage3D_static_init(void)
 {
+	if (Stage3D_inited)
+		return;
+	Stage3D_inited = true;
+	EventDispatcher_static_init();
 }

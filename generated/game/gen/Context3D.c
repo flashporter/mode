@@ -38,6 +38,8 @@ const As3Class Context3D_class = {
 
 Context3D *Context3D_new(Stage3D *owner)
 {
+	if (!Context3D_inited)
+		Context3D_static_init();
 	Context3D *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &Context3D_class;
 	EventDispatcher_fields((EventDispatcher *)self);
@@ -334,6 +336,11 @@ void Context3D_fields(Context3D *self)
 	self->cullFace = 2;
 }
 
+bool Context3D_inited;
 void Context3D_static_init(void)
 {
+	if (Context3D_inited)
+		return;
+	Context3D_inited = true;
+	EventDispatcher_static_init();
 }

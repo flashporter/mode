@@ -1,6 +1,8 @@
 /* flash/events/EventDispatcher.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+Any EventDispatcher__typeCounts = {.tag = ANY_T_NULL};
+
 static const GameVT EventDispatcher_gvt = {
 	.EventDispatcher_addEventListener = (void *)EventDispatcher_addEventListener,
 	.EventDispatcher_removeEventListener = (void *)EventDispatcher_removeEventListener,
@@ -25,11 +27,19 @@ const As3Class EventDispatcher_class = {
 
 EventDispatcher *EventDispatcher_new(void *target)
 {
+	if (!EventDispatcher_inited)
+		EventDispatcher_static_init();
 	EventDispatcher *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &EventDispatcher_class;
 	EventDispatcher_fields((EventDispatcher *)self);
 	EventDispatcher_ctor(self, target);
 	return self;
+}
+
+bool EventDispatcher_hasAnyListener(const char *type)
+{
+	return (AS3_INT(any_to_num(dyn_index_in(&EventDispatcher_class, EventDispatcher__typeCounts, any_str(type)))) > 0);
+	return false;
 }
 
 void EventDispatcher_ctor(EventDispatcher *self, void *target)
@@ -44,10 +54,16 @@ void EventDispatcher_addEventListener(EventDispatcher *self, const char *type, A
 	ListenerEntry *e = NULL;
 	int32_t at = 0;
 	Any weak = ANY_UNDEF;
+	Any _t1;
+	const char *_t2;
+	int64_t _t3;
 	AS3_SELF(self);
 	/* Flash Player: a null listener is an error, nothing is added (it was added and failed later) */
 	if (any_is_null(listener)) {
 		as3_throw(any_obj(TypeError_new("Error #2007: Parameter listener must be non-null.", 2007)));
+	}
+	if (any_is_null(self->_listeners)) {
+		AS3_STORE_WB_ANY(self->_listeners, any_obj(Dict_new()));
 	}
 	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(type))));
 	if (list == NULL) {
@@ -68,6 +84,7 @@ void EventDispatcher_addEventListener(EventDispatcher *self, const char *type, A
 	/* a function expression stays strong, as nothing else may hold it) */
 	weak = ((useWeakReference || V_EventDispatcher_holdsMethodsWeakly(self)) ? NativeWeak_hold(listener) : any_obj(NULL));
 	List_spliceDrop(AS3_NN(As3List *, list), at, 0, LIST(any_obj(ListenerEntry_new(listener, useCapture, priority, weak))));
+	_t1 = EventDispatcher__typeCounts, _t2 = type, _t3 = ((int64_t)(AS3_INT(any_to_num(dyn_index_in(&EventDispatcher_class, EventDispatcher__typeCounts, any_str(type))))) + 1), dyn_index_set_in(&EventDispatcher_class, _t1, any_str(_t2), any_num(_t3));
 }
 
 /* ADAPTATION: the Stage keeps its METHOD listeners' objects weakly (Stage.as). Flixel 1's FlxButton */
@@ -87,7 +104,11 @@ void EventDispatcher_removeEventListener(EventDispatcher *self, const char *type
 	As3List *list = NULL;
 	int32_t i = 0;
 	ListenerEntry *e = NULL;
+	int32_t cnt = 0;
 	AS3_SELF(self);
+	if (any_is_null(self->_listeners)) {
+		return;
+	}
 	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(type))));
 	if (list == NULL) {
 		return;
@@ -96,6 +117,8 @@ void EventDispatcher_removeEventListener(EventDispatcher *self, const char *type
 		e = AS3_ITEM_TO(ListenerEntry *, List_get(list, i), List_getObj(list, i), &ListenerEntry_class);
 		if (ListenerEntry_matches((ListenerEntry *)e, listener) && (AS3_NN(ListenerEntry *, e)->useCapture == useCapture)) {
 			List_spliceDrop(AS3_NN(As3List *, list), i, 1, NULL);
+			cnt = (int32_t)(uint32_t)(((int64_t)(AS3_INT(any_to_num(dyn_index_in(&EventDispatcher_class, EventDispatcher__typeCounts, any_str(type))))) - 1));
+			dyn_index_set_in(&EventDispatcher_class, EventDispatcher__typeCounts, any_str(type), any_num(((cnt > 0) ? cnt : 0)));
 			return;
 		}
 	}
@@ -119,6 +142,9 @@ void EventDispatcher_fireListeners(EventDispatcher *self, Event *volatile event,
 	Any volatile f = ANY_NULL;
 	int32_t volatile gone = 0;
 	AS3_SELF(self);
+	if (any_is_null(self->_listeners)) {
+		return;
+	}
 	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(AS3_NN(Event *, event)->type))));
 	if ((list == NULL) || ((int64_t)(AS3_NN(As3List *, list)->length) == (int64_t)0)) {
 		return;
@@ -252,6 +278,9 @@ bool EventDispatcher_hasEventListener(EventDispatcher *self, const char *type)
 {
 	As3List *list = NULL;
 	AS3_SELF(self);
+	if (any_is_null(self->_listeners)) {
+		return false;
+	}
 	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(type))));
 	return ((list != NULL) && ((int64_t)(AS3_NN(As3List *, list)->length) > (int64_t)0));
 	return false;
@@ -273,10 +302,15 @@ bool EventDispatcher_willTrigger(EventDispatcher *self, const char *type)
 /* the field initialisers of a library class: run by every X_new before the constructors */
 void EventDispatcher_fields(EventDispatcher *self)
 {
-	AS3_STORE_WB_ANY(self->_listeners, any_obj(Dict_new()));
+	AS3_STORE_WB_ANY(self->_listeners, any_obj(NULL));
 	self->_dispatchTarget = ANY_NULL;
 }
 
+bool EventDispatcher_inited;
 void EventDispatcher_static_init(void)
 {
+	if (EventDispatcher_inited)
+		return;
+	EventDispatcher_inited = true;
+	EventDispatcher__typeCounts = any_obj(Dict_new());
 }

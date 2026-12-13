@@ -21,6 +21,7 @@ static const GameVT DisplayObjectContainer_gvt = {
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)DisplayObject_pixelContent,
 	.DisplayObject_contentRecordable = (void *)DisplayObject_contentRecordable,
+	.DisplayObject_drawContent = (void *)DisplayObject_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -43,7 +44,6 @@ static const As3GcRef DisplayObjectContainer_gcRefs[] = {
 	{(uint16_t)offsetof(DisplayObjectContainer, accessibilityProperties), 1},
 	{(uint16_t)offsetof(DisplayObjectContainer, scale9Grid), 0},
 	{(uint16_t)offsetof(DisplayObjectContainer, _cacheBd), 0},
-	{(uint16_t)offsetof(DisplayObjectContainer, _cacheM), 0},
 	{(uint16_t)offsetof(DisplayObjectContainer, _ct), 0},
 	{(uint16_t)offsetof(DisplayObjectContainer, focusRect), 1},
 	{(uint16_t)offsetof(DisplayObjectContainer, contextMenu), 1},
@@ -53,7 +53,7 @@ const As3Class DisplayObjectContainer_class = {
 	"DisplayObjectContainer", &InteractiveObject_class, (void *(*)(void))DisplayObjectContainer_new,
 	.gvt = &DisplayObjectContainer_gvt,
 	.gcRefs = DisplayObjectContainer_gcRefs,
-	.gcRefCount = 19,
+	.gcRefCount = 18,
 };
 
 DisplayObjectContainer *DisplayObjectContainer_new(void)
@@ -269,10 +269,12 @@ DisplayObject *DisplayObjectContainer_addChildAt(DisplayObjectContainer *self, D
 	}
 	List_spliceDrop(AS3_NN(As3List *, self->_children), index_, 0, LIST(any_obj(child)));
 	AS3_STORE_FIELD(DisplayObjectContainer *, AS3_NN(DisplayObject *, child), AS3_NN(DisplayObject *, child)->_parent, self);
-	EventDispatcher_dispatchEvent((EventDispatcher *)child, Event_new(Event_ADDED, true, false));
+	if ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_ADDED)) {
+		EventDispatcher_dispatchEvent((EventDispatcher *)child, Event_new(Event_ADDED, true, false));
+	}
 	/* an ADDED listener may have moved the child: off the stage it gets no ADDED_TO_STAGE, and */
 	/* moved to another container that one's addChild sent it already (audit EKT-08, 2026-11-25) */
-	if ((AS3_NN(DisplayObject *, child)->_parent == self) && (DisplayObject_get_stage((DisplayObject *)self) != NULL)) {
+	if (((AS3_NN(DisplayObject *, child)->_parent == self) && (DisplayObject_get_stage((DisplayObject *)self) != NULL)) && ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_ADDED_TO_STAGE))) {
 		DisplayObjectContainer_broadcastTree(child, Event_ADDED_TO_STAGE);
 	}
 	return child;
@@ -285,9 +287,11 @@ void DisplayObjectContainer_broadcastTree(DisplayObject *o, const char *type)
 	DisplayObjectContainer *c = NULL;
 	As3List *now = NULL;
 	int32_t i = 0;
-	EventDispatcher_dispatchEvent((EventDispatcher *)o, Event_new(type, false, false));
+	if (EventDispatcher_hasEventListener((EventDispatcher *)o, type)) {
+		EventDispatcher_dispatchEvent((EventDispatcher *)o, Event_new(type, false, false));
+	}
 	c = AS3_AS((void *)o, DisplayObjectContainer);
-	if (c == NULL) {
+	if ((c == NULL) || ((int64_t)(AS3_NN(As3List *, AS3_NN(DisplayObjectContainer *, c)->_children)->length) == (int64_t)0)) {
 		return;
 	}
 	now = List_slice(AS3_NN(As3List *, AS3_NN(DisplayObjectContainer *, c)->_children), 0, 16777215);
@@ -316,8 +320,10 @@ DisplayObject *DisplayObjectContainer_removeChildAt(DisplayObjectContainer *self
 		as3_throw(any_obj(RangeError_new("Error #2006: The supplied index is out of bounds.", 2006)));
 	}
 	child = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, index_), List_getObj(self->_children, index_), &DisplayObject_class);
-	EventDispatcher_dispatchEvent((EventDispatcher *)child, Event_new(Event_REMOVED, true, false));
-	if (DisplayObject_get_stage((DisplayObject *)self) != NULL) {
+	if ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_REMOVED)) {
+		EventDispatcher_dispatchEvent((EventDispatcher *)child, Event_new(Event_REMOVED, true, false));
+	}
+	if ((DisplayObject_get_stage((DisplayObject *)self) != NULL) && ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_REMOVED_FROM_STAGE))) {
 		DisplayObjectContainer_broadcastTree(child, Event_REMOVED_FROM_STAGE);
 	}
 	index_ = List_indexOf(AS3_NN(As3List *, self->_children), any_obj(child));
@@ -504,7 +510,7 @@ As3List *DisplayObjectContainer_rangeBounds(DisplayObjectContainer *self, int32_
 	return NULL;
 }
 
-void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct)
+void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
 	const char *above = NULL;
 	AS3_SELF(self);
@@ -512,33 +518,44 @@ void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData 
 	if (!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")) {
 		DisplayObject_blendFromAbove = self->blendMode;
 	}
-	DisplayObject_drawContent((DisplayObject *)self, target, m, ct);
+	V_DisplayObject_drawContent(self, target, m, ct);
 	DisplayObjectContainer_renderRange((DisplayObjectContainer *)self, target, m, ct, 0, (int32_t)(AS3_NN(As3List *, self->_children)->length));
 	DisplayObject_blendFromAbove = above;
 }
 
 /* the children from up to to, as renderTree draws them (the caller has set blendFromAbove) */
-void DisplayObjectContainer_renderRange(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct, int32_t from, int32_t to)
+void DisplayObjectContainer_renderRange(DisplayObjectContainer *self, BitmapData *target, Matrix *m, ColorTransform *ct, int32_t from, int32_t to)
 {
+	int32_t depth = 0;
+	Matrix *cm = NULL;
+	ColorTransform *cct = NULL;
 	int32_t i = 0;
 	DisplayObject *c = NULL;
-	BitmapData *_t1;
-	As3List *_t2;
-	BitmapData *_t3;
-	As3List *_t4;
+	Matrix *nm = NULL;
+	ColorTransform *nct = NULL;
 	AS3_SELF(self);
+	if ((from >= to) || ((int64_t)from >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) {
+		return;
+	}
+	depth = DisplayObject__rDepth;
+	cm = ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_renderScratchM(depth));
+	cct = ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_renderScratchCT(depth));
+	DisplayObject__rDepth = (int32_t)(uint32_t)(((int64_t)depth + 1));
 	for (i = from; (i < to) && ((int64_t)i < (int64_t)(AS3_NN(As3List *, self->_children)->length)); i++) {
 		c = AS3_ITEM_TO(DisplayObject *, List_get(self->_children, i), List_getObj(self->_children, i), &DisplayObject_class);
 		if ((!(AS3_NN(DisplayObject *, c)->visible) || (AS3_NN(DisplayObject *, c)->alpha <= 0)) || DisplayObject_isMaskObject((DisplayObject *)c)) {
 			continue;
 		}
 		/* an object that is another's mask is not drawn itself (Flash) */
+		nm = DisplayObject_matrixInTo((DisplayObject *)c, m, cm);
+		nct = DisplayObject_childCTTo((DisplayObject *)c, ct, cct);
 		if ((AS3_NN(DisplayObject *, c)->scrollRect != NULL) || (DisplayObject_get_mask(c) != NULL)) {
-			_t1 = target, _t2 = DisplayObject_matrixIn((DisplayObject *)c, m), DisplayObject_renderClipped((DisplayObject *)c, _t1, _t2, DisplayObject_childCT((DisplayObject *)c, ct));
+			DisplayObject_renderClipped((DisplayObject *)c, target, nm, nct);
 		} else {
-			_t3 = target, _t4 = DisplayObject_matrixIn((DisplayObject *)c, m), V_DisplayObject_renderTree(c, _t3, _t4, DisplayObject_childCT((DisplayObject *)c, ct));
+			V_DisplayObject_renderTree(c, target, nm, nct);
 		}
 	}
+	DisplayObject__rDepth = depth;
 }
 
 /* the content and every child (DisplayObject: bounds without Arrays) */

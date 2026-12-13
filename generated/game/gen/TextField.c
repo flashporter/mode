@@ -21,6 +21,7 @@ static const GameVT TextField_gvt = {
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)TextField_pixelContent,
 	.DisplayObject_contentRecordable = (void *)DisplayObject_contentRecordable,
+	.DisplayObject_drawContent = (void *)DisplayObject_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -43,7 +44,6 @@ static const As3GcRef TextField_gcRefs[] = {
 	{(uint16_t)offsetof(TextField, accessibilityProperties), 1},
 	{(uint16_t)offsetof(TextField, scale9Grid), 0},
 	{(uint16_t)offsetof(TextField, _cacheBd), 0},
-	{(uint16_t)offsetof(TextField, _cacheM), 0},
 	{(uint16_t)offsetof(TextField, _ct), 0},
 	{(uint16_t)offsetof(TextField, focusRect), 1},
 	{(uint16_t)offsetof(TextField, contextMenu), 1},
@@ -62,7 +62,7 @@ const As3Class TextField_class = {
 	"TextField", &InteractiveObject_class, (void *(*)(void))TextField_new,
 	.gvt = &TextField_gvt,
 	.gcRefs = TextField_gcRefs,
-	.gcRefCount = 28,
+	.gcRefCount = 27,
 };
 
 TextField *TextField_new(void)
@@ -1097,8 +1097,16 @@ bool TextField_pixelContent(TextField *self)
 	return false;
 }
 
-void TextField_renderContent(TextField *self, BitmapData *target, As3List *m, As3List *ct)
+void TextField_renderContent(TextField *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
+	Number rm = NAN;
+	Number gm = NAN;
+	Number bm = NAN;
+	Number am = NAN;
+	Number ro = NAN;
+	Number go = NAN;
+	Number bo = NAN;
+	Number ao = NAN;
 	As3List *lines = NULL;
 	int32_t lh = 0;
 	uint32_t color = 0;
@@ -1120,6 +1128,14 @@ void TextField_renderContent(TextField *self, BitmapData *target, As3List *m, As
 		TextField_fillBox(target, m, ct, 0, 0, 1, self->_height, self->borderColor);
 		TextField_fillBox(target, m, ct, (self->_width - 1), 0, 1, self->_height, self->borderColor);
 	}
+	rm = ((ct != NULL) ? ct->redMultiplier : 1);
+	gm = ((ct != NULL) ? ct->greenMultiplier : 1);
+	bm = ((ct != NULL) ? ct->blueMultiplier : 1);
+	am = ((ct != NULL) ? ct->alphaMultiplier : 1);
+	ro = ((ct != NULL) ? ct->redOffset : 0);
+	go = ((ct != NULL) ? ct->greenOffset : 0);
+	bo = ((ct != NULL) ? ct->blueOffset : 0);
+	ao = ((ct != NULL) ? ct->alphaOffset : 0);
 	lines = TextField_layout((TextField *)self);
 	lh = TextField_lineHeight((TextField *)self);
 	color = TextField_get_textColor(self);
@@ -1132,17 +1148,25 @@ void TextField_renderContent(TextField *self, BitmapData *target, As3List *m, As
 		if (self->displayAsPassword) {
 			s = List_join(AS3_NN(As3List *, List_newLength((Number)(((int64_t)(as3_strlen(AS3_NN(const char *, s))) + 1)))), "*");
 		}
-		_t1 = target, _t2 = TextField_fontName((TextField *)self), _t3 = TextField_fontSize((TextField *)self), _t4 = s, _t5 = (TextField_lineX((TextField *)self, any_to_num(dyn_index_in(&TextField_class, List_get(lines, i), any_num(2)))) - self->scrollH), TextRender_drawText(_t1, _t2, _t3, _t4, _t5, y, color, any_to_num(List_get(m, 0)), any_to_num(List_get(m, 1)), any_to_num(List_get(m, 2)), any_to_num(List_get(m, 3)), any_to_num(List_get(m, 4)), any_to_num(List_get(m, 5)), any_to_num(List_get(ct, 0)), any_to_num(List_get(ct, 1)), any_to_num(List_get(ct, 2)), any_to_num(List_get(ct, 3)), any_to_num(List_get(ct, 4)), any_to_num(List_get(ct, 5)), any_to_num(List_get(ct, 6)), any_to_num(List_get(ct, 7)));
+		_t1 = target, _t2 = TextField_fontName((TextField *)self), _t3 = TextField_fontSize((TextField *)self), _t4 = s, _t5 = (TextField_lineX((TextField *)self, any_to_num(dyn_index_in(&TextField_class, List_get(lines, i), any_num(2)))) - self->scrollH), TextRender_drawText(_t1, _t2, _t3, _t4, _t5, y, color, m->a, m->b, m->c, m->d, m->tx, m->ty, rm, gm, bm, am, ro, go, bo, ao);
 	}
 }
 
 /* an axis-aligned box of the field (background, border) into the target */
-void TextField_fillBox(BitmapData *target, As3List *m, As3List *ct, Number x, Number y, Number w, Number h, uint32_t color)
+void TextField_fillBox(BitmapData *target, Matrix *m, ColorTransform *ct, Number x, Number y, Number w, Number h, uint32_t color)
 {
 	Number x0 = NAN;
 	Number y0_ = NAN;
 	Number x1 = NAN;
 	Number y1_ = NAN;
+	Number rm = NAN;
+	Number gm = NAN;
+	Number bm = NAN;
+	Number am = NAN;
+	Number ro = NAN;
+	Number go = NAN;
+	Number bo = NAN;
+	Number ao = NAN;
 	int32_t r = 0;
 	int32_t g = 0;
 	int32_t b = 0;
@@ -1158,14 +1182,22 @@ void TextField_fillBox(BitmapData *target, As3List *m, As3List *ct, Number x, Nu
 	int32_t _t2;
 	int32_t _t3;
 	uint32_t _t4;
-	x0 = any_to_num(any_add(any_num(((any_to_num(List_get(m, 0)) * x) + (any_to_num(List_get(m, 2)) * y))), List_get(m, 4)));
-	y0_ = any_to_num(any_add(any_num(((any_to_num(List_get(m, 1)) * x) + (any_to_num(List_get(m, 3)) * y))), List_get(m, 5)));
-	x1 = any_to_num(any_add(any_num(((any_to_num(List_get(m, 0)) * ((x + w))) + (any_to_num(List_get(m, 2)) * ((y + h))))), List_get(m, 4)));
-	y1_ = any_to_num(any_add(any_num(((any_to_num(List_get(m, 1)) * ((x + w))) + (any_to_num(List_get(m, 3)) * ((y + h))))), List_get(m, 5)));
-	r = AS3_INT(Math_max(0, Math_min(255, any_to_num(any_add(any_num(((((AS3_SAR((int32_t)(color), 16)) & 255)) * any_to_num(List_get(ct, 0)))), List_get(ct, 4))))));
-	g = AS3_INT(Math_max(0, Math_min(255, any_to_num(any_add(any_num(((((AS3_SAR((int32_t)(color), 8)) & 255)) * any_to_num(List_get(ct, 1)))), List_get(ct, 5))))));
-	b = AS3_INT(Math_max(0, Math_min(255, any_to_num(any_add(any_num(((((int32_t)(color) & 255)) * any_to_num(List_get(ct, 2)))), List_get(ct, 6))))));
-	a = AS3_INT(Math_max(0, Math_min(255, any_to_num(any_add(any_num((255 * any_to_num(List_get(ct, 3)))), List_get(ct, 7))))));
+	x0 = (((m->a * x) + (m->c * y)) + m->tx);
+	y0_ = (((m->b * x) + (m->d * y)) + m->ty);
+	x1 = (((m->a * ((x + w))) + (m->c * ((y + h)))) + m->tx);
+	y1_ = (((m->b * ((x + w))) + (m->d * ((y + h)))) + m->ty);
+	rm = ((ct != NULL) ? ct->redMultiplier : 1);
+	gm = ((ct != NULL) ? ct->greenMultiplier : 1);
+	bm = ((ct != NULL) ? ct->blueMultiplier : 1);
+	am = ((ct != NULL) ? ct->alphaMultiplier : 1);
+	ro = ((ct != NULL) ? ct->redOffset : 0);
+	go = ((ct != NULL) ? ct->greenOffset : 0);
+	bo = ((ct != NULL) ? ct->blueOffset : 0);
+	ao = ((ct != NULL) ? ct->alphaOffset : 0);
+	r = AS3_INT(Math_max(0, Math_min(255, (((((AS3_SAR((int32_t)(color), 16)) & 255)) * rm) + ro))));
+	g = AS3_INT(Math_max(0, Math_min(255, (((((AS3_SAR((int32_t)(color), 8)) & 255)) * gm) + go))));
+	b = AS3_INT(Math_max(0, Math_min(255, (((((int32_t)(color) & 255)) * bm) + bo))));
+	a = AS3_INT(Math_max(0, Math_min(255, ((255 * am) + ao))));
 	if (a == 0) {
 		return;
 	}

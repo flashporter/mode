@@ -423,6 +423,7 @@ void SharedObject_static_init(void)
 	if (SharedObject_inited)
 		return;
 	SharedObject_inited = true;
+	EventDispatcher_static_init();
 	SharedObject_aliases = any_obj(Dict_new());
 	SharedObject__open = any_obj(Dict_new());
 }

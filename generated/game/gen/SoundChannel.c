@@ -165,5 +165,6 @@ void SoundChannel_static_init(void)
 	if (SoundChannel_inited)
 		return;
 	SoundChannel_inited = true;
+	EventDispatcher_static_init();
 	SoundChannel__live = List_new();
 }

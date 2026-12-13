@@ -24,6 +24,7 @@ static const GameVT MovieClip_gvt = {
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
 	.DisplayObject_contentRecordable = (void *)Sprite_contentRecordable,
+	.DisplayObject_drawContent = (void *)Sprite_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -47,7 +48,6 @@ static const As3GcRef MovieClip_gcRefs[] = {
 	{(uint16_t)offsetof(MovieClip, accessibilityProperties), 1},
 	{(uint16_t)offsetof(MovieClip, scale9Grid), 0},
 	{(uint16_t)offsetof(MovieClip, _cacheBd), 0},
-	{(uint16_t)offsetof(MovieClip, _cacheM), 0},
 	{(uint16_t)offsetof(MovieClip, _ct), 0},
 	{(uint16_t)offsetof(MovieClip, focusRect), 1},
 	{(uint16_t)offsetof(MovieClip, contextMenu), 1},
@@ -67,7 +67,7 @@ const As3Class MovieClip_class = {
 	"MovieClip", &Sprite_class, (void *(*)(void))MovieClip_new,
 	.gvt = &MovieClip_gvt,
 	.gcRefs = MovieClip_gcRefs,
-	.gcRefCount = 30,
+	.gcRefCount = 29,
 };
 
 MovieClip *MovieClip_new(void)
@@ -171,10 +171,10 @@ void MovieClip_setSwfDraw(MovieClip *self, Any draw)
 	AS3_STORE_WB_ANY(self->_swfDraw, draw);
 }
 
-void MovieClip_renderTree(MovieClip *self, BitmapData *target, As3List *m, As3List *ct)
+void MovieClip_renderTree(MovieClip *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
 	AS3_SELF(self);
-	if (!any_is_null(self->_swfDraw) && any_to_bool(any_callv(self->_swfDraw, 3, (Any[]){any_obj(target), any_obj(m), any_obj(ct)}))) {
+	if (!any_is_null(self->_swfDraw) && any_to_bool(any_callv(self->_swfDraw, 3, (Any[]){any_obj(target), any_raw(m), any_raw(ct)}))) {
 		return;
 	}
 	SUPER(DisplayObjectContainer_renderTree((DisplayObjectContainer *)self, target, m, ct));

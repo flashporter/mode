@@ -181,6 +181,7 @@ typedef struct GameVT {
 	void *DisplayObject_contentCacheKey;
 	void *DisplayObject_pixelContent;
 	void *DisplayObject_contentRecordable;
+	void *DisplayObject_drawContent;
 	void *EventDispatcher_holdsMethodsWeakly;
 	void *Event_clone;
 	void *IEventDispatcher_addEventListener;
@@ -854,7 +855,13 @@ extern const char Mouse_ImgDefaultCursor[];
 	Rectangle *scale9Grid; \
 	BitmapData *_cacheBd; \
 	int32_t _cacheKey; \
-	As3List *_cacheM; \
+	Number _cacheMa; \
+	Number _cacheMb; \
+	Number _cacheMc; \
+	Number _cacheMd; \
+	Number _cacheMtx; \
+	Number _cacheMty; \
+	bool _cacheHasM; \
 	int32_t _cacheFrame; \
 	As3List *_ct;
 #define DISPLAYOBJECTCONTAINER_FIELDS \
@@ -869,6 +876,8 @@ extern const char Mouse_ImgDefaultCursor[];
 	As3List *_fill; \
 	As3List *_line; \
 	As3List *_points; \
+	As3List *_freePaths; \
+	As3List *_freePoints; \
 	Number _x; \
 	Number _y; \
 	int32_t _version; \
@@ -2630,7 +2639,7 @@ Bitmap *Bitmap_new(BitmapData *bitmapData, const char *pixelSnapping, bool smoot
 void Bitmap_ctor(Bitmap *self, BitmapData *bitmapData, const char *pixelSnapping, bool smoothing);
 As3List *Bitmap_contentRect(Bitmap *self);
 bool Bitmap_contentBox(Bitmap *self);
-void Bitmap_renderContent(Bitmap *self, BitmapData *target, As3List *m, As3List *ct);
+void Bitmap_renderContent(Bitmap *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void Bitmap_static_init(void);
 void Bitmap_fields(Bitmap *self);
 extern bool Bitmap_inited;
@@ -2650,6 +2659,17 @@ extern Any DisplayObject__broadcastWeak;
 extern Number DisplayObject_pointerX;
 extern Number DisplayObject_pointerY;
 extern const char *DisplayObject_blendFromAbove;
+extern As3List *DisplayObject__rMPool;
+extern As3List *DisplayObject__rCTPool;
+extern int32_t DisplayObject__rDepth;
+extern Matrix *DisplayObject__scratchMx;
+extern Matrix *DisplayObject__rootMx;
+extern Matrix *DisplayObject__scratchLmMx;
+extern Matrix *DisplayObject_IDENTITY_MX;
+extern Rectangle *DisplayObject__scratchRect;
+extern Point *DisplayObject__scratchPt;
+extern As3List *DisplayObject__gM;
+extern As3List *DisplayObject__gCT;
 extern Number DisplayObject_cA;
 extern Number DisplayObject_cB;
 extern Number DisplayObject_cC;
@@ -2710,6 +2730,12 @@ void DisplayObject_clearSkew(DisplayObject *self);
 void DisplayObject_setMatrix2x2(DisplayObject *self, Number a, Number b, Number c, Number d);
 As3List *DisplayObject_localMatrix(DisplayObject *self);
 As3List *DisplayObject_matrixIn(DisplayObject *self, As3List *m);
+Matrix *DisplayObject_renderScratchM(int32_t d);
+ColorTransform *DisplayObject_renderScratchCT(int32_t d);
+As3List *DisplayObject_matrixToArr(Matrix *m, As3List *dst);
+As3List *DisplayObject_ctToArr(ColorTransform *ct, As3List *dst);
+void DisplayObject_renderRoot(DisplayObject *self, BitmapData *target, Number s, Number ox, Number oy);
+Matrix *DisplayObject_matrixInTo(DisplayObject *self, Matrix *m, Matrix *dst);
 As3List *DisplayObject_concatMatrix(As3List *m1, As3List *m2);
 As3List *DisplayObject_invertMatrix(As3List *m);
 As3List *DisplayObject_concatenatedMatrix(DisplayObject *self);
@@ -2741,21 +2767,22 @@ bool DisplayObject_hitTestFromParent(DisplayObject *self, Number px, Number py);
 bool DisplayObject_hitTestBoundsFromParent(DisplayObject *self, Number px, Number py);
 bool DisplayObject_hitTestPoint(DisplayObject *self, Number x, Number y, bool shapeFlag);
 bool DisplayObject_mouseHitTest(DisplayObject *self, Number x, Number y);
-void DisplayObject_renderContent(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct);
-void DisplayObject_renderTree(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct);
-void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct);
+void DisplayObject_renderContent(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void DisplayObject_renderTree(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 As3List *DisplayObject_rectThrough(Number x, Number y, Number w, Number h, As3List *m);
 void DisplayObject_layersBegin(void);
 int32_t DisplayObject_contentCacheKey(DisplayObject *self);
 bool DisplayObject_pixelContent(DisplayObject *self);
-bool DisplayObject_contentRecordable(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct);
-void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct);
+bool DisplayObject_contentRecordable(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 BitmapData *DisplayObject_layerOf(int32_t w, int32_t h);
 As3List *DisplayObject_withAlpha(As3List *ct, Number alpha);
 As3List *DisplayObject_ownColorTransform(DisplayObject *self);
 void DisplayObject_setOwnColorTransform(DisplayObject *self, As3List *c);
 As3List *DisplayObject_composeCT(As3List *inner, As3List *outer);
 As3List *DisplayObject_childCT(DisplayObject *self, As3List *ct);
+ColorTransform *DisplayObject_childCTTo(DisplayObject *self, ColorTransform *ct, ColorTransform *dst);
 Transform *DisplayObject_get_transform(DisplayObject *self);
 void DisplayObject_set_transform(DisplayObject *self, Transform *t);
 void DisplayObject_drawOnto(DisplayObject *self, BitmapData *target, bool hasMatrix, Matrix *matrix, bool hasColorTransform, ColorTransform *colorTransform, const char *blendMode, Rectangle *clipRect, bool smoothing);
@@ -2794,8 +2821,8 @@ Number DisplayObjectContainer_sigOf(DisplayObjectContainer *self, Number h);
 Number DisplayObjectContainer_sigChildren(DisplayObjectContainer *self, Number h);
 Number DisplayObjectContainer_sigRange(DisplayObjectContainer *self, Number h, int32_t from, int32_t to);
 As3List *DisplayObjectContainer_rangeBounds(DisplayObjectContainer *self, int32_t from, int32_t to);
-void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct);
-void DisplayObjectContainer_renderRange(DisplayObjectContainer *self, BitmapData *target, As3List *m, As3List *ct, int32_t from, int32_t to);
+void DisplayObjectContainer_renderTree(DisplayObjectContainer *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void DisplayObjectContainer_renderRange(DisplayObjectContainer *self, BitmapData *target, Matrix *m, ColorTransform *ct, int32_t from, int32_t to);
 void DisplayObjectContainer_addBounds(DisplayObjectContainer *self, Number a, Number b, Number c, Number d, Number tx, Number ty);
 void DisplayObjectContainer_static_init(void);
 void DisplayObjectContainer_fields(DisplayObjectContainer *self);
@@ -2806,6 +2833,8 @@ struct Graphics {
 	GRAPHICS_FIELDS
 };
 extern const As3Class Graphics_class;
+extern As3List *Graphics__scratchPts;
+extern Rectangle *Graphics__scratchRect;
 extern int32_t Graphics_STROKE_RUNS;
 Graphics *Graphics_new(void);
 void Graphics_ctor(Graphics *self);
@@ -2844,6 +2873,7 @@ void Graphics_strokeRuns(BitmapData *target, int32_t x0, int32_t y0_, int32_t x1
 void Graphics_strokePolygon(BitmapData *target, As3List *pts, As3List *line, Number scale, As3List *ct);
 void Graphics_static_init(void);
 void Graphics_fields(Graphics *self);
+extern bool Graphics_inited;
 
 /* ---- flash/display/GraphicsBitmapFill.as ---- */
 struct GraphicsBitmapFill {
@@ -2935,6 +2965,7 @@ LoaderInfo *LoaderInfo_new(void);
 void LoaderInfo_ctor(LoaderInfo *self);
 void LoaderInfo_static_init(void);
 void LoaderInfo_fields(LoaderInfo *self);
+extern bool LoaderInfo_inited;
 
 /* ---- flash/display/MovieClip.as ---- */
 struct MovieClip {
@@ -2954,7 +2985,7 @@ void MovieClip_setSwfTimeline(MovieClip *self, int32_t frames, As3List *labelNam
 void MovieClip_setSwfQuiet(MovieClip *self, bool quiet);
 Number MovieClip_sigOf(MovieClip *self, Number h);
 void MovieClip_setSwfDraw(MovieClip *self, Any draw);
-void MovieClip_renderTree(MovieClip *self, BitmapData *target, As3List *m, As3List *ct);
+void MovieClip_renderTree(MovieClip *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void MovieClip_entered(MovieClip *self, int32_t from);
 void MovieClip_runFrameScripts(void);
 void MovieClip_moving(MovieClip *self);
@@ -3004,10 +3035,11 @@ Sprite *Sprite_new(void);
 Graphics *Sprite_get_graphics(Sprite *self);
 Number Sprite_sigOf(Sprite *self, Number h);
 As3List *Sprite_contentRect(Sprite *self);
-void Sprite_renderContent(Sprite *self, BitmapData *target, As3List *m, As3List *ct);
+void Sprite_drawContent(Sprite *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void Sprite_renderContent(Sprite *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 bool Sprite_contentHitTest(Sprite *self, Number lx, Number ly);
 bool Sprite_pixelContent(Sprite *self);
-bool Sprite_contentRecordable(Sprite *self, BitmapData *target, As3List *m, As3List *ct);
+bool Sprite_contentRecordable(Sprite *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 int32_t Sprite_contentCacheKey(Sprite *self);
 void Sprite_startDrag(Sprite *self, bool lockCenter, Any bounds);
 void Sprite_stopDrag(Sprite *self);
@@ -3042,6 +3074,7 @@ void Stage3D_requestContext3D(Stage3D *self, const char *renderMode, const char 
 void Stage3D_requestContext3DMatchingProfiles(Stage3D *self, As3List *profiles);
 void Stage3D_static_init(void);
 void Stage3D_fields(Stage3D *self);
+extern bool Stage3D_inited;
 
 /* ---- flash/display/StageAlign.as ---- */
 struct StageAlign {
@@ -3108,6 +3141,7 @@ const char *Context3D_get_driverInfo(Context3D *self);
 void Context3D_dispose(Context3D *self);
 void Context3D_static_init(void);
 void Context3D_fields(Context3D *self);
+extern bool Context3D_inited;
 
 /* ---- flash/display3D/Context3DBlendFactor.as ---- */
 struct Context3DBlendFactor {
@@ -3290,7 +3324,9 @@ struct EventDispatcher {
 	EVENTDISPATCHER_FIELDS
 };
 extern const As3Class EventDispatcher_class;
+extern Any EventDispatcher__typeCounts;
 EventDispatcher *EventDispatcher_new(void *target);
+bool EventDispatcher_hasAnyListener(const char *type);
 void EventDispatcher_ctor(EventDispatcher *self, void *target);
 void EventDispatcher_addEventListener(EventDispatcher *self, const char *type, Any listener, bool useCapture, int32_t priority, bool useWeakReference);
 bool EventDispatcher_holdsMethodsWeakly(EventDispatcher *self);
@@ -3303,6 +3339,7 @@ bool EventDispatcher_hasEventListener(EventDispatcher *self, const char *type);
 bool EventDispatcher_willTrigger(EventDispatcher *self, const char *type);
 void EventDispatcher_static_init(void);
 void EventDispatcher_fields(EventDispatcher *self);
+extern bool EventDispatcher_inited;
 
 /* ---- flash/events/EventPhase.as ---- */
 struct EventPhase {
@@ -3651,6 +3688,7 @@ void FileReference_load(FileReference *self);
 void FileReference_cancel(FileReference *self);
 void FileReference_static_init(void);
 void FileReference_fields(FileReference *self);
+extern bool FileReference_inited;
 
 /* ---- flash/net/navigateToURL.as ---- */
 struct pkgfn_navigateToURL {
@@ -3850,8 +3888,8 @@ bool TextField_allowed(TextField *self, const char *s);
 bool TextField_allowedOne(const char *ch, const char *pat);
 Number TextField_lineX(TextField *self, Number lineWidth);
 bool TextField_pixelContent(TextField *self);
-void TextField_renderContent(TextField *self, BitmapData *target, As3List *m, As3List *ct);
-void TextField_fillBox(BitmapData *target, As3List *m, As3List *ct, Number x, Number y, Number w, Number h, uint32_t color);
+void TextField_renderContent(TextField *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void TextField_fillBox(BitmapData *target, Matrix *m, ColorTransform *ct, Number x, Number y, Number w, Number h, uint32_t color);
 uint32_t TextField_blend(uint32_t src, uint32_t dst);
 void TextField_static_init(void);
 void TextField_fields(TextField *self);
@@ -4046,6 +4084,7 @@ void Timer_reset(Timer *self);
 void Timer_fire(Timer *self);
 void Timer_static_init(void);
 void Timer_fields(Timer *self);
+extern bool Timer_inited;
 
 /* ---- flash/utils/TimerQueue.as ---- */
 struct TimerQueue {
@@ -4352,11 +4391,11 @@ static inline void *VF_DisplayObject_contentBox(const void *self)
 	const GameVT *t = self != NULL ? GVT(self) : NULL;
 	return t != NULL && t->DisplayObject_contentBox != NULL ? t->DisplayObject_contentBox : (void *)DisplayObject_contentBox;
 }
-static inline void V_DisplayObject_renderContent(void *self, BitmapData *a0, As3List *a1, As3List *a2)
+static inline void V_DisplayObject_renderContent(void *self, BitmapData *a0, Matrix *a1, ColorTransform *a2)
 {
 	AS3_SELF(self); /* Flash: TypeError #1009 */
 	const GameVT *t = GVT(self);
-	if (t != NULL && t->DisplayObject_renderContent != NULL) { ((void (*)(void *, BitmapData *, As3List *, As3List *))t->DisplayObject_renderContent)(self, a0, a1, a2); return; }
+	if (t != NULL && t->DisplayObject_renderContent != NULL) { ((void (*)(void *, BitmapData *, Matrix *, ColorTransform *))t->DisplayObject_renderContent)(self, a0, a1, a2); return; }
 	DisplayObject_renderContent((DisplayObject *)self, a0, a1, a2);
 }
 static inline void *VF_DisplayObject_renderContent(const void *self)
@@ -4706,11 +4745,11 @@ static inline void *VF_DisplayObject_hitTestPoint(const void *self)
 	const GameVT *t = self != NULL ? GVT(self) : NULL;
 	return t != NULL && t->DisplayObject_hitTestPoint != NULL ? t->DisplayObject_hitTestPoint : (void *)DisplayObject_hitTestPoint;
 }
-static inline void V_DisplayObject_renderTree(void *self, BitmapData *a0, As3List *a1, As3List *a2)
+static inline void V_DisplayObject_renderTree(void *self, BitmapData *a0, Matrix *a1, ColorTransform *a2)
 {
 	AS3_SELF(self); /* Flash: TypeError #1009 */
 	const GameVT *t = GVT(self);
-	if (t != NULL && t->DisplayObject_renderTree != NULL) { ((void (*)(void *, BitmapData *, As3List *, As3List *))t->DisplayObject_renderTree)(self, a0, a1, a2); return; }
+	if (t != NULL && t->DisplayObject_renderTree != NULL) { ((void (*)(void *, BitmapData *, Matrix *, ColorTransform *))t->DisplayObject_renderTree)(self, a0, a1, a2); return; }
 	DisplayObject_renderTree((DisplayObject *)self, a0, a1, a2);
 }
 static inline void *VF_DisplayObject_renderTree(const void *self)
@@ -4742,17 +4781,29 @@ static inline void *VF_DisplayObject_pixelContent(const void *self)
 	const GameVT *t = self != NULL ? GVT(self) : NULL;
 	return t != NULL && t->DisplayObject_pixelContent != NULL ? t->DisplayObject_pixelContent : (void *)DisplayObject_pixelContent;
 }
-static inline bool V_DisplayObject_contentRecordable(void *self, BitmapData *a0, As3List *a1, As3List *a2)
+static inline bool V_DisplayObject_contentRecordable(void *self, BitmapData *a0, Matrix *a1, ColorTransform *a2)
 {
 	AS3_SELF(self); /* Flash: TypeError #1009 */
 	const GameVT *t = GVT(self);
-	if (t != NULL && t->DisplayObject_contentRecordable != NULL) { return ((bool (*)(void *, BitmapData *, As3List *, As3List *))t->DisplayObject_contentRecordable)(self, a0, a1, a2); }
+	if (t != NULL && t->DisplayObject_contentRecordable != NULL) { return ((bool (*)(void *, BitmapData *, Matrix *, ColorTransform *))t->DisplayObject_contentRecordable)(self, a0, a1, a2); }
 	return DisplayObject_contentRecordable((DisplayObject *)self, a0, a1, a2);
 }
 static inline void *VF_DisplayObject_contentRecordable(const void *self)
 {
 	const GameVT *t = self != NULL ? GVT(self) : NULL;
 	return t != NULL && t->DisplayObject_contentRecordable != NULL ? t->DisplayObject_contentRecordable : (void *)DisplayObject_contentRecordable;
+}
+static inline void V_DisplayObject_drawContent(void *self, BitmapData *a0, Matrix *a1, ColorTransform *a2)
+{
+	AS3_SELF(self); /* Flash: TypeError #1009 */
+	const GameVT *t = GVT(self);
+	if (t != NULL && t->DisplayObject_drawContent != NULL) { ((void (*)(void *, BitmapData *, Matrix *, ColorTransform *))t->DisplayObject_drawContent)(self, a0, a1, a2); return; }
+	DisplayObject_drawContent((DisplayObject *)self, a0, a1, a2);
+}
+static inline void *VF_DisplayObject_drawContent(const void *self)
+{
+	const GameVT *t = self != NULL ? GVT(self) : NULL;
+	return t != NULL && t->DisplayObject_drawContent != NULL ? t->DisplayObject_drawContent : (void *)DisplayObject_drawContent;
 }
 static inline bool V_EventDispatcher_holdsMethodsWeakly(void *self)
 {

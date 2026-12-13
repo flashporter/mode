@@ -39,7 +39,7 @@ static Any thunk_Bitmap_contentBox(void *self, int argc, const Any *argv)
 static Any thunk_Bitmap_renderContent(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	Bitmap_renderContent((Bitmap *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	Bitmap_renderContent((Bitmap *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -1320,6 +1320,43 @@ static Any thunk_DisplayObject_matrixIn(void *self, int argc, const Any *argv)
 	return any_obj(DisplayObject_matrixIn((DisplayObject *)self, (argc > 0 ? ((As3List *)any_to_obj(argv[0])) : ((As3List *)any_to_obj(ANY_UNDEF)))));
 }
 
+static Any thunk_DisplayObject_renderScratchM(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_raw(DisplayObject_renderScratchM((argc > 0 ? AS3_INT(any_to_num(argv[0])) : AS3_INT(any_to_num(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_renderScratchCT(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_raw(DisplayObject_renderScratchCT((argc > 0 ? AS3_INT(any_to_num(argv[0])) : AS3_INT(any_to_num(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_matrixToArr(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_obj(DisplayObject_matrixToArr((argc > 0 ? ((Matrix *)any_to_obj(argv[0])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_ctToArr(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_obj(DisplayObject_ctToArr((argc > 0 ? ((ColorTransform *)any_to_obj(argv[0])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_renderRoot(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	DisplayObject_renderRoot((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? any_to_num(argv[1]) : any_to_num(ANY_UNDEF)), (argc > 2 ? any_to_num(argv[2]) : any_to_num(ANY_UNDEF)), (argc > 3 ? any_to_num(argv[3]) : any_to_num(ANY_UNDEF)));
+	return ANY_UNDEF;
+}
+
+static Any thunk_DisplayObject_matrixInTo(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_raw(DisplayObject_matrixInTo((DisplayObject *)self, (argc > 0 ? ((Matrix *)any_to_obj(argv[0])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF)))));
+}
+
 static Any thunk_DisplayObject_concatMatrix(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -1518,21 +1555,21 @@ static Any thunk_DisplayObject_mouseHitTest(void *self, int argc, const Any *arg
 static Any thunk_DisplayObject_renderContent(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	DisplayObject_renderContent((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	DisplayObject_renderContent((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
 static Any thunk_DisplayObject_renderTree(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	DisplayObject_renderTree((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	DisplayObject_renderTree((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
 static Any thunk_DisplayObject_renderClipped(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	DisplayObject_renderClipped((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	DisplayObject_renderClipped((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -1564,13 +1601,13 @@ static Any thunk_DisplayObject_pixelContent(void *self, int argc, const Any *arg
 static Any thunk_DisplayObject_contentRecordable(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	return any_bool(DisplayObject_contentRecordable((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF)))));
+	return any_bool(DisplayObject_contentRecordable((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF)))));
 }
 
 static Any thunk_DisplayObject_drawContent(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	DisplayObject_drawContent((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	DisplayObject_drawContent((DisplayObject *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -1609,6 +1646,12 @@ static Any thunk_DisplayObject_childCT(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
 	return any_obj(DisplayObject_childCT((DisplayObject *)self, (argc > 0 ? ((As3List *)any_to_obj(argv[0])) : ((As3List *)any_to_obj(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_childCTTo(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_raw(DisplayObject_childCTTo((DisplayObject *)self, (argc > 0 ? ((ColorTransform *)any_to_obj(argv[0])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((ColorTransform *)any_to_obj(argv[1])) : ((ColorTransform *)any_to_obj(ANY_UNDEF)))));
 }
 
 static Any thunk_DisplayObject_get_transform(void *self, int argc, const Any *argv)
@@ -1686,6 +1729,17 @@ static const As3FieldInfo fields_DisplayObject[] = {
 	{"rotationY", 'n', 0, offsetof(DisplayObject, rotationY), NULL, 0, NULL},
 	{"rotationZ", 'n', 0, offsetof(DisplayObject, rotationZ), NULL, 0, NULL},
 	{"scale9Grid", 'q', 0, offsetof(DisplayObject, scale9Grid), NULL, 0, "Rectangle"},
+	{"_rMPool", 'o', 0, 0, &DisplayObject__rMPool, 'p', NULL},
+	{"_rCTPool", 'o', 0, 0, &DisplayObject__rCTPool, 'p', NULL},
+	{"_rDepth", 'i', 0, 0, &DisplayObject__rDepth, 0, NULL},
+	{"_scratchMx", 'r', 0, 0, &DisplayObject__scratchMx, 0, NULL},
+	{"_rootMx", 'r', 0, 0, &DisplayObject__rootMx, 'p', NULL},
+	{"_scratchLmMx", 'r', 0, 0, &DisplayObject__scratchLmMx, 'p', NULL},
+	{"IDENTITY_MX", 'r', 0, 0, &DisplayObject_IDENTITY_MX, 'p', NULL},
+	{"_scratchRect", 'q', 0, 0, &DisplayObject__scratchRect, 'p', "Rectangle"},
+	{"_scratchPt", 'p', 0, 0, &DisplayObject__scratchPt, 'p', "Point"},
+	{"_gM", 'o', 0, 0, &DisplayObject__gM, 0, NULL},
+	{"_gCT", 'o', 0, 0, &DisplayObject__gCT, 0, NULL},
 	{"cA", 'n', 0, 0, &DisplayObject_cA, 'p', NULL},
 	{"cB", 'n', 0, 0, &DisplayObject_cB, 'p', NULL},
 	{"cC", 'n', 0, 0, &DisplayObject_cC, 'p', NULL},
@@ -1720,7 +1774,13 @@ static const As3FieldInfo fields_DisplayObject[] = {
 	{"CACHE_MAX_PIXELS", 'i', 0, 0, &DisplayObject_CACHE_MAX_PIXELS, 'p', NULL},
 	{"_cacheBd", 'o', 0, offsetof(DisplayObject, _cacheBd), NULL, 'p', NULL},
 	{"_cacheKey", 'i', 0, offsetof(DisplayObject, _cacheKey), NULL, 'p', NULL},
-	{"_cacheM", 'o', 0, offsetof(DisplayObject, _cacheM), NULL, 'p', NULL},
+	{"_cacheMa", 'n', 0, offsetof(DisplayObject, _cacheMa), NULL, 'p', NULL},
+	{"_cacheMb", 'n', 0, offsetof(DisplayObject, _cacheMb), NULL, 'p', NULL},
+	{"_cacheMc", 'n', 0, offsetof(DisplayObject, _cacheMc), NULL, 'p', NULL},
+	{"_cacheMd", 'n', 0, offsetof(DisplayObject, _cacheMd), NULL, 'p', NULL},
+	{"_cacheMtx", 'n', 0, offsetof(DisplayObject, _cacheMtx), NULL, 'p', NULL},
+	{"_cacheMty", 'n', 0, offsetof(DisplayObject, _cacheMty), NULL, 'p', NULL},
+	{"_cacheHasM", 'b', 0, offsetof(DisplayObject, _cacheHasM), NULL, 'p', NULL},
 	{"_cacheFrame", 'i', 0, offsetof(DisplayObject, _cacheFrame), NULL, 'p', NULL},
 	{"_ct", 'o', 0, offsetof(DisplayObject, _ct), NULL, 'p', NULL},
 	{"IDENTITY_CT", 'o', 0, 0, &DisplayObject_IDENTITY_CT, 0, NULL},
@@ -1751,6 +1811,12 @@ static const As3MethodInfo methods_DisplayObject[] = {
 	{"setMatrix2x2", (void *)DisplayObject_setMatrix2x2, thunk_DisplayObject_setMatrix2x2, false, 4, 0},
 	{"localMatrix", (void *)DisplayObject_localMatrix, thunk_DisplayObject_localMatrix, false, 0, 0},
 	{"matrixIn", (void *)DisplayObject_matrixIn, thunk_DisplayObject_matrixIn, false, 1, 0},
+	{"renderScratchM", (void *)DisplayObject_renderScratchM, thunk_DisplayObject_renderScratchM, true, 1, 0},
+	{"renderScratchCT", (void *)DisplayObject_renderScratchCT, thunk_DisplayObject_renderScratchCT, true, 1, 0},
+	{"matrixToArr", (void *)DisplayObject_matrixToArr, thunk_DisplayObject_matrixToArr, true, 2, 0},
+	{"ctToArr", (void *)DisplayObject_ctToArr, thunk_DisplayObject_ctToArr, true, 2, 0},
+	{"renderRoot", (void *)DisplayObject_renderRoot, thunk_DisplayObject_renderRoot, false, 4, 0},
+	{"matrixInTo", (void *)DisplayObject_matrixInTo, thunk_DisplayObject_matrixInTo, false, 2, 0},
 	{"concatMatrix", (void *)DisplayObject_concatMatrix, thunk_DisplayObject_concatMatrix, true, 2, 0},
 	{"invertMatrix", (void *)DisplayObject_invertMatrix, thunk_DisplayObject_invertMatrix, true, 1, 0},
 	{"concatenatedMatrix", (void *)DisplayObject_concatenatedMatrix, thunk_DisplayObject_concatenatedMatrix, false, 0, 0},
@@ -1797,6 +1863,7 @@ static const As3MethodInfo methods_DisplayObject[] = {
 	{"setOwnColorTransform", (void *)DisplayObject_setOwnColorTransform, thunk_DisplayObject_setOwnColorTransform, false, 1, 0},
 	{"composeCT", (void *)DisplayObject_composeCT, thunk_DisplayObject_composeCT, true, 2, 0},
 	{"childCT", (void *)DisplayObject_childCT, thunk_DisplayObject_childCT, false, 1, 0},
+	{"childCTTo", (void *)DisplayObject_childCTTo, thunk_DisplayObject_childCTTo, false, 2, 0},
 	{"get_transform", (void *)DisplayObject_get_transform, thunk_DisplayObject_get_transform, false, 0, 0},
 	{"set_transform", (void *)DisplayObject_set_transform, thunk_DisplayObject_set_transform, false, 1, 0},
 	{"drawOnto", (void *)DisplayObject_drawOnto, thunk_DisplayObject_drawOnto, false, 8, 0},
@@ -1950,14 +2017,14 @@ static Any thunk_DisplayObjectContainer_rangeBounds(void *self, int argc, const 
 static Any thunk_DisplayObjectContainer_renderTree(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	DisplayObjectContainer_renderTree((DisplayObjectContainer *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	DisplayObjectContainer_renderTree((DisplayObjectContainer *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
 static Any thunk_DisplayObjectContainer_renderRange(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	DisplayObjectContainer_renderRange((DisplayObjectContainer *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 3 ? AS3_INT(any_to_num(argv[3])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 4 ? AS3_INT(any_to_num(argv[4])) : AS3_INT(any_to_num(ANY_UNDEF))));
+	DisplayObjectContainer_renderRange((DisplayObjectContainer *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))), (argc > 3 ? AS3_INT(any_to_num(argv[3])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 4 ? AS3_INT(any_to_num(argv[4])) : AS3_INT(any_to_num(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -2296,6 +2363,12 @@ static const As3MethodInfo methods_Event[] = {
 	{"toString", (void *)Event_toString, thunk_Event_toString, false, 0, 0},
 	{"$new", (void *)Event_new, thunk_Event_new, true, 0},
 };
+static Any thunk_EventDispatcher_hasAnyListener(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_bool(EventDispatcher_hasAnyListener((argc > 0 ? any_coerce_str(argv[0]) : any_coerce_str(ANY_UNDEF))));
+}
+
 static Any thunk_EventDispatcher_addEventListener(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -2363,8 +2436,10 @@ static Any thunk_EventDispatcher_new(void *self, int argc, const Any *argv)
 static const As3FieldInfo fields_EventDispatcher[] = {
 	{"_listeners", 'a', 0, offsetof(EventDispatcher, _listeners), NULL, 'p', NULL},
 	{"_dispatchTarget", 'a', 0, offsetof(EventDispatcher, _dispatchTarget), NULL, 'p', NULL},
+	{"_typeCounts", 'a', 0, 0, &EventDispatcher__typeCounts, 'p', NULL},
 };
 static const As3MethodInfo methods_EventDispatcher[] = {
+	{"hasAnyListener", (void *)EventDispatcher_hasAnyListener, thunk_EventDispatcher_hasAnyListener, true, 1, 0},
 	{"addEventListener", (void *)EventDispatcher_addEventListener, thunk_EventDispatcher_addEventListener, false, 5, 0},
 	{"holdsMethodsWeakly", (void *)EventDispatcher_holdsMethodsWeakly, thunk_EventDispatcher_holdsMethodsWeakly, false, 0, 0},
 	{"removeEventListener", (void *)EventDispatcher_removeEventListener, thunk_EventDispatcher_removeEventListener, false, 3, 0},
@@ -6589,9 +6664,13 @@ static const As3FieldInfo fields_Graphics[] = {
 	{"_fill", 'o', 0, offsetof(Graphics, _fill), NULL, 'p', NULL},
 	{"_line", 'o', 0, offsetof(Graphics, _line), NULL, 'p', NULL},
 	{"_points", 'o', 0, offsetof(Graphics, _points), NULL, 'p', NULL},
+	{"_freePaths", 'o', 0, offsetof(Graphics, _freePaths), NULL, 'p', NULL},
+	{"_freePoints", 'o', 0, offsetof(Graphics, _freePoints), NULL, 'p', NULL},
 	{"_x", 'n', 0, offsetof(Graphics, _x), NULL, 'p', NULL},
 	{"_y", 'n', 0, offsetof(Graphics, _y), NULL, 'p', NULL},
 	{"_version", 'i', 0, offsetof(Graphics, _version), NULL, 'p', NULL},
+	{"_scratchPts", 'o', 0, 0, &Graphics__scratchPts, 'p', NULL},
+	{"_scratchRect", 'q', 0, 0, &Graphics__scratchRect, 'p', "Rectangle"},
 	{"_boundsVersion", 'i', 0, offsetof(Graphics, _boundsVersion), NULL, 'p', NULL},
 	{"_boundsKept", 'o', 0, offsetof(Graphics, _boundsKept), NULL, 'p', NULL},
 	{"STROKE_RUNS", 'i', 0, 0, &Graphics_STROKE_RUNS, 'p', NULL},
@@ -7787,7 +7866,7 @@ static Any thunk_MovieClip_setSwfDraw(void *self, int argc, const Any *argv)
 static Any thunk_MovieClip_renderTree(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	MovieClip_renderTree((MovieClip *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	MovieClip_renderTree((MovieClip *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -9154,10 +9233,17 @@ static Any thunk_Sprite_contentRect(void *self, int argc, const Any *argv)
 	return any_obj(Sprite_contentRect((Sprite *)self));
 }
 
+static Any thunk_Sprite_drawContent(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	Sprite_drawContent((Sprite *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
+	return ANY_UNDEF;
+}
+
 static Any thunk_Sprite_renderContent(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	Sprite_renderContent((Sprite *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	Sprite_renderContent((Sprite *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -9176,7 +9262,7 @@ static Any thunk_Sprite_pixelContent(void *self, int argc, const Any *argv)
 static Any thunk_Sprite_contentRecordable(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	return any_bool(Sprite_contentRecordable((Sprite *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF)))));
+	return any_bool(Sprite_contentRecordable((Sprite *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF)))));
 }
 
 static Any thunk_Sprite_contentCacheKey(void *self, int argc, const Any *argv)
@@ -9217,6 +9303,7 @@ static const As3MethodInfo methods_Sprite[] = {
 	{"get_graphics", (void *)Sprite_get_graphics, thunk_Sprite_get_graphics, false, 0, 0},
 	{"sigOf", (void *)Sprite_sigOf, thunk_Sprite_sigOf, false, 1, 0},
 	{"contentRect", (void *)Sprite_contentRect, thunk_Sprite_contentRect, false, 0, 0},
+	{"drawContent", (void *)Sprite_drawContent, thunk_Sprite_drawContent, false, 3, 0},
 	{"renderContent", (void *)Sprite_renderContent, thunk_Sprite_renderContent, false, 3, 0},
 	{"contentHitTest", (void *)Sprite_contentHitTest, thunk_Sprite_contentHitTest, false, 2, 'o'},
 	{"pixelContent", (void *)Sprite_pixelContent, thunk_Sprite_pixelContent, false, 0, 0},
@@ -9893,14 +9980,14 @@ static Any thunk_TextField_pixelContent(void *self, int argc, const Any *argv)
 static Any thunk_TextField_renderContent(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	TextField_renderContent((TextField *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))));
+	TextField_renderContent((TextField *)self, (argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
 static Any thunk_TextField_fillBox(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
-	TextField_fillBox((argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((As3List *)any_to_obj(argv[2])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 3 ? any_to_num(argv[3]) : any_to_num(ANY_UNDEF)), (argc > 4 ? any_to_num(argv[4]) : any_to_num(ANY_UNDEF)), (argc > 5 ? any_to_num(argv[5]) : any_to_num(ANY_UNDEF)), (argc > 6 ? any_to_num(argv[6]) : any_to_num(ANY_UNDEF)), (argc > 7 ? AS3_UINT(any_to_num(argv[7])) : AS3_UINT(any_to_num(ANY_UNDEF))));
+	TextField_fillBox((argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((Matrix *)any_to_obj(argv[1])) : ((Matrix *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))), (argc > 3 ? any_to_num(argv[3]) : any_to_num(ANY_UNDEF)), (argc > 4 ? any_to_num(argv[4]) : any_to_num(ANY_UNDEF)), (argc > 5 ? any_to_num(argv[5]) : any_to_num(ANY_UNDEF)), (argc > 6 ? any_to_num(argv[6]) : any_to_num(ANY_UNDEF)), (argc > 7 ? AS3_UINT(any_to_num(argv[7])) : AS3_UINT(any_to_num(ANY_UNDEF))));
 	return ANY_UNDEF;
 }
 
@@ -11589,14 +11676,14 @@ const As3ClassInfo As3_reflect[] = {
 	{&Context3DVertexBufferFormat_class, fields_Context3DVertexBufferFormat, 5, methods_Context3DVertexBufferFormat, 1, 0, Context3DVertexBufferFormat_static_init},
 	{&Date_class, fields_Date, 4, methods_Date, 100, (uint32_t)offsetof(Date, _dyn), Date_static_init},
 	{&DebugPathDisplay_class, fields_DebugPathDisplay, 1, methods_DebugPathDisplay, 7, 0, DebugPathDisplay_static_init},
-	{&DisplayObject_class, fields_DisplayObject, 80, methods_DisplayObject, 76, 0, DisplayObject_static_init},
+	{&DisplayObject_class, fields_DisplayObject, 97, methods_DisplayObject, 83, 0, DisplayObject_static_init},
 	{&DisplayObjectContainer_class, fields_DisplayObjectContainer, 4, methods_DisplayObjectContainer, 27, 0, DisplayObjectContainer_static_init},
 	{&Enemy_class, fields_Enemy, 13, methods_Enemy, 8, 0, Enemy_static_init},
 	{&EnemyBullet_class, fields_EnemyBullet, 4, methods_EnemyBullet, 4, 0, EnemyBullet_static_init},
 	{&Error_class, fields_Error, 3, methods_Error, 4, (uint32_t)offsetof(Error, _dyn), Error_static_init},
 	{&ErrorEvent_class, fields_ErrorEvent, 2, methods_ErrorEvent, 3, 0, ErrorEvent_static_init},
 	{&Event_class, fields_Event, 43, methods_Event, 7, 0, Event_static_init},
-	{&EventDispatcher_class, fields_EventDispatcher, 2, methods_EventDispatcher, 10, 0, EventDispatcher_static_init},
+	{&EventDispatcher_class, fields_EventDispatcher, 3, methods_EventDispatcher, 11, 0, EventDispatcher_static_init},
 	{&EventPhase_class, fields_EventPhase, 3, methods_EventPhase, 1, 0, EventPhase_static_init},
 	{&FileFilter_class, fields_FileFilter, 3, methods_FileFilter, 1, 0, FileFilter_static_init},
 	{&FileReference_class, fields_FileReference, 8, methods_FileReference, 8, 0, FileReference_static_init},
@@ -11632,7 +11719,7 @@ const As3ClassInfo As3_reflect[] = {
 	{&FlxWindow_class, fields_FlxWindow, 17, methods_FlxWindow, 11, 0, FlxWindow_static_init},
 	{&Font_class, fields_Font, 4, methods_Font, 4, 0, Font_static_init},
 	{&FrameRecord_class, fields_FrameRecord, 3, methods_FrameRecord, 5, 0, FrameRecord_static_init},
-	{&Graphics_class, fields_Graphics, 10, methods_Graphics, 34, 0, Graphics_static_init},
+	{&Graphics_class, fields_Graphics, 14, methods_Graphics, 34, 0, Graphics_static_init},
 	{&GraphicsBitmapFill_class, fields_GraphicsBitmapFill, 4, methods_GraphicsBitmapFill, 1, 0, GraphicsBitmapFill_static_init},
 	{&GraphicsEndFill_class, NULL, 0, methods_GraphicsEndFill, 1, 0, GraphicsEndFill_static_init},
 	{&GraphicsPath_class, fields_GraphicsPath, 3, methods_GraphicsPath, 1, 0, GraphicsPath_static_init},
@@ -11678,7 +11765,7 @@ const As3ClassInfo As3_reflect[] = {
 	{&SoundMixer_class, fields_SoundMixer, 4, methods_SoundMixer, 6, 0, SoundMixer_static_init},
 	{&SoundTransform_class, fields_SoundTransform, 6, methods_SoundTransform, 1, 0, SoundTransform_static_init},
 	{&Spawner_class, fields_Spawner, 11, methods_Spawner, 7, 0, Spawner_static_init},
-	{&Sprite_class, fields_Sprite, 6, methods_Sprite, 11, 0, Sprite_static_init},
+	{&Sprite_class, fields_Sprite, 6, methods_Sprite, 12, 0, Sprite_static_init},
 	{&Stage_class, fields_Stage, 27, methods_Stage, 5, 0, Stage_static_init},
 	{&Stage3D_class, fields_Stage3D, 4, methods_Stage3D, 3, 0, Stage3D_static_init},
 	{&StageAlign_class, fields_StageAlign, 8, methods_StageAlign, 1, 0, StageAlign_static_init},

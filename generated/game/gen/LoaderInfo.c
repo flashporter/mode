@@ -34,6 +34,8 @@ const As3Class LoaderInfo_class = {
 
 LoaderInfo *LoaderInfo_new(void)
 {
+	if (!LoaderInfo_inited)
+		LoaderInfo_static_init();
 	LoaderInfo *self = as3_alloc_class_obj(sizeof *self);
 	self->klass = &LoaderInfo_class;
 	EventDispatcher_fields((EventDispatcher *)self);
@@ -71,6 +73,11 @@ void LoaderInfo_fields(LoaderInfo *self)
 	self->bytes = ANY_NULL;
 }
 
+bool LoaderInfo_inited;
 void LoaderInfo_static_init(void)
 {
+	if (LoaderInfo_inited)
+		return;
+	LoaderInfo_inited = true;
+	EventDispatcher_static_init();
 }

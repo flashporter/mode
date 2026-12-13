@@ -21,6 +21,7 @@ static const GameVT Mode_gvt = {
 	.DisplayObject_contentCacheKey = (void *)Sprite_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)Sprite_pixelContent,
 	.DisplayObject_contentRecordable = (void *)Sprite_contentRecordable,
+	.DisplayObject_drawContent = (void *)Sprite_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -43,7 +44,6 @@ static const As3GcRef Mode_gcRefs[] = {
 	{(uint16_t)offsetof(Mode, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Mode, scale9Grid), 0},
 	{(uint16_t)offsetof(Mode, _cacheBd), 0},
-	{(uint16_t)offsetof(Mode, _cacheM), 0},
 	{(uint16_t)offsetof(Mode, _ct), 0},
 	{(uint16_t)offsetof(Mode, focusRect), 1},
 	{(uint16_t)offsetof(Mode, contextMenu), 1},
@@ -67,7 +67,7 @@ const As3Class Mode_class = {
 	"Mode", &FlxGame_class, (void *(*)(void))Mode_new,
 	.gvt = &Mode_gvt,
 	.gcRefs = Mode_gcRefs,
-	.gcRefCount = 33,
+	.gcRefCount = 32,
 };
 
 Mode *Mode_new(void)

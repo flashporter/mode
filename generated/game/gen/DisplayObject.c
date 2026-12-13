@@ -11,6 +11,17 @@ Any DisplayObject__broadcastWeak = {.tag = ANY_T_NULL};
 Number DisplayObject_pointerX = (-10000);
 Number DisplayObject_pointerY = (-10000);
 const char *DisplayObject_blendFromAbove;
+As3List *DisplayObject__rMPool;
+As3List *DisplayObject__rCTPool;
+int32_t DisplayObject__rDepth = 0;
+Matrix *DisplayObject__scratchMx;
+Matrix *DisplayObject__rootMx;
+Matrix *DisplayObject__scratchLmMx;
+Matrix *DisplayObject_IDENTITY_MX;
+Rectangle *DisplayObject__scratchRect;
+Point *DisplayObject__scratchPt;
+As3List *DisplayObject__gM;
+As3List *DisplayObject__gCT;
 Number DisplayObject_cA = NAN;
 Number DisplayObject_cB = NAN;
 Number DisplayObject_cC = NAN;
@@ -65,6 +76,7 @@ static const GameVT DisplayObject_gvt = {
 	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)DisplayObject_pixelContent,
 	.DisplayObject_contentRecordable = (void *)DisplayObject_contentRecordable,
+	.DisplayObject_drawContent = (void *)DisplayObject_drawContent,
 	.EventDispatcher_holdsMethodsWeakly = (void *)EventDispatcher_holdsMethodsWeakly,
 	.IEventDispatcher_addEventListener = (void *)DisplayObject_addEventListener,
 	.IEventDispatcher_removeEventListener = (void *)DisplayObject_removeEventListener,
@@ -87,14 +99,13 @@ static const As3GcRef DisplayObject_gcRefs[] = {
 	{(uint16_t)offsetof(DisplayObject, accessibilityProperties), 1},
 	{(uint16_t)offsetof(DisplayObject, scale9Grid), 0},
 	{(uint16_t)offsetof(DisplayObject, _cacheBd), 0},
-	{(uint16_t)offsetof(DisplayObject, _cacheM), 0},
 	{(uint16_t)offsetof(DisplayObject, _ct), 0},
 };
 const As3Class DisplayObject_class = {
 	"DisplayObject", &EventDispatcher_class, (void *(*)(void))DisplayObject_new,
 	.gvt = &DisplayObject_gvt,
 	.gcRefs = DisplayObject_gcRefs,
-	.gcRefCount = 16,
+	.gcRefCount = 15,
 };
 
 DisplayObject *DisplayObject_new(void)
@@ -452,6 +463,115 @@ As3List *DisplayObject_matrixIn(DisplayObject *self, As3List *m)
 		return LIST(any_num(((sx * any_to_num(List_get(m, 0))) + (0 * any_to_num(List_get(m, 2))))), any_num(((sx * any_to_num(List_get(m, 1))) + (0 * any_to_num(List_get(m, 3))))), any_num(((0 * any_to_num(List_get(m, 0))) + (sy * any_to_num(List_get(m, 2))))), any_num(((0 * any_to_num(List_get(m, 1))) + (sy * any_to_num(List_get(m, 3))))), any_add(any_num(((self->x * any_to_num(List_get(m, 0))) + (self->y * any_to_num(List_get(m, 2))))), List_get(m, 4)), any_add(any_num(((self->x * any_to_num(List_get(m, 1))) + (self->y * any_to_num(List_get(m, 3))))), List_get(m, 5)));
 	}
 	return (_t1 = DisplayObject_localMatrix((DisplayObject *)self), DisplayObject_concatMatrix(_t1, m));
+	return NULL;
+}
+
+Matrix *DisplayObject_renderScratchM(int32_t d)
+{
+	Matrix *a = NULL;
+	a = ((Matrix *)any_to_obj((((int64_t)d < (int64_t)(AS3_NN(As3List *, DisplayObject__rMPool)->length)) ? List_get(DisplayObject__rMPool, d) : any_obj(NULL))));
+	if (a == NULL) {
+		a = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix));
+		List_set(DisplayObject__rMPool, d, any_raw(a));
+	}
+	return a;
+	return NULL;
+}
+
+ColorTransform *DisplayObject_renderScratchCT(int32_t d)
+{
+	ColorTransform *a = NULL;
+	a = ((ColorTransform *)any_to_obj((((int64_t)d < (int64_t)(AS3_NN(As3List *, DisplayObject__rCTPool)->length)) ? List_get(DisplayObject__rCTPool, d) : any_obj(NULL))));
+	if (a == NULL) {
+		a = as3_copy((ColorTransform[]){{1, 1, 1, 1, 0, 0, 0, 0}}, sizeof(ColorTransform));
+		List_set(DisplayObject__rCTPool, d, any_raw(a));
+	}
+	return a;
+	return NULL;
+}
+
+As3List *DisplayObject_matrixToArr(Matrix *m, As3List *dst)
+{
+	List_set(dst, 0, any_num(m->a));
+	List_set(dst, 1, any_num(m->b));
+	List_set(dst, 2, any_num(m->c));
+	List_set(dst, 3, any_num(m->d));
+	List_set(dst, 4, any_num(m->tx));
+	List_set(dst, 5, any_num(m->ty));
+	return dst;
+	return NULL;
+}
+
+As3List *DisplayObject_ctToArr(ColorTransform *ct, As3List *dst)
+{
+	if (ct == NULL) {
+		return DisplayObject_IDENTITY_CT;
+	}
+	List_set(dst, 0, any_num(ct->redMultiplier));
+	List_set(dst, 1, any_num(ct->greenMultiplier));
+	List_set(dst, 2, any_num(ct->blueMultiplier));
+	List_set(dst, 3, any_num(ct->alphaMultiplier));
+	List_set(dst, 4, any_num(ct->redOffset));
+	List_set(dst, 5, any_num(ct->greenOffset));
+	List_set(dst, 6, any_num(ct->blueOffset));
+	List_set(dst, 7, any_num(ct->alphaOffset));
+	return dst;
+	return NULL;
+}
+
+void DisplayObject_renderRoot(DisplayObject *self, BitmapData *target, Number s, Number ox, Number oy)
+{
+	AS3_SELF(self);
+	DisplayObject__rootMx->a = s;
+	DisplayObject__rootMx->b = 0;
+	DisplayObject__rootMx->c = 0;
+	DisplayObject__rootMx->d = s;
+	DisplayObject__rootMx->tx = ox;
+	DisplayObject__rootMx->ty = oy;
+	V_DisplayObject_renderTree(self, target, DisplayObject__rootMx, NULL);
+}
+
+Matrix *DisplayObject_matrixInTo(DisplayObject *self, Matrix *m, Matrix *dst)
+{
+	Number sx = NAN;
+	Number sy = NAN;
+	Number la = NAN;
+	Number lb = NAN;
+	Number lc = NAN;
+	Number ld = NAN;
+	AS3_SELF(self);
+	if (!self->_skew && (self->_rotation == 0)) {
+		if ((((self->scaleX == 1) && (self->scaleY == 1)) && (self->x == 0)) && (self->y == 0)) {
+			return m;
+		}
+		sx = self->scaleX;
+		sy = self->scaleY;
+		dst->a = (sx * m->a);
+		dst->b = (sx * m->b);
+		dst->c = (sy * m->c);
+		dst->d = (sy * m->d);
+		dst->tx = (((self->x * m->a) + (self->y * m->c)) + m->tx);
+		dst->ty = (((self->x * m->b) + (self->y * m->d)) + m->ty);
+		return dst;
+	}
+	if (self->_skew) {
+		la = self->_ma;
+		lb = self->_mb;
+		lc = self->_mc;
+		ld = self->_md;
+	} else {
+		la = (self->_rotCos * self->scaleX);
+		lb = (self->_rotSin * self->scaleX);
+		lc = ((-self->_rotSin) * self->scaleY);
+		ld = (self->_rotCos * self->scaleY);
+	}
+	dst->a = ((la * m->a) + (lb * m->c));
+	dst->b = ((la * m->b) + (lb * m->d));
+	dst->c = ((lc * m->a) + (ld * m->c));
+	dst->d = ((lc * m->b) + (ld * m->d));
+	dst->tx = (((self->x * m->a) + (self->y * m->c)) + m->tx);
+	dst->ty = (((self->x * m->b) + (self->y * m->d)) + m->ty);
+	return dst;
 	return NULL;
 }
 
@@ -1072,15 +1192,15 @@ bool DisplayObject_mouseHitTest(DisplayObject *self, Number x, Number y)
 /* transform so far [redMul, greenMul, blueMul, alphaMul, redOff, greenOff, blueOff, alphaOff]. */
 /* the object's own content (Bitmap: its picture, TextField: its text); children are drawn by */
 /* DisplayObjectContainer.renderTree */
-void DisplayObject_renderContent(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct)
+void DisplayObject_renderContent(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
 	AS3_SELF(self);
 }
 
-void DisplayObject_renderTree(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct)
+void DisplayObject_renderTree(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
 	AS3_SELF(self);
-	DisplayObject_drawContent((DisplayObject *)self, target, m, ct);
+	V_DisplayObject_drawContent(self, target, m, ct);
 }
 
 /* renderTree clipped by scrollRect (the rectangle (0, 0, width, height) of the object's space shows */
@@ -1088,8 +1208,9 @@ void DisplayObject_renderTree(DisplayObject *self, BitmapData *target, As3List *
 /* object shows where the mask has pixels). Drawn into layers, then copied onto the target as one */
 /* picture. ADAPTATION: the clip of a rotated object is the bounding box of its rectangle; the mask's */
 /* alpha is used as it is (Flash: a vector mask is all or nothing unless both are cacheAsBitmap). */
-void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct)
+void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
+	As3List *ma = NULL;
 	As3List *cm = NULL;
 	As3List *b = NULL;
 	As3List *maskM = NULL;
@@ -1112,21 +1233,26 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, As3Lis
 	Any _t4;
 	Any _t5;
 	BitmapData *_t6;
-	BitmapData *_t7;
-	Rectangle *_t8;
-	Point *_t9;
+	Matrix *_t7;
+	BitmapData *_t8;
+	Matrix *_t9;
+	BitmapData *_t10;
+	BitmapData *_t11;
+	Rectangle *_t12;
+	Point *_t13;
 	AS3_SELF(self);
-	cm = m;
+	ma = LIST(any_num(m->a), any_num(m->b), any_num(m->c), any_num(m->d), any_num(m->tx), any_num(m->ty));
+	cm = ma;
 	if (self->scrollRect != NULL) {
-		cm = DisplayObject_concatMatrix(LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num((-self->scrollRect->x)), any_num((-self->scrollRect->y))), m);
-		b = DisplayObject_rectThrough(0, 0, self->scrollRect->width, self->scrollRect->height, m);
+		cm = DisplayObject_concatMatrix(LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num((-self->scrollRect->x)), any_num((-self->scrollRect->y))), ma);
+		b = DisplayObject_rectThrough(0, 0, self->scrollRect->width, self->scrollRect->height, ma);
 	} else {
-		b = DisplayObject_boundsThrough((DisplayObject *)self, m);
+		b = DisplayObject_boundsThrough((DisplayObject *)self, ma);
 	}
 	maskM = NULL;
 	if (self->_mask != NULL) {
 		/* the stage -> target transform, then the mask where it is on the stage */
-		stageToTarget = (_t1 = DisplayObject_invertMatrix(DisplayObject_concatenatedMatrix((DisplayObject *)self)), DisplayObject_concatMatrix(_t1, m));
+		stageToTarget = (_t1 = DisplayObject_invertMatrix(DisplayObject_concatenatedMatrix((DisplayObject *)self)), DisplayObject_concatMatrix(_t1, ma));
 		maskM = (_t2 = DisplayObject_concatenatedMatrix((DisplayObject *)self->_mask), DisplayObject_concatMatrix(_t2, stageToTarget));
 		mb = DisplayObject_boundsThrough((DisplayObject *)self->_mask, maskM);
 		b = ((((b == NULL) || (mb == NULL))) ? NULL : (_t3 = any_num(Math_max(any_to_num(List_get(b, 0)), any_to_num(List_get(mb, 0)))), _t4 = any_num(Math_max(any_to_num(List_get(b, 1)), any_to_num(List_get(mb, 1)))), _t5 = any_num(Math_min(any_to_num(List_get(b, 2)), any_to_num(List_get(mb, 2)))), LIST(_t3, _t4, _t5, any_num(Math_min(any_to_num(List_get(b, 3)), any_to_num(List_get(mb, 3)))))));
@@ -1147,17 +1273,17 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, As3Lis
 	origin = Point_alloc(0, 0);
 	content = DisplayObject_layerOf(w, h);
 	BitmapData_fillRect((BitmapData *)content, (*area), 0);
-	V_DisplayObject_renderTree(self, content, LIST(List_get(cm, 0), List_get(cm, 1), List_get(cm, 2), List_get(cm, 3), any_num((any_to_num(List_get(cm, 4)) - x0)), any_num((any_to_num(List_get(cm, 5)) - y0_))), ct);
+	_t6 = content, _t7 = as3_copy((Matrix[]){{any_to_num(List_get(cm, 0)), any_to_num(List_get(cm, 1)), any_to_num(List_get(cm, 2)), any_to_num(List_get(cm, 3)), (any_to_num(List_get(cm, 4)) - x0), (any_to_num(List_get(cm, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self, _t6, _t7, ct);
 	shown = content;
 	if (self->_mask != NULL) {
 		maskLayer = DisplayObject_layerOf(w, h);
 		BitmapData_fillRect((BitmapData *)maskLayer, (*area), 0);
-		V_DisplayObject_renderTree(self->_mask, maskLayer, LIST(List_get(maskM, 0), List_get(maskM, 1), List_get(maskM, 2), List_get(maskM, 3), any_num((any_to_num(List_get(maskM, 4)) - x0)), any_num((any_to_num(List_get(maskM, 5)) - y0_))), DisplayObject_IDENTITY_CT);
+		_t8 = maskLayer, _t9 = as3_copy((Matrix[]){{any_to_num(List_get(maskM, 0)), any_to_num(List_get(maskM, 1)), any_to_num(List_get(maskM, 2)), any_to_num(List_get(maskM, 3)), (any_to_num(List_get(maskM, 4)) - x0), (any_to_num(List_get(maskM, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self->_mask, _t8, _t9, NULL);
 		shown = DisplayObject_layerOf(w, h);
 		BitmapData_fillRect((BitmapData *)shown, (*area), 0);
 		BitmapData_copyPixelsMasked((BitmapData *)shown, (const BitmapData *)content, (*area), (*origin), (const BitmapData *)maskLayer, (*origin), false);
 	}
-	_t6 = target, _t7 = shown, _t8 = area, _t9 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t6, (const BitmapData *)_t7, (*_t8), (*_t9), true);
+	_t10 = target, _t11 = shown, _t12 = area, _t13 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t10, (const BitmapData *)_t11, (*_t12), (*_t13), true);
 }
 
 /* the bounds [x0, y0, x1, y1] of the rectangle (x, y, w, h) through m */
@@ -1210,7 +1336,7 @@ bool DisplayObject_pixelContent(DisplayObject *self)
 }
 
 /* does the GPU draw renderContent by itself into target (Shape, Sprite: their Graphics.recordableOn)? */
-bool DisplayObject_contentRecordable(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct)
+bool DisplayObject_contentRecordable(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
 	AS3_SELF(self);
 	return false;
@@ -1218,31 +1344,20 @@ bool DisplayObject_contentRecordable(DisplayObject *self, BitmapData *target, As
 }
 
 /* renderContent, through a layer when the target is the recorded stage picture */
-void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, As3List *m, As3List *ct)
+void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
-	As3List *b = NULL;
 	int32_t x0 = 0;
 	int32_t y0_ = 0;
 	int32_t x1 = 0;
 	int32_t y1_ = 0;
 	int32_t w = 0;
 	int32_t h = 0;
-	As3List *lm = NULL;
+	Number tx = NAN;
+	Number ty = NAN;
 	int32_t key = 0;
+	bool noOff = false;
 	bool same = false;
 	BitmapData *layer = NULL;
-	Rectangle _t1;
-	BitmapData *_t2;
-	BitmapData *_t3;
-	Rectangle *_t4;
-	Point *_t5;
-	const BitmapData *_t6;
-	const Matrix *_t7;
-	Rectangle _t8;
-	BitmapData *_t9;
-	BitmapData *_t10;
-	Rectangle *_t11;
-	Point *_t12;
 	AS3_SELF(self);
 	/* a layer for the stage picture, and for a bitmap whose drawing is recorded for the GPU (a */
 	/* camera buffer that became a GPU surface: Flixel's FlxPath.drawDebug draws FlxG.flashGfxSprite */
@@ -1258,24 +1373,25 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, As3List 
 		V_DisplayObject_renderContent(self, target, m, ct);
 		return;
 	}
-	b = DisplayObject_contentBoundsThrough((DisplayObject *)self, m);
-	if (b == NULL) {
+	if (!(DisplayObject_boundsMeasure((DisplayObject *)self, 1, m->a, m->b, m->c, m->d, m->tx, m->ty))) {
 		return;
 	}
 	/* a stroke reaches past the path: a margin */
-	x0 = AS3_INT(Math_max(0, (as3_floor(any_to_num(List_get(b, 0))) - 2)));
-	y0_ = AS3_INT(Math_max(0, (as3_floor(any_to_num(List_get(b, 1))) - 2)));
-	x1 = AS3_INT(Math_min(target->width, (ceil(any_to_num(List_get(b, 2))) + 2)));
-	y1_ = AS3_INT(Math_min(target->height, (ceil(any_to_num(List_get(b, 3))) + 2)));
+	x0 = AS3_INT(Math_max(0, (as3_floor(DisplayObject_measL) - 2)));
+	y0_ = AS3_INT(Math_max(0, (as3_floor(DisplayObject_measT) - 2)));
+	x1 = AS3_INT(Math_min(target->width, (ceil(DisplayObject_measR) + 2)));
+	y1_ = AS3_INT(Math_min(target->height, (ceil(DisplayObject_measB) + 2)));
 	if ((x1 <= x0) || (y1_ <= y0_)) {
 		return;
 	}
 	w = (int32_t)(uint32_t)(((int64_t)x1 - x0));
 	h = (int32_t)(uint32_t)(((int64_t)y1_ - y0_));
-	lm = LIST(List_get(m, 0), List_get(m, 1), List_get(m, 2), List_get(m, 3), any_num((any_to_num(List_get(m, 4)) - x0)), any_num((any_to_num(List_get(m, 5)) - y0_)));
+	tx = (m->tx - x0);
+	ty = (m->ty - y0_);
 	key = V_DisplayObject_contentCacheKey(self);
-	if ((((((key != (-1)) && (((Number)w * h) <= DisplayObject_CACHE_MAX_PIXELS)) && any_eq(List_get(ct, 4), any_num(0))) && any_eq(List_get(ct, 5), any_num(0))) && any_eq(List_get(ct, 6), any_num(0))) && any_eq(List_get(ct, 7), any_num(0))) {
-		same = (((((((((((self->_cacheBd != NULL) && (self->_cacheKey == key)) && (self->_cacheBd->width == w)) && (self->_cacheBd->height == h)) && (self->_cacheM != NULL)) && any_eq(List_get(self->_cacheM, 0), List_get(lm, 0))) && any_eq(List_get(self->_cacheM, 1), List_get(lm, 1))) && any_eq(List_get(self->_cacheM, 2), List_get(lm, 2))) && any_eq(List_get(self->_cacheM, 3), List_get(lm, 3))) && any_eq(List_get(self->_cacheM, 4), List_get(lm, 4))) && any_eq(List_get(self->_cacheM, 5), List_get(lm, 5)));
+	noOff = ((ct == NULL) || (((((ct->redOffset == 0) && (ct->greenOffset == 0)) && (ct->blueOffset == 0)) && (ct->alphaOffset == 0))));
+	if (((key != (-1)) && (((Number)w * h) <= DisplayObject_CACHE_MAX_PIXELS)) && noOff) {
+		same = (((((((((((self->_cacheBd != NULL) && (self->_cacheKey == key)) && (self->_cacheBd->width == w)) && (self->_cacheBd->height == h)) && self->_cacheHasM) && (self->_cacheMa == m->a)) && (self->_cacheMb == m->b)) && (self->_cacheMc == m->c)) && (self->_cacheMd == m->d)) && (self->_cacheMtx == tx)) && (self->_cacheMty == ty));
 		/* drawn again with other content in the same frame: a recorded command still reads the */
 		/* cache's pixels, so this one takes a layer */
 		if (same || (self->_cacheFrame != DisplayObject_layerFrame)) {
@@ -1283,25 +1399,69 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, As3List 
 				if (((self->_cacheBd == NULL) || (self->_cacheBd->width != w)) || (self->_cacheBd->height != h)) {
 					AS3_STORE_FIELD(BitmapData *, self, self->_cacheBd, BitmapData_new(w, h, true, 0));
 				} else {
-					_t1 = (*Rectangle_alloc(0, 0, w, h)), BitmapData_fillRect((BitmapData *)self->_cacheBd, _t1, 0);
+					DisplayObject__scratchRect->x = 0;
+					DisplayObject__scratchRect->y = 0;
+					DisplayObject__scratchRect->width = w;
+					DisplayObject__scratchRect->height = h;
+					BitmapData_fillRect((BitmapData *)self->_cacheBd, (*DisplayObject__scratchRect), 0);
 				}
-				V_DisplayObject_renderContent(self, self->_cacheBd, lm, DisplayObject_IDENTITY_CT);
+				DisplayObject__scratchLmMx->a = m->a;
+				DisplayObject__scratchLmMx->b = m->b;
+				DisplayObject__scratchLmMx->c = m->c;
+				DisplayObject__scratchLmMx->d = m->d;
+				DisplayObject__scratchLmMx->tx = tx;
+				DisplayObject__scratchLmMx->ty = ty;
+				V_DisplayObject_renderContent(self, self->_cacheBd, DisplayObject__scratchLmMx, NULL);
 				self->_cacheKey = key;
-				AS3_STORE_FIELD(As3List *, self, self->_cacheM, lm);
+				self->_cacheMa = m->a;
+				self->_cacheMb = m->b;
+				self->_cacheMc = m->c;
+				self->_cacheMd = m->d;
+				self->_cacheMtx = tx;
+				self->_cacheMty = ty;
+				self->_cacheHasM = true;
 				self->_cacheFrame = DisplayObject_layerFrame;
 			}
-			if (((any_eq(List_get(ct, 0), any_num(1)) && any_eq(List_get(ct, 1), any_num(1))) && any_eq(List_get(ct, 2), any_num(1))) && any_eq(List_get(ct, 3), any_num(1))) {
-				_t2 = target, _t3 = self->_cacheBd, _t4 = Rectangle_alloc(0, 0, w, h), _t5 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t2, (const BitmapData *)_t3, (*_t4), (*_t5), true);
+			if ((ct == NULL) || (((((ct->redMultiplier == 1) && (ct->greenMultiplier == 1)) && (ct->blueMultiplier == 1)) && (ct->alphaMultiplier == 1)))) {
+				DisplayObject__scratchRect->x = 0;
+				DisplayObject__scratchRect->y = 0;
+				DisplayObject__scratchRect->width = w;
+				DisplayObject__scratchRect->height = h;
+				DisplayObject__scratchPt->x = x0;
+				DisplayObject__scratchPt->y = y0_;
+				BitmapData_copyPixels((BitmapData *)target, (const BitmapData *)self->_cacheBd, (*DisplayObject__scratchRect), (*DisplayObject__scratchPt), true);
 			} else {
-				_t6 = (const BitmapData *)self->_cacheBd, _t7 = (const Matrix *)as3_copy((Matrix[]){{1, 0, 0, 1, x0, y0_}}, sizeof(Matrix)), BitmapData_draw((BitmapData *)target, _t6, _t7, (const ColorTransform *)as3_copy((ColorTransform[]){{any_to_num(List_get(ct, 0)), any_to_num(List_get(ct, 1)), any_to_num(List_get(ct, 2)), any_to_num(List_get(ct, 3)), 0, 0, 0, 0}}, sizeof(ColorTransform)), NULL, NULL, false);
+				DisplayObject__scratchMx->a = 1;
+				DisplayObject__scratchMx->b = 0;
+				DisplayObject__scratchMx->c = 0;
+				DisplayObject__scratchMx->d = 1;
+				DisplayObject__scratchMx->tx = x0;
+				DisplayObject__scratchMx->ty = y0_;
+				BitmapData_draw((BitmapData *)target, (const BitmapData *)self->_cacheBd, (const Matrix *)DisplayObject__scratchMx, (const ColorTransform *)ct, NULL, NULL, false);
 			}
 			return;
 		}
 	}
+	DisplayObject__scratchLmMx->a = m->a;
+	DisplayObject__scratchLmMx->b = m->b;
+	DisplayObject__scratchLmMx->c = m->c;
+	DisplayObject__scratchLmMx->d = m->d;
+	DisplayObject__scratchLmMx->tx = tx;
+	DisplayObject__scratchLmMx->ty = ty;
 	layer = DisplayObject_layerOf(w, h);
-	_t8 = (*Rectangle_alloc(0, 0, w, h)), BitmapData_fillRect((BitmapData *)layer, _t8, 0);
-	V_DisplayObject_renderContent(self, layer, lm, ct);
-	_t9 = target, _t10 = layer, _t11 = Rectangle_alloc(0, 0, w, h), _t12 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t9, (const BitmapData *)_t10, (*_t11), (*_t12), true);
+	DisplayObject__scratchRect->x = 0;
+	DisplayObject__scratchRect->y = 0;
+	DisplayObject__scratchRect->width = w;
+	DisplayObject__scratchRect->height = h;
+	BitmapData_fillRect((BitmapData *)layer, (*DisplayObject__scratchRect), 0);
+	V_DisplayObject_renderContent(self, layer, DisplayObject__scratchLmMx, ct);
+	DisplayObject__scratchRect->x = 0;
+	DisplayObject__scratchRect->y = 0;
+	DisplayObject__scratchRect->width = w;
+	DisplayObject__scratchRect->height = h;
+	DisplayObject__scratchPt->x = x0;
+	DisplayObject__scratchPt->y = y0_;
+	BitmapData_copyPixels((BitmapData *)target, (const BitmapData *)layer, (*DisplayObject__scratchRect), (*DisplayObject__scratchPt), true);
 }
 
 /* a transparent bitmap of at least w x h that is not used yet this frame (a recorded command */
@@ -1368,6 +1528,59 @@ As3List *DisplayObject_childCT(DisplayObject *self, As3List *ct)
 	return NULL;
 }
 
+ColorTransform *DisplayObject_childCTTo(DisplayObject *self, ColorTransform *ct, ColorTransform *dst)
+{
+	As3List *inner = NULL;
+	AS3_SELF(self);
+	if (self->_ct == NULL) {
+		if (self->alpha == 1) {
+			return ct;
+		}
+		if (ct == NULL) {
+			dst->redMultiplier = 1;
+			dst->greenMultiplier = 1;
+			dst->blueMultiplier = 1;
+			dst->alphaMultiplier = self->alpha;
+			dst->redOffset = 0;
+			dst->greenOffset = 0;
+			dst->blueOffset = 0;
+			dst->alphaOffset = 0;
+			return dst;
+		}
+		dst->redMultiplier = ct->redMultiplier;
+		dst->greenMultiplier = ct->greenMultiplier;
+		dst->blueMultiplier = ct->blueMultiplier;
+		dst->alphaMultiplier = (ct->alphaMultiplier * self->alpha);
+		dst->redOffset = ct->redOffset;
+		dst->greenOffset = ct->greenOffset;
+		dst->blueOffset = ct->blueOffset;
+		dst->alphaOffset = ct->alphaOffset;
+		return dst;
+	}
+	inner = self->_ct;
+	if (ct == NULL) {
+		dst->redMultiplier = any_to_num(List_get(inner, 0));
+		dst->greenMultiplier = any_to_num(List_get(inner, 1));
+		dst->blueMultiplier = any_to_num(List_get(inner, 2));
+		dst->alphaMultiplier = self->alpha;
+		dst->redOffset = any_to_num(List_get(inner, 4));
+		dst->greenOffset = any_to_num(List_get(inner, 5));
+		dst->blueOffset = any_to_num(List_get(inner, 6));
+		dst->alphaOffset = any_to_num(List_get(inner, 7));
+		return dst;
+	}
+	dst->redMultiplier = (any_to_num(List_get(inner, 0)) * ct->redMultiplier);
+	dst->greenMultiplier = (any_to_num(List_get(inner, 1)) * ct->greenMultiplier);
+	dst->blueMultiplier = (any_to_num(List_get(inner, 2)) * ct->blueMultiplier);
+	dst->alphaMultiplier = (self->alpha * ct->alphaMultiplier);
+	dst->redOffset = ((any_to_num(List_get(inner, 4)) * ct->redMultiplier) + ct->redOffset);
+	dst->greenOffset = ((any_to_num(List_get(inner, 5)) * ct->greenMultiplier) + ct->greenOffset);
+	dst->blueOffset = ((any_to_num(List_get(inner, 6)) * ct->blueMultiplier) + ct->blueOffset);
+	dst->alphaOffset = ((any_to_num(List_get(inner, 7)) * ct->alphaMultiplier) + ct->alphaOffset);
+	return dst;
+	return NULL;
+}
+
 Transform *DisplayObject_get_transform(DisplayObject *self)
 {
 	AS3_SELF(self);
@@ -1392,12 +1605,12 @@ void DisplayObject_set_transform(DisplayObject *self, Transform *t)
 /* matrix; its own x, y, scale, rotation, alpha and visible are not used (Flash) */
 void DisplayObject_drawOnto(DisplayObject *self, BitmapData *target, bool hasMatrix, Matrix *matrix, bool hasColorTransform, ColorTransform *colorTransform, const char *blendMode, Rectangle *clipRect, bool smoothing)
 {
-	As3List *m = NULL;
-	As3List *ct = NULL;
+	Matrix *m = NULL;
+	ColorTransform *ct = NULL;
 	BitmapData *layer = NULL;
 	AS3_SELF(self);
-	m = (((hasMatrix && (matrix != NULL))) ? LIST(any_num(matrix->a), any_num(matrix->b), any_num(matrix->c), any_num(matrix->d), any_num(matrix->tx), any_num(matrix->ty)) : LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num(0), any_num(0)));
-	ct = (((hasColorTransform && (colorTransform != NULL))) ? LIST(any_num(colorTransform->redMultiplier), any_num(colorTransform->greenMultiplier), any_num(colorTransform->blueMultiplier), any_num(colorTransform->alphaMultiplier), any_num(colorTransform->redOffset), any_num(colorTransform->greenOffset), any_num(colorTransform->blueOffset), any_num(colorTransform->alphaOffset)) : DisplayObject_IDENTITY_CT);
+	m = (((hasMatrix && (matrix != NULL))) ? matrix : DisplayObject_IDENTITY_MX);
+	ct = (((hasColorTransform && (colorTransform != NULL))) ? colorTransform : NULL);
 	if ((((blendMode == NULL) || as3_streq(blendMode, "normal"))) && (clipRect == NULL)) {
 		V_DisplayObject_renderTree(self, target, m, ct);
 		return;
@@ -1464,6 +1677,13 @@ void DisplayObject_fields(DisplayObject *self)
 	self->rotationX = 0;
 	self->rotationY = 0;
 	self->rotationZ = 0;
+	self->_cacheMa = 0;
+	self->_cacheMb = 0;
+	self->_cacheMc = 0;
+	self->_cacheMd = 0;
+	self->_cacheMtx = 0;
+	self->_cacheMty = 0;
+	self->_cacheHasM = false;
 	self->_cacheFrame = (-1);
 }
 
@@ -1473,8 +1693,19 @@ void DisplayObject_static_init(void)
 	if (DisplayObject_inited)
 		return;
 	DisplayObject_inited = true;
+	EventDispatcher_static_init();
 	DisplayObject__broadcast = any_obj(Dict_new());
 	DisplayObject__broadcastWeak = any_obj(Dict_new());
+	DisplayObject__rMPool = List_new();
+	DisplayObject__rCTPool = List_new();
+	DisplayObject__scratchMx = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix));
+	DisplayObject__rootMx = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix));
+	DisplayObject__scratchLmMx = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix));
+	DisplayObject_IDENTITY_MX = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix));
+	DisplayObject__scratchRect = Rectangle_alloc(0, 0, 0, 0);
+	DisplayObject__scratchPt = Point_alloc(0, 0);
+	DisplayObject__gM = LIST(any_num(1), any_num(0), any_num(0), any_num(1), any_num(0), any_num(0));
+	DisplayObject__gCT = LIST(any_num(1), any_num(1), any_num(1), any_num(1), any_num(0), any_num(0), any_num(0), any_num(0));
 	DisplayObject_layerPool = List_new();
 	DisplayObject_bakeBudget = DisplayObject_BAKES_PER_FRAME;
 	DisplayObject_IDENTITY_CT = LIST(any_num(1), any_num(1), any_num(1), any_num(1), any_num(0), any_num(0), any_num(0), any_num(0));
