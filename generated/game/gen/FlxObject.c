@@ -558,8 +558,10 @@ bool FlxObject_overlapsAt(FlxObject *self, Number X, Number Y, FlxBasic *ObjectO
 	As3List *_t3;
 	uint32_t _t4;
 	FlxBasic *_t5;
-	Number _t6;
+	FlxPoint *_t6;
 	Number _t7;
+	FlxPoint *_t8;
+	Number _t9;
 	AS3_SELF(self);
 	if (as3_is((void *)ObjectOrGroup, &FlxGroup_class)) {
 		results = false;
@@ -588,9 +590,9 @@ bool FlxObject_overlapsAt(FlxObject *self, Number X, Number Y, FlxBasic *ObjectO
 		Camera = FlxG_camera;
 	}
 	objectScreenPos = FlxObject_getScreenXY((FlxObject *)object, NULL, Camera);
-	AS3_NN(FlxPoint *, self->_point)->x = (_t6 = X, (_t6 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x))));
+	_t6 = self->_point, AS3_NN(FlxPoint *, _t6)->x = (_t7 = X, (_t7 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x))));
 	/* copied from getScreenXY() */
-	AS3_NN(FlxPoint *, self->_point)->y = (_t7 = Y, (_t7 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y))));
+	_t8 = self->_point, AS3_NN(FlxPoint *, _t8)->y = (_t9 = Y, (_t9 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y))));
 	AS3_NN(FlxPoint *, self->_point)->x += (((AS3_NN(FlxPoint *, self->_point)->x > 0)) ? 0.0000001 : (-0.0000001));
 	AS3_NN(FlxPoint *, self->_point)->y += (((AS3_NN(FlxPoint *, self->_point)->y > 0)) ? 0.0000001 : (-0.0000001));
 	return ((((((AS3_NN(FlxPoint *, objectScreenPos)->x + AS3_NN(FlxObject *, object)->width) > AS3_NN(FlxPoint *, self->_point)->x)) && ((AS3_NN(FlxPoint *, objectScreenPos)->x < (AS3_NN(FlxPoint *, self->_point)->x + self->width)))) && (((AS3_NN(FlxPoint *, objectScreenPos)->y + AS3_NN(FlxObject *, object)->height) > AS3_NN(FlxPoint *, self->_point)->y))) && ((AS3_NN(FlxPoint *, objectScreenPos)->y < (AS3_NN(FlxPoint *, self->_point)->y + self->height))));
@@ -652,8 +654,10 @@ bool FlxObject_onScreen(FlxObject *self, FlxCamera *Camera)
  */
 FlxPoint *FlxObject_getScreenXY(FlxObject *self, FlxPoint *Point, FlxCamera *Camera)
 {
-	Number _t1;
+	FlxPoint *_t1;
 	Number _t2;
+	FlxPoint *_t3;
+	Number _t4;
 	AS3_SELF(self);
 	if (Point == NULL) {
 		Point = FlxPoint_new(0, 0);
@@ -661,8 +665,8 @@ FlxPoint *FlxObject_getScreenXY(FlxObject *self, FlxPoint *Point, FlxCamera *Cam
 	if (Camera == NULL) {
 		Camera = FlxG_camera;
 	}
-	AS3_NN(FlxPoint *, Point)->x = (_t1 = self->x, (_t1 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x))));
-	AS3_NN(FlxPoint *, Point)->y = (_t2 = self->y, (_t2 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y))));
+	_t1 = Point, AS3_NN(FlxPoint *, _t1)->x = (_t2 = self->x, (_t2 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x))));
+	_t3 = Point, AS3_NN(FlxPoint *, _t3)->y = (_t4 = self->y, (_t4 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y))));
 	AS3_NN(FlxPoint *, Point)->x += (((AS3_NN(FlxPoint *, Point)->x > 0)) ? 0.0000001 : (-0.0000001));
 	AS3_NN(FlxPoint *, Point)->y += (((AS3_NN(FlxPoint *, Point)->y > 0)) ? 0.0000001 : (-0.0000001));
 	return Point;
@@ -849,10 +853,6 @@ bool FlxObject_separateX(FlxObject *Object1, FlxObject *Object2)
 	Number obj1velocity = NAN;
 	Number obj2velocity = NAN;
 	Number average = NAN;
-	Number _t1;
-	Number _t2;
-	Number _t3;
-	Number _t4;
 	/* can't separate two immovable objects */
 	obj1immovable = AS3_NN(FlxObject *, Object1)->immovable;
 	obj2immovable = AS3_NN(FlxObject *, Object2)->immovable;
@@ -884,16 +884,16 @@ bool FlxObject_separateX(FlxObject *Object1, FlxObject *Object2)
 				if ((((overlap > maxOverlap)) || !((((int32_t)(AS3_NN(FlxObject *, Object1)->allowCollisions) & (int32_t)(FlxObject_RIGHT))) != 0)) || !((((int32_t)(AS3_NN(FlxObject *, Object2)->allowCollisions) & (int32_t)(FlxObject_LEFT))) != 0)) {
 					overlap = 0;
 				} else {
-					_t1 = ((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_RIGHT)), AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(_t1), _t1;
-					_t2 = ((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_LEFT)), AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(_t2), _t2;
+					AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_RIGHT)));
+					AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_LEFT)));
 				}
 			} else if (obj1delta < obj2delta) {
 				overlap = ((AS3_NN(FlxObject *, Object1)->x - AS3_NN(FlxObject *, Object2)->width) - AS3_NN(FlxObject *, Object2)->x);
 				if (((((-overlap) > maxOverlap)) || !((((int32_t)(AS3_NN(FlxObject *, Object1)->allowCollisions) & (int32_t)(FlxObject_LEFT))) != 0)) || !((((int32_t)(AS3_NN(FlxObject *, Object2)->allowCollisions) & (int32_t)(FlxObject_RIGHT))) != 0)) {
 					overlap = 0;
 				} else {
-					_t3 = ((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_LEFT)), AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(_t3), _t3;
-					_t4 = ((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_RIGHT)), AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(_t4), _t4;
+					AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_LEFT)));
+					AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_RIGHT)));
 				}
 			}
 		}
@@ -952,10 +952,6 @@ bool FlxObject_separateY(FlxObject *Object1, FlxObject *Object2)
 	Number obj1velocity = NAN;
 	Number obj2velocity = NAN;
 	Number average = NAN;
-	Number _t1;
-	Number _t2;
-	Number _t3;
-	Number _t4;
 	/* can't separate two immovable objects */
 	obj1immovable = AS3_NN(FlxObject *, Object1)->immovable;
 	obj2immovable = AS3_NN(FlxObject *, Object2)->immovable;
@@ -987,16 +983,16 @@ bool FlxObject_separateY(FlxObject *Object1, FlxObject *Object2)
 				if ((((overlap > maxOverlap)) || !((((int32_t)(AS3_NN(FlxObject *, Object1)->allowCollisions) & (int32_t)(FlxObject_DOWN))) != 0)) || !((((int32_t)(AS3_NN(FlxObject *, Object2)->allowCollisions) & (int32_t)(FlxObject_UP))) != 0)) {
 					overlap = 0;
 				} else {
-					_t1 = ((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_DOWN)), AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(_t1), _t1;
-					_t2 = ((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_UP)), AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(_t2), _t2;
+					AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_DOWN)));
+					AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_UP)));
 				}
 			} else if (obj1delta < obj2delta) {
 				overlap = ((AS3_NN(FlxObject *, Object1)->y - AS3_NN(FlxObject *, Object2)->height) - AS3_NN(FlxObject *, Object2)->y);
 				if (((((-overlap) > maxOverlap)) || !((((int32_t)(AS3_NN(FlxObject *, Object1)->allowCollisions) & (int32_t)(FlxObject_UP))) != 0)) || !((((int32_t)(AS3_NN(FlxObject *, Object2)->allowCollisions) & (int32_t)(FlxObject_DOWN))) != 0)) {
 					overlap = 0;
 				} else {
-					_t3 = ((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_UP)), AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(_t3), _t3;
-					_t4 = ((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_DOWN)), AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(_t4), _t4;
+					AS3_NN(FlxObject *, Object1)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object1)->touching) | (int32_t)(FlxObject_UP)));
+					AS3_NN(FlxObject *, Object2)->touching = AS3_UINT(((int32_t)(AS3_NN(FlxObject *, Object2)->touching) | (int32_t)(FlxObject_DOWN)));
 				}
 			}
 		}

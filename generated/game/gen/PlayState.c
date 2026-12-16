@@ -203,6 +203,8 @@ void PlayState_update(PlayState *self)
 	uint32_t oldScore = 0;
 	bool scoreChanged = false;
 	Number volume = NAN;
+	FlxText *_t1;
+	const char *_t2;
 	AS3_SELF(self);
 	/* save off the current score and update the game state */
 	oldScore = AS3_UINT(FlxG_score);
@@ -262,7 +264,7 @@ void PlayState_update(PlayState *self)
 		if (!(AS3_NN(Player *, self->_player)->alive)) {
 			FlxG_score = 0;
 		}
-		FlxText_set_text(self->_score, as3_num_toString(FlxG_score, 10));
+		_t1 = self->_score, FlxText_set_text(_t1, (_t2 = as3_num_toString(FlxG_score, 10)));
 	}
 }
 

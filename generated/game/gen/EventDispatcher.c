@@ -286,6 +286,27 @@ bool EventDispatcher_hasEventListener(EventDispatcher *self, const char *type)
 	return false;
 }
 
+bool EventDispatcher_hasStrongListener(EventDispatcher *self, const char *type)
+{
+	As3List *list = NULL;
+	int32_t i = 0;
+	AS3_SELF(self);
+	if (any_is_null(self->_listeners)) {
+		return false;
+	}
+	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(type))));
+	if (list == NULL) {
+		return false;
+	}
+	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, list)->length); i++) {
+		if (any_is_null(AS3_NN(ListenerEntry *, (AS3_AS(any_to_inst(List_get(list, i)), ListenerEntry)))->weak)) {
+			return true;
+		}
+	}
+	return false;
+	return false;
+}
+
 bool EventDispatcher_willTrigger(EventDispatcher *self, const char *type)
 {
 	EventDispatcher *d = NULL;

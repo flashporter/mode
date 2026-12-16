@@ -110,12 +110,12 @@ bool Stage_holdsMethodsWeakly(Stage *self)
 void Stage_enterFrame(Stage *self)
 {
 	AS3_SELF(self);
-	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_runFrameScripts();
-	/* of the clips made since the last frame */
 	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_advanceAll();
-	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_runFrameScripts();
+	(Sprite_inited ? (void)0 : Sprite_static_init()), Sprite_followDrag();
 	(DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_broadcast(Event_ENTER_FRAME);
 	(DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_broadcast(Event_FRAME_CONSTRUCTED);
+	(MovieClip_inited ? (void)0 : MovieClip_static_init()), MovieClip_runFrameScripts();
+	/* of the clips made since the last frame */
 	(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_tick();
 	(DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_broadcast(Event_EXIT_FRAME);
 	if (self->invalidated) {

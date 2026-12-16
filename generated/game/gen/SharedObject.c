@@ -169,6 +169,10 @@ const char *SharedObject_flush(SharedObject *self, int32_t minDiskSpace)
 	AS3_SELF(self);
 	/* a write that failed (SD card full or read-only, no data folder) is Flash's Error #2130, */
 	/* not "flushed" (2026-11-22: the result of the write was not looked at) */
+	if (self->_name == NULL) {
+		/* `new SharedObject()`, not getLocal: it has no file (audit NK8) */
+		return SharedObjectFlushStatus_FLUSHED;
+	}
 	if (!(_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data)))) {
 		as3_throw(any_obj(Error_new("Error #2130: Unable to flush SharedObject.", 2130)));
 	}
@@ -181,7 +185,9 @@ void SharedObject_clear(SharedObject *self)
 	const char *_t1;
 	AS3_SELF(self);
 	AS3_STORE_WB_ANY(self->data, any_obj(Dict_new()));
-	_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data));
+	if (self->_name != NULL) {
+		_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data));
+	}
 }
 
 /* a local save is written when it is closed, as in Flash (flush's documentation: "when you call */
@@ -191,7 +197,9 @@ void SharedObject_close(SharedObject *self)
 {
 	const char *_t1;
 	AS3_SELF(self);
-	_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data));
+	if (self->_name != NULL) {
+		_t1 = self->_name, NativeFile_writeData(_t1, SharedObject_encode(self->data));
+	}
 }
 
 void SharedObject_connect(SharedObject *self, Any myConnection, const char *params)
@@ -225,20 +233,25 @@ uint32_t SharedObject_get_size(SharedObject *self)
 /* ---- a text form of the values ----------------------------------------------------------- */
 const char *SharedObject_encode(Any v)
 {
-	const char *x = NULL;
-	const char *out = NULL;
-	As3Bytes *ba = NULL;
-	As3List *a = NULL;
-	int32_t i = 0;
-	As3List *keys = NULL;
-	const char *k = NULL;
-	const char *own = NULL;
-	const char *alias = NULL;
-	As3StrOwn out_own = {0};
-	uint32_t _i1;
-	As3List *_l1;
+	return SharedObject_encodeValue(v, List_new());
+	return NULL;
+}
+
+const char *SharedObject_encodeValue(Any volatile v, As3List *volatile stack)
+{
+	const char *volatile x = NULL;
+	const char *volatile out = NULL;
+	As3Bytes *volatile ba = NULL;
+	As3List *volatile a = NULL;
+	int32_t volatile i = 0;
+	As3List *volatile keys = NULL;
+	const char *volatile k = NULL;
+	const char *volatile own = NULL;
+	const char *volatile alias = NULL;
 	uint32_t _i2;
 	As3List *_l2;
+	uint32_t _i3;
+	As3List *_l3;
 	if (any_strict_eq(v, ANY_UNDEF)) {
 		return "u";
 	}
@@ -258,52 +271,81 @@ const char *SharedObject_encode(Any v)
 		return AS3_CAT("D", as3_num_str(Date_getTime((Date *)(AS3_AS(any_to_inst(v), Date)))), ";");
 	}
 	if (as3_is(any_to_inst(v), &As3Xml_class)) {
-		x = Xml_toXMLString((any_to_xml(v)));
+		x = Xml_toXMLString(((As3Xml *)as3_as(any_to_inst(v), &As3Xml_class)));
 		return AS3_CAT("x", as3_num_str(as3_strlen(AS3_NN(const char *, x))), ":", x);
 	}
 	if (as3_is(any_to_inst(v), &ByteArray_class)) {
 		/* its bytes as hex digits (any byte value; the file stays text) */
 		/* (at once in C: a string per byte and an Array of them were 40 % of Snailiad's save frame's */
 		/* allocations; audit, 2026-11-26) */
-		ba = ((As3Bytes *)any_to_obj(v));
+		ba = (As3Bytes *)as3_as(any_to_inst(v), &As3Bytes_class);
 		return AS3_CAT("b", as3_num_str(AS3_NN(As3Bytes *, ba)->length), ":", NativeFile_hexOf(any_obj(ba)));
 	}
-	if (as3_is(any_to_inst(v), &As3List_class)) {
-		a = ((As3List *)any_to_obj(v));
-		out = AS3_CAT("a", as3_num_str(AS3_NN(As3List *, a)->length), ":");
-		for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, a)->length); i++) {
-			out = AS3_CAT_OWN(&out_own, out, SharedObject_encode(List_get(a, i)));
-		}
-		return out;
+	if (((as3_is(any_to_inst(v), &As3List_class) || as3_streq(any_typeof(v), "object"))) && (List_indexOf(AS3_NN(As3List *, stack), v) >= 0)) {
+		as3_throw(any_obj(Error_new("Error #2130: SharedObject cannot encode a cyclic structure.", 2130)));
 	}
-	/* the public variables of the object's class first (AMF writes them; for...in does not list */
-	/* them: audit AUD-041), then its dynamic properties. They come back as an Object's properties. */
-	keys = ((As3List *)any_to_obj(NativeReflect_publicVars(v)));
-	for (_l1 = any_keys(v), _i1 = 0; _l1 != NULL && _i1 < _l1->length; _i1++) {
-		k = any_coerce_str(List_get(_l1, _i1));
-		if (List_indexOf(AS3_NN(As3List *, keys), any_str(k)) < 0) {
-			List_push(AS3_NN(As3List *, keys), any_str(k));
+	List_push(AS3_NN(As3List *, stack), v);
+	{
+		As3Try _try1;
+		bool _try1_pass = false;
+		as3_try_enter(&_try1);
+		if (setjmp(_try1.jb) == 0) {
+			if (as3_is(any_to_inst(v), &As3List_class)) {
+				a = (As3List *)as3_as(any_to_inst(v), &As3List_class);
+				out = AS3_CAT("a", as3_num_str(AS3_NN(As3List *, a)->length), ":");
+				for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, a)->length); i++) {
+					out = AS3_CAT(out, SharedObject_encodeValue(List_get(a, i), stack));
+				}
+				{ const char *_ret = out;
+				as3_try_leave();
+				/* finally (on the way out of the try) */ {
+					/* the public variables of the object's class first (AMF writes them; for...in does not list */
+					/* them: audit AUD-041), then its dynamic properties. They come back as an Object's properties. */
+					/* an object of a class with an alias (registerClassAlias): "c", the alias, then the object, so it */
+					/* comes back as that class (AMF writes the alias too; T_SaveAlias) */
+					List_pop(AS3_NN(As3List *, stack));
+				}
+				return _ret; }
+			}
+			keys = (As3List *)as3_as(any_to_inst(NativeReflect_publicVars(v)), &As3List_class);
+			for (_l2 = any_keys(v), _i2 = 0; _l2 != NULL && _i2 < _l2->length; _i2++) {
+				k = any_coerce_str(List_get(_l2, _i2));
+				if (List_indexOf(AS3_NN(As3List *, keys), any_str(k)) < 0) {
+					List_push(AS3_NN(As3List *, keys), any_str(k));
+				}
+			}
+			out = "";
+			own = NULL;
+			for (_l3 = any_keys(SharedObject_aliases), _i3 = 0; _l3 != NULL && _i3 < _l3->length; _i3++) {
+				alias = any_coerce_str(List_get(_l3, _i3));
+				if (own == NULL) {
+					own = any_className(v);
+				}
+				if (as3_streq(any_className(dyn_index_in(&SharedObject_class, SharedObject_aliases, any_str(alias))), own)) {
+					out = AS3_CAT("c", SharedObject_encodeValue(any_str(alias), stack));
+					break;
+				}
+			}
+			out = AS3_CAT(out, AS3_CAT("o", as3_num_str(AS3_NN(As3List *, keys)->length), ":"));
+			for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, keys)->length); i++) {
+				out = AS3_CAT(out, AS3_CAT(SharedObject_encodeValue(List_get(keys, i), stack), SharedObject_encodeValue(dyn_index_in(&SharedObject_class, v, List_get(keys, i)), stack)));
+			}
+			{ const char *_ret = out;
+			as3_try_leave();
+			/* finally (on the way out of the try) */ {
+				List_pop(AS3_NN(As3List *, stack));
+			}
+			return _ret; }
+			as3_try_leave();
 		}
-	}
-	/* an object of a class with an alias (registerClassAlias): "c", the alias, then the object, so it */
-	/* comes back as that class (AMF writes the alias too; T_SaveAlias) */
-	out = "";
-	own = NULL;
-	for (_l2 = any_keys(SharedObject_aliases), _i2 = 0; _l2 != NULL && _i2 < _l2->length; _i2++) {
-		alias = any_coerce_str(List_get(_l2, _i2));
-		if (own == NULL) {
-			own = any_className(v);
+		else
+			_try1_pass = true; /* no catch for this error: on to the next try, after finally */
+		/* finally */ {
+			List_pop(AS3_NN(As3List *, stack));
 		}
-		if (as3_streq(any_className(dyn_index_in(&SharedObject_class, SharedObject_aliases, any_str(alias))), own)) {
-			out = AS3_CAT("c", SharedObject_encode(any_str(alias)));
-			break;
-		}
+		if (_try1_pass)
+			as3_throw(_try1.error);
 	}
-	out = AS3_CAT_OWN(&out_own, out, AS3_CAT("o", as3_num_str(AS3_NN(As3List *, keys)->length), ":"));
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, keys)->length); i++) {
-		out = AS3_CAT_OWN(&out_own, out, AS3_CAT(SharedObject_encode(List_get(keys, i)), SharedObject_encode(dyn_index_in(&SharedObject_class, v, List_get(keys, i)))));
-	}
-	return out;
 	return NULL;
 }
 
@@ -328,25 +370,29 @@ Any SharedObject_decode(const char *s, As3List *at)
 	Any o = ANY_NULL;
 	const char *key = NULL;
 	Number _t1;
-	uint32_t _i2;
-	As3List *_l2;
-	Any _t3;
-	const char *_t4;
-	Any _t5;
-	c = as3_str_charAt(AS3_NN(const char *, s), (_t1 = any_to_num(List_get(at, 0)), List_set(at, 0, any_add(List_get(at, 0), any_num(1))), _t1));
+	Any _t2;
+	uint32_t _i3;
+	As3List *_l3;
+	Any _t4;
+	const char *_t5;
+	Any _t6;
+	if (((s == NULL) || (any_to_num(List_get(at, 0)) < 0)) || (any_to_num(List_get(at, 0)) >= as3_strlen(AS3_NN(const char *, s)))) {
+		return ANY_UNDEF;
+	}
+	c = as3_str_charAt(AS3_NN(const char *, s), (_t1 = any_to_num(List_get(at, 0)), List_set(at, 0, any_num(((+(any_to_num(List_get(at, 0)))) + 1))), _t1));
 	if (as3_streq(c, "c")) {
 		/* an object of a class with an alias: a new object of the class the program gave that alias, */
 		/* its values set by name (as Flash: the constructor without arguments, then the fields). An */
 		/* alias the program did not register gives the plain Object. */
 		aliasName = any_coerce_str(SharedObject_decode(s, at));
 		values = SharedObject_decode(s, at);
-		cls = any_to_classref(dyn_index_in(&SharedObject_class, SharedObject_aliases, any_str(aliasName)));
+		cls = ((_t2 = dyn_index_in(&SharedObject_class, SharedObject_aliases, any_str(aliasName))), _t2.tag == ANY_T_CLASS ? any_to_classref(_t2) : NULL);
 		if ((cls == NULL) || any_is_null(values)) {
 			return values;
 		}
 		made = as3_newv(cls, 0, NULL);
-		for (_l2 = any_keys(values), _i2 = 0; _l2 != NULL && _i2 < _l2->length; _i2++) {
-			field = any_coerce_str(List_get(_l2, _i2));
+		for (_l3 = any_keys(values), _i3 = 0; _l3 != NULL && _i3 < _l3->length; _i3++) {
+			field = any_coerce_str(List_get(_l3, _i3));
 			dyn_index_set_in(&SharedObject_class, made, any_str(field), dyn_index_in(&SharedObject_class, values, any_str(field)));
 		}
 		return made;
@@ -365,14 +411,26 @@ Any SharedObject_decode(const char *s, As3List *at)
 	}
 	if (as3_streq(c, "d") || as3_streq(c, "D")) {
 		end = as3_str_indexOf(AS3_NN(const char *, s), ";", any_to_num(List_get(at, 0)));
+		if (end < 0) {
+			return ANY_UNDEF;
+		}
 		num = as3_str_num(as3_str_substring(AS3_NN(const char *, s), any_to_num(List_get(at, 0)), end));
 		List_set(at, 0, any_num(((int64_t)end + 1)));
 		return (as3_streq(c, "d") ? any_num(num) : any_obj(Date_new(any_num(num), NAN, 1, 0, 0, 0, 0)));
 	}
 	end = as3_str_indexOf(AS3_NN(const char *, s), ":", any_to_num(List_get(at, 0)));
+	if (end < 0) {
+		return ANY_UNDEF;
+	}
 	n = AS3_INT(as3_str_num(as3_str_substring(AS3_NN(const char *, s), any_to_num(List_get(at, 0)), end)));
 	List_set(at, 0, any_num(((int64_t)end + 1)));
+	if ((n < 0) || (n > (as3_strlen(AS3_NN(const char *, s)) - any_to_num(List_get(at, 0))))) {
+		return ANY_UNDEF;
+	}
 	if (as3_streq(c, "b")) {
+		if (((Number)n * 2) > (as3_strlen(AS3_NN(const char *, s)) - any_to_num(List_get(at, 0)))) {
+			return ANY_UNDEF;
+		}
 		whole = NativeFile_bytesOfHex(s, AS3_INT(any_to_num(List_get(at, 0))), n);
 		/* all hex digits: at once in C */
 		if (!any_is_null(whole)) {
@@ -390,7 +448,7 @@ Any SharedObject_decode(const char *s, As3List *at)
 	if (as3_streq(c, "s") || as3_streq(c, "x")) {
 		str = as3_str_substr(AS3_NN(const char *, s), any_to_num(List_get(at, 0)), n);
 		List_set(at, 0, any_add(List_get(at, 0), any_num(n)));
-		return (as3_streq(c, "s") ? any_str(str) : any_obj(Xml_parse(str)));
+		return (as3_streq(c, "s") ? any_str(str) : any_obj(Xml_parseStrict(str)));
 	}
 	if (as3_streq(c, "a")) {
 		a = List_new();
@@ -402,7 +460,7 @@ Any SharedObject_decode(const char *s, As3List *at)
 	o = any_obj(Dict_new());
 	for (i = 0; i < n; i++) {
 		key = any_coerce_str(SharedObject_decode(s, at));
-		_t3 = o, _t4 = key, _t5 = SharedObject_decode(s, at), dyn_index_set_in(&SharedObject_class, _t3, any_str(_t4), _t5);
+		_t4 = o, _t5 = key, _t6 = SharedObject_decode(s, at), dyn_index_set_in(&SharedObject_class, _t4, any_str(_t5), _t6);
 	}
 	return o;
 	return ANY_UNDEF;

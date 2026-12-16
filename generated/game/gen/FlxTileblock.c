@@ -119,8 +119,6 @@ FlxTileblock *FlxTileblock_loadTiles(FlxTileblock *self, const void *TileGraphic
 	uint32_t destinationY = 0;
 	uint32_t widthInTiles = 0;
 	uint32_t heightInTiles = 0;
-	Number _t1;
-	Number _t2;
 	AS3_SELF(self);
 	if (TileGraphic == NULL) {
 		return self;
@@ -159,10 +157,10 @@ FlxTileblock *FlxTileblock_loadTiles(FlxTileblock *self, const void *TileGraphic
 				FlxSprite_drawFrame((FlxSprite *)sprite, false);
 				FlxSprite_stamp((FlxSprite *)self, sprite, (int32_t)(destinationX), (int32_t)(destinationY));
 			}
-			_t1 = ((int64_t)destinationX + spriteWidth), destinationX = AS3_UINT(_t1), _t1;
+			destinationX = (uint32_t)(((int64_t)destinationX + spriteWidth));
 			column++;
 		}
-		_t2 = ((int64_t)destinationY + spriteHeight), destinationY = AS3_UINT(_t2), _t2;
+		destinationY = (uint32_t)(((int64_t)destinationY + spriteHeight));
 		row++;
 	}
 	return self;

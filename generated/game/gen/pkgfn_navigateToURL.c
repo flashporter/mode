@@ -21,7 +21,8 @@ void pkgfn_navigateToURL_ctor(pkgfn_navigateToURL *self)
 
 void pkgfn_navigateToURL_call(URLRequest *request, const char *window)
 {
-	As3_traceOn ? as3_trace(AS3_CAT("navigateToURL: ", (((request != NULL) ? AS3_NN(URLRequest *, request)->url : "null")))) : (void)0;
+	const char *_t1;
+	_t1 = AS3_CAT("navigateToURL: ", (((request != NULL) ? AS3_NN(URLRequest *, request)->url : "null"))), (As3_traceOn ? as3_trace(_t1) : (void)0);
 }
 
 void pkgfn_navigateToURL_static_init(void)

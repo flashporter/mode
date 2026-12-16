@@ -59,8 +59,12 @@ void MouseEvent_updateAfterEvent(MouseEvent *self)
 
 Event *MouseEvent_clone(MouseEvent *self)
 {
+	MouseEvent *e = NULL;
 	AS3_SELF(self);
-	return (Event *)MouseEvent_new(self->type, self->bubbles, self->cancelable, self->localX, self->localY, self->relatedObject, self->ctrlKey, self->altKey, self->shiftKey, self->buttonDown, self->delta);
+	e = MouseEvent_new(self->type, self->bubbles, self->cancelable, self->localX, self->localY, self->relatedObject, self->ctrlKey, self->altKey, self->shiftKey, self->buttonDown, self->delta);
+	AS3_NN(MouseEvent *, e)->stageX = self->stageX;
+	AS3_NN(MouseEvent *, e)->stageY = self->stageY;
+	return (Event *)e;
 	return NULL;
 }
 

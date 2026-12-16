@@ -37,6 +37,10 @@ uint32_t TimerQueue_add(Any fn, Number delay, As3List *args, bool repeats)
 	Any _t5;
 	Any _t6;
 	id = TimerQueue__nextId++;
+	/* NaN or Infinity as 0: getTimer() + NaN never came, and the entry stayed for ever (audit NK9) */
+	if (!(isfinite((Number)delay))) {
+		delay = 0;
+	}
 	List_push(AS3_NN(As3List *, TimerQueue__entries), any_obj((_t2 = any_num(id), _t3 = fn, _t4 = any_obj(args), _t5 = any_num(delay), _t6 = any_num((_t1 = as3_getTimer(), (_t1 + Math_max(delay, 1)))), LIST(_t2, _t3, _t4, _t5, _t6, any_bool(repeats)))));
 	return id;
 	return 0;
@@ -101,7 +105,7 @@ void TimerQueue_tick(void)
 		} else {
 			TimerQueue_remove(AS3_UINT(any_to_num(List_get(e, 0))));
 		}
-		dyn_callv_site(&_dx1, &TimerQueue_class, (List_get(e, 1)), "apply", 2, (Any[]){any_obj(NULL), List_get(e, 2)});
+		dyn_callv_site(&_dx1, &TimerQueue_class, (as3_as_value(List_get(e, 1), any_class(&As3Closure_class))), "apply", 2, (Any[]){any_obj(NULL), List_get(e, 2)});
 	}
 }
 

@@ -91,6 +91,8 @@ void FlxDebugger_ctor(FlxDebugger *self, Number Width, Number Height)
 	TextField *txt = NULL;
 	const char *str = NULL;
 	Rectangle *screenBounds = NULL;
+	TextField *_t1;
+	TextFormat *_t2;
 	SUPER(Sprite_ctor((Sprite *)self));
 	self->visible = false;
 	self->hasMouse = false;
@@ -102,7 +104,7 @@ void FlxDebugger_ctor(FlxDebugger *self, Number Width, Number Height)
 	V_DisplayObject_set_height(txt, 16);
 	AS3_NN(TextField *, txt)->selectable = false;
 	TextField_set_multiline(txt, false);
-	TextField_set_defaultTextFormat(txt, TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
+	_t1 = txt, TextField_set_defaultTextFormat(_t1, (_t2 = TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL))));
 	str = FlxG_getLibraryName();
 	if (FlxG_debug) {
 		str = AS3_CAT(str, " [debug]");

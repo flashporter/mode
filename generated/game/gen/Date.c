@@ -32,9 +32,9 @@ void Date_ctor(Date *self, Any yearOrTimevalue, Number month, Number date, Numbe
 	Number _t2;
 	/* (by isNaN(month): reading arguments.length here exposed an as3_argc */
 	/* quirk in a compound expression - see audit/reports/DATE_AUDIT_2026-12-08.md) */
-	if (any_is_null(yearOrTimevalue) && isnan(month)) {
+	if (any_is_null(yearOrTimevalue) && isnan((Number)month)) {
 		self->_t = NativeClock_now();
-	} else if (isnan(month)) {
+	} else if (isnan((Number)month)) {
 		if (any_is_str(yearOrTimevalue)) {
 			self->_t = Date_parse(any_String(yearOrTimevalue));
 		} else {
@@ -190,7 +190,7 @@ Number Date_makeTime(Number h, Number m, Number s, Number ms)
 	Number _t1;
 	Number _t2;
 	Number _t3;
-	if (((!(isfinite(h)) || !(isfinite(m))) || !(isfinite(s))) || !(isfinite(ms))) {
+	if (((!(isfinite((Number)h)) || !(isfinite((Number)m))) || !(isfinite((Number)s))) || !(isfinite((Number)ms))) {
 		return NAN;
 	}
 	return (_t3 = (_t2 = (_t1 = ((Number)(AS3_INT(h)) * 3600000), (_t1 + ((Number)(AS3_INT(m)) * 60000))), (_t2 + ((Number)(AS3_INT(s)) * 1000))), (_t3 + AS3_INT(ms)));
@@ -205,7 +205,7 @@ Number Date_makeDay(Number year, Number month, Number date)
 	Number _t2;
 	int32_t _t3;
 	Number _t4;
-	if ((!(isfinite(year)) || !(isfinite(month))) || !(isfinite(date))) {
+	if ((!(isfinite((Number)year)) || !(isfinite((Number)month))) || !(isfinite((Number)date))) {
 		return NAN;
 	}
 	year = as3_floor(year);
@@ -227,7 +227,7 @@ Number Date_makeDate(Number d, Number time_)
 
 Number Date_timeClip(Number t)
 {
-	if (!(isfinite(t)) || (Math_abs(t) > 8.64e15)) {
+	if (!(isfinite((Number)t)) || (Math_abs(t) > 8.64e15)) {
 		return NAN;
 	}
 	return ((t < 0) ? ceil(t) : as3_floor(t));
@@ -327,7 +327,7 @@ Number Date_parse(const char *s)
 			continue;
 		}
 		mon = List_indexOf(AS3_NN(As3List *, Date_MONTHS), any_str(as3_str_substr(AS3_NN(const char *, w), 0, 3)));
-		if (((mon >= 0) && (as3_strlen(AS3_NN(const char *, w)) >= 3)) && isnan(as3_str_num(w))) {
+		if (((mon >= 0) && (as3_strlen(AS3_NN(const char *, w)) >= 3)) && isnan((Number)(as3_str_num(w)))) {
 			m = mon;
 		} else if (as3_str_indexOf(AS3_NN(const char *, w), "/", 0) > 0) {
 			p = as3_str_split(AS3_NN(const char *, w), "/", 0x7fffffff);
@@ -347,15 +347,15 @@ Number Date_parse(const char *s)
 			h = any_to_num(List_get(tp, 0));
 			mi = any_to_num(List_get(tp, 1));
 			se = (((int64_t)(AS3_NN(As3List *, tp)->length) > (int64_t)2) ? any_to_num(List_get(tp, 2)) : 0);
-		} else if (!(isnan(as3_str_num(w)))) {
-			if (isnan(d) && (as3_str_num(w) <= 31)) {
+		} else if (!(isnan((Number)(as3_str_num(w))))) {
+			if (isnan((Number)d) && (as3_str_num(w) <= 31)) {
 				d = as3_str_num(w);
 			} else {
 				y = as3_str_num(w);
 			}
 		}
 	}
-	if ((isnan(y) || isnan(m)) || isnan(d)) {
+	if ((isnan((Number)y) || isnan((Number)m)) || isnan((Number)d)) {
 		return NAN;
 	}
 	return Date_timeClip((_t5 = Date_makeDay(y, m, d), Date_makeDate(_t5, Date_makeTime(h, mi, se, 0))));
@@ -388,56 +388,56 @@ Number Date_getTimezoneOffset(Date *self)
 Number Date_getFullYear(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_yearFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_yearFromTime(self->_t));
 	return NAN;
 }
 
 Number Date_getMonth(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_monthFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_monthFromTime(self->_t));
 	return NAN;
 }
 
 Number Date_getDate(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_dateFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_dateFromTime(self->_t));
 	return NAN;
 }
 
 Number Date_getDay(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_weekDay(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_weekDay(self->_t));
 	return NAN;
 }
 
 Number Date_getHours(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_hourFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_hourFromTime(self->_t));
 	return NAN;
 }
 
 Number Date_getMinutes(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_minFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_minFromTime(self->_t));
 	return NAN;
 }
 
 Number Date_getSeconds(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_secFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_secFromTime(self->_t));
 	return NAN;
 }
 
 Number Date_getMilliseconds(Date *self)
 {
 	AS3_SELF(self);
-	return (isnan(self->_t) ? NAN : Date_msFromTime(self->_t));
+	return (isnan((Number)self->_t) ? NAN : Date_msFromTime(self->_t));
 	return NAN;
 }
 
@@ -523,8 +523,8 @@ Number Date_setFullYear(Date *self, Number year, Number month, Number day)
 	Number _t5;
 	Number _t6;
 	AS3_SELF(self);
-	t = (isnan(self->_t) ? 0 : self->_t);
-	return (_t1 = year, _t2 = (isnan(month) ? Date_monthFromTime(t) : month), _t3 = (isnan(day) ? Date_dateFromTime(t) : day), _t4 = Date_hourFromTime(t), _t5 = Date_minFromTime(t), _t6 = Date_secFromTime(t), Date_setParts((Date *)self, _t1, _t2, _t3, _t4, _t5, _t6, Date_msFromTime(t)));
+	t = (isnan((Number)self->_t) ? 0 : self->_t);
+	return (_t1 = year, _t2 = (isnan((Number)month) ? Date_monthFromTime(t) : month), _t3 = (isnan((Number)day) ? Date_dateFromTime(t) : day), _t4 = Date_hourFromTime(t), _t5 = Date_minFromTime(t), _t6 = Date_secFromTime(t), Date_setParts((Date *)self, _t1, _t2, _t3, _t4, _t5, _t6, Date_msFromTime(t)));
 	return NAN;
 }
 
@@ -537,7 +537,7 @@ Number Date_setMonth(Date *self, Number month, Number day)
 	Number _t5;
 	Number _t6;
 	AS3_SELF(self);
-	return (_t1 = Date_yearFromTime(self->_t), _t2 = month, _t3 = (isnan(day) ? Date_dateFromTime(self->_t) : day), _t4 = Date_hourFromTime(self->_t), _t5 = Date_minFromTime(self->_t), _t6 = Date_secFromTime(self->_t), Date_setParts((Date *)self, _t1, _t2, _t3, _t4, _t5, _t6, Date_msFromTime(self->_t)));
+	return (_t1 = Date_yearFromTime(self->_t), _t2 = month, _t3 = (isnan((Number)day) ? Date_dateFromTime(self->_t) : day), _t4 = Date_hourFromTime(self->_t), _t5 = Date_minFromTime(self->_t), _t6 = Date_secFromTime(self->_t), Date_setParts((Date *)self, _t1, _t2, _t3, _t4, _t5, _t6, Date_msFromTime(self->_t)));
 	return NAN;
 }
 
@@ -563,7 +563,7 @@ Number Date_setHours(Date *self, Number hour, Number minute, Number second, Numb
 	Number _t5;
 	Number _t6;
 	AS3_SELF(self);
-	return (_t1 = Date_yearFromTime(self->_t), _t2 = Date_monthFromTime(self->_t), _t3 = Date_dateFromTime(self->_t), _t4 = hour, _t5 = (isnan(minute) ? Date_minFromTime(self->_t) : minute), _t6 = (isnan(second) ? Date_secFromTime(self->_t) : second), Date_setParts((Date *)self, _t1, _t2, _t3, _t4, _t5, _t6, (isnan(millisecond) ? Date_msFromTime(self->_t) : millisecond)));
+	return (_t1 = Date_yearFromTime(self->_t), _t2 = Date_monthFromTime(self->_t), _t3 = Date_dateFromTime(self->_t), _t4 = hour, _t5 = (isnan((Number)minute) ? Date_minFromTime(self->_t) : minute), _t6 = (isnan((Number)second) ? Date_secFromTime(self->_t) : second), Date_setParts((Date *)self, _t1, _t2, _t3, _t4, _t5, _t6, (isnan((Number)millisecond) ? Date_msFromTime(self->_t) : millisecond)));
 	return NAN;
 }
 
@@ -871,7 +871,7 @@ const char *Date_two(Number n)
 const char *Date_toTimeString(Date *self)
 {
 	AS3_SELF(self);
-	if (isnan(self->_t)) {
+	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
 	return AS3_CAT(Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " GMT+0000");
@@ -885,7 +885,7 @@ const char *Date_toDateString(Date *self)
 	As3List *_t3;
 	Number _t4;
 	AS3_SELF(self);
-	if (isnan(self->_t)) {
+	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
 	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)));
@@ -899,7 +899,7 @@ const char *Date_toString(Date *self)
 	As3List *_t3;
 	Number _t4;
 	AS3_SELF(self);
-	if (isnan(self->_t)) {
+	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
 	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " GMT+0000 ", as3_num_str(Date_getFullYear((Date *)self)));
@@ -913,7 +913,7 @@ const char *Date_toUTCString(Date *self)
 	As3List *_t3;
 	Number _t4;
 	AS3_SELF(self);
-	if (isnan(self->_t)) {
+	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
 	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)), " UTC");
@@ -927,6 +927,15 @@ const char *Date_toLocaleString(Date *self)
 	return NULL;
 }
 
+/* JSON.stringify writes a Date as its toString() text (AS3 Date.toJSON; there is no toISOString in AS3) */
+Any Date_toJSON(Date *self, const char *k)
+{
+	AS3_SELF(self);
+	return any_str(Date_toString((Date *)self));
+	return ANY_UNDEF;
+}
+
+/* JSON.stringify writes a Date as its toString() text (AS3 Date.toJSON; there is no toISOString in AS3) */
 const char *Date_toLocaleDateString(Date *self)
 {
 	AS3_SELF(self);

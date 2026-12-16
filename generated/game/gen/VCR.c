@@ -103,6 +103,8 @@ VCR *VCR_new(void)
 void VCR_ctor(VCR *self)
 {
 	uint32_t spacing = 0;
+	TextField *_t1;
+	TextFormat *_t2;
 	SUPER(Sprite_ctor((Sprite *)self));
 	spacing = 7;
 	AS3_STORE_FIELD(Bitmap *, self, self->_open, AS3_ANY_TO(Bitmap *, Embed_object(VCR_ImgOpen), &Bitmap_class));
@@ -141,7 +143,7 @@ void VCR_ctor(VCR *self)
 	TextField_set_multiline(self->_runtimeDisplay, false);
 	TextField_set_wordWrap(self->_runtimeDisplay, false);
 	AS3_NN(TextField *, self->_runtimeDisplay)->selectable = false;
-	TextField_set_defaultTextFormat(self->_runtimeDisplay, TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, "center", any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
+	_t1 = self->_runtimeDisplay, TextField_set_defaultTextFormat(_t1, (_t2 = TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, "center", any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL))));
 	AS3_NN(TextField *, self->_runtimeDisplay)->visible = false;
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_runtimeDisplay);
 	self->_runtime = 0;
@@ -224,10 +226,11 @@ void VCR_playing(VCR *self)
  */
 void VCR_updateRuntime(VCR *self, uint32_t Time)
 {
-	Number _t1;
+	TextField *_t1;
+	const char *_t2;
 	AS3_SELF(self);
-	_t1 = ((int64_t)self->_runtime + Time), self->_runtime = AS3_UINT(_t1), _t1;
-	TextField_set_text(self->_runtimeDisplay, FlxU_formatTime(((Number)self->_runtime / 1000), true));
+	self->_runtime = (uint32_t)(((int64_t)self->_runtime + Time));
+	_t1 = self->_runtimeDisplay, TextField_set_text(_t1, (_t2 = FlxU_formatTime(((Number)self->_runtime / 1000), true)));
 	if (!(AS3_NN(TextField *, self->_runtimeDisplay)->visible)) {
 		AS3_NN(TextField *, self->_runtimeDisplay)->visible = true;
 	}
@@ -604,9 +607,18 @@ void VCR_unpress(VCR *self)
  */
 void VCR_updateGUI(VCR *self)
 {
+	Bitmap *_t1;
+	Bitmap *_t2;
+	Bitmap *_t3;
+	Bitmap *_t4;
+	Bitmap *_t5;
+	Bitmap *_t6;
+	Bitmap *_t7;
+	Bitmap *_t8;
+	Bitmap *_t9;
 	AS3_SELF(self);
 	if (AS3_NN(Bitmap *, self->_recordOn)->visible) {
-		AS3_NN(Bitmap *, self->_open)->alpha = (AS3_NN(Bitmap *, self->_restart)->alpha = (AS3_NN(Bitmap *, self->_pause)->alpha = (AS3_NN(Bitmap *, self->_step)->alpha = 0.35)));
+		_t1 = self->_open, AS3_NN(Bitmap *, _t1)->alpha = ((_t2 = self->_restart, AS3_NN(Bitmap *, _t2)->alpha = ((_t3 = self->_pause, AS3_NN(Bitmap *, _t3)->alpha = (AS3_NN(Bitmap *, self->_step)->alpha = 0.35)))));
 		AS3_NN(Bitmap *, self->_recordOn)->alpha = 1.0;
 		return;
 	}
@@ -616,9 +628,9 @@ void VCR_updateGUI(VCR *self)
 		AS3_NN(Bitmap *, self->_open)->alpha = 0.8;
 	}
 	if (self->_overRecord && ((AS3_NN(Bitmap *, self->_recordOff)->alpha != 1.0))) {
-		AS3_NN(Bitmap *, self->_recordOff)->alpha = (AS3_NN(Bitmap *, self->_recordOn)->alpha = (AS3_NN(Bitmap *, self->_stop)->alpha = 1.0));
+		_t4 = self->_recordOff, AS3_NN(Bitmap *, _t4)->alpha = ((_t5 = self->_recordOn, AS3_NN(Bitmap *, _t5)->alpha = (AS3_NN(Bitmap *, self->_stop)->alpha = 1.0)));
 	} else if (!self->_overRecord && ((AS3_NN(Bitmap *, self->_recordOff)->alpha != 0.8))) {
-		AS3_NN(Bitmap *, self->_recordOff)->alpha = (AS3_NN(Bitmap *, self->_recordOn)->alpha = (AS3_NN(Bitmap *, self->_stop)->alpha = 0.8));
+		_t6 = self->_recordOff, AS3_NN(Bitmap *, _t6)->alpha = ((_t7 = self->_recordOn, AS3_NN(Bitmap *, _t7)->alpha = (AS3_NN(Bitmap *, self->_stop)->alpha = 0.8)));
 	}
 	if (self->_overRestart && ((AS3_NN(Bitmap *, self->_restart)->alpha != 1.0))) {
 		AS3_NN(Bitmap *, self->_restart)->alpha = 1.0;
@@ -626,9 +638,9 @@ void VCR_updateGUI(VCR *self)
 		AS3_NN(Bitmap *, self->_restart)->alpha = 0.8;
 	}
 	if (self->_overPause && ((AS3_NN(Bitmap *, self->_pause)->alpha != 1.0))) {
-		AS3_NN(Bitmap *, self->_pause)->alpha = (AS3_NN(Bitmap *, self->_play)->alpha = 1.0);
+		_t8 = self->_pause, AS3_NN(Bitmap *, _t8)->alpha = (AS3_NN(Bitmap *, self->_play)->alpha = 1.0);
 	} else if (!self->_overPause && ((AS3_NN(Bitmap *, self->_pause)->alpha != 0.8))) {
-		AS3_NN(Bitmap *, self->_pause)->alpha = (AS3_NN(Bitmap *, self->_play)->alpha = 0.8);
+		_t9 = self->_pause, AS3_NN(Bitmap *, _t9)->alpha = (AS3_NN(Bitmap *, self->_play)->alpha = 0.8);
 	}
 	if (self->_overStep && ((AS3_NN(Bitmap *, self->_step)->alpha != 1.0))) {
 		AS3_NN(Bitmap *, self->_step)->alpha = 1.0;

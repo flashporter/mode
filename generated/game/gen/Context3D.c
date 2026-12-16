@@ -269,12 +269,13 @@ void Context3D_drawTriangles(Context3D *self, IndexBuffer3D *indexBuffer, int32_
 
 void Context3D_setRenderToTexture(Context3D *self, Texture *texture, bool enableDepthAndStencil, int32_t antiAlias, int32_t surfaceSelector)
 {
+	Texture *_t1;
 	AS3_SELF(self);
 	if (texture == NULL) {
 		return;
 	}
 	if (AS3_NN(Texture *, texture)->bitmapData == NULL) {
-		AS3_STORE_FIELD(BitmapData *, AS3_NN(Texture *, texture), AS3_NN(Texture *, texture)->bitmapData, BitmapData_new(AS3_NN(Texture *, texture)->width, AS3_NN(Texture *, texture)->height, true, 0));
+		_t1 = texture, AS3_STORE_FIELD(BitmapData *, AS3_NN(Texture *, _t1), AS3_NN(Texture *, _t1)->bitmapData, BitmapData_new(AS3_NN(Texture *, texture)->width, AS3_NN(Texture *, texture)->height, true, 0));
 	}
 	AS3_STORE_FIELD(BitmapData *, self, self->renderTarget, AS3_NN(Texture *, texture)->bitmapData);
 }

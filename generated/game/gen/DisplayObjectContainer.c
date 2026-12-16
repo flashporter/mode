@@ -338,9 +338,16 @@ DisplayObject *DisplayObjectContainer_removeChildAt(DisplayObjectContainer *self
 
 void DisplayObjectContainer_removeChildren(DisplayObjectContainer *self, int32_t beginIndex, int32_t endIndex)
 {
+	As3List *gone = NULL;
 	int32_t i = 0;
+	DisplayObject *child = NULL;
 	AS3_SELF(self);
+	/* with the default endIndex a beginIndex that names no child (past the last, or negative) removes nothing: */
+	/* Ruffle does not throw there (audit RF-09) */
 	if (endIndex == 2147483647) {
+		if ((beginIndex < 0) || ((int64_t)beginIndex >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) {
+			return;
+		}
 		endIndex = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->_children)->length) - 1));
 	}
 	if (((int64_t)(AS3_NN(As3List *, self->_children)->length) == (int64_t)0) && (beginIndex == 0)) {
@@ -349,8 +356,14 @@ void DisplayObjectContainer_removeChildren(DisplayObjectContainer *self, int32_t
 	if (((beginIndex < 0) || (endIndex < beginIndex)) || ((int64_t)endIndex >= (int64_t)(AS3_NN(As3List *, self->_children)->length))) {
 		as3_throw(any_obj(RangeError_new("Error #2006: The supplied index is out of bounds.", 2006)));
 	}
-	for (i = endIndex; i >= beginIndex; i--) {
-		DisplayObjectContainer_removeChildAt((DisplayObjectContainer *)self, i);
+	/* the children to remove are taken first: a REMOVED listener that adds, moves or removes children */
+	/* does not change which ones go */
+	gone = List_slice(AS3_NN(As3List *, self->_children), beginIndex, (int32_t)(uint32_t)(((int64_t)endIndex + 1)));
+	for (i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, gone)->length) - 1)); i >= 0; i--) {
+		child = AS3_ITEM_TO(DisplayObject *, List_get(gone, i), List_getObj(gone, i), &DisplayObject_class);
+		if (AS3_NN(DisplayObject *, child)->_parent == self) {
+			DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, child);
+		}
 	}
 }
 

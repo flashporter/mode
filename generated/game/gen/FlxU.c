@@ -492,8 +492,7 @@ const char *FlxU_formatMoney(Number Amount, bool ShowDecimal, bool EnglishStyle)
 	const char *comma = NULL;
 	const char *zeroes = NULL;
 	int32_t _t1;
-	Number _t2;
-	int32_t _t3;
+	int32_t _t2;
 	amount = AS3_INT(Amount);
 	string = "";
 	comma = "";
@@ -508,7 +507,7 @@ const char *FlxU_formatMoney(Number Amount, bool ShowDecimal, bool EnglishStyle)
 		}
 		zeroes = "";
 		helper = AS3_INT((_t1 = amount, (_t1 - ((Number)(AS3_INT(((Number)amount / 1000))) * 1000))));
-		_t2 = ((Number)amount / 1000), amount = AS3_INT(_t2), _t2;
+		amount = AS3_INT(((Number)amount / 1000));
 		if (amount > 0) {
 			if (helper < 100) {
 				zeroes = AS3_CAT(zeroes, "0");
@@ -520,7 +519,7 @@ const char *FlxU_formatMoney(Number Amount, bool ShowDecimal, bool EnglishStyle)
 		string = AS3_CAT(as3_str_or_empty(zeroes), as3_num_str(helper), comma, string);
 	}
 	if (ShowDecimal) {
-		amount = AS3_INT((_t3 = AS3_INT((Amount * 100)), (_t3 - (((Number)(AS3_INT(Amount)) * 100)))));
+		amount = AS3_INT((_t2 = AS3_INT((Amount * 100)), (_t2 - (((Number)(AS3_INT(Amount)) * 100)))));
 		string = AS3_CAT(string, AS3_CAT(as3_str_or_empty(((EnglishStyle ? "." : ","))), as3_num_str(amount)));
 		if (amount < 10) {
 			string = AS3_CAT(string, "0");
@@ -573,7 +572,8 @@ bool FlxU_compareClassNames(Any Object1, Any Object2)
  */
 const void *FlxU_getClass(const char *Name)
 {
-	return (const void *)as3_getDefinitionByName(Name);
+	Any _t1;
+	return ((_t1 = any_classref(as3_getDefinitionByName(Name))), _t1.tag == ANY_T_CLASS ? any_to_classref(_t1) : NULL);
 	return NULL;
 }
 

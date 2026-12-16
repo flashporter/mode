@@ -3,7 +3,6 @@
 
 static As3DynSite _dx1; /* a dynamic access's site */
 static As3DynSite _dx2; /* a dynamic access's site */
-static As3DynSite _dx3; /* a dynamic access's site */
 
 As3List *Graphics__scratchPts;
 Rectangle *Graphics__scratchRect;
@@ -103,17 +102,34 @@ void Graphics_clear(Graphics *self)
 	self->_x = (self->_y = 0);
 }
 
+As3List *Graphics_takePath(Graphics *self)
+{
+	AS3_SELF(self);
+	return ((As3List *)any_to_obj((((self->_freePaths != NULL) && ((int64_t)(AS3_NN(As3List *, self->_freePaths)->length) > (int64_t)0)) ? List_pop(AS3_NN(As3List *, self->_freePaths)) : any_obj(LIST(any_obj(NULL), any_obj(NULL), any_obj(NULL))))));
+	return NULL;
+}
+
+As3List *Graphics_takePoints(Graphics *self)
+{
+	As3List *pts = NULL;
+	AS3_SELF(self);
+	pts = ((As3List *)any_to_obj((((self->_freePoints != NULL) && ((int64_t)(AS3_NN(As3List *, self->_freePoints)->length) > (int64_t)0)) ? List_pop(AS3_NN(As3List *, self->_freePoints)) : any_obj(List_new()))));
+	List_setLength(pts, 0, ANY_UNDEF);
+	return pts;
+	return NULL;
+}
+
 void Graphics_flush(Graphics *self)
 {
 	As3List *entry = NULL;
 	AS3_SELF(self);
 	if ((int64_t)(AS3_NN(As3List *, self->_points)->length) > (int64_t)2) {
-		entry = ((As3List *)any_to_obj((((self->_freePaths != NULL) && ((int64_t)(AS3_NN(As3List *, self->_freePaths)->length) > (int64_t)0)) ? List_pop(AS3_NN(As3List *, self->_freePaths)) : any_obj(LIST(any_obj(NULL), any_obj(NULL), any_obj(NULL))))));
+		entry = Graphics_takePath((Graphics *)self);
 		List_set(entry, 0, any_obj(self->_fill));
 		List_set(entry, 1, any_obj(self->_line));
 		List_set(entry, 2, any_obj(self->_points));
 		List_push(AS3_NN(As3List *, self->_paths), any_obj(entry));
-		AS3_STORE_FIELD(As3List *, self, self->_points, ((As3List *)any_to_obj((((self->_freePoints != NULL) && ((int64_t)(AS3_NN(As3List *, self->_freePoints)->length) > (int64_t)0)) ? List_pop(AS3_NN(As3List *, self->_freePoints)) : any_obj(List_new())))));
+		AS3_STORE_FIELD(As3List *, self, self->_points, Graphics_takePoints((Graphics *)self));
 	} else if ((int64_t)(AS3_NN(As3List *, self->_points)->length) > (int64_t)0) {
 		List_setLength(self->_points, 0, ANY_UNDEF);
 	}
@@ -170,10 +186,7 @@ void Graphics_lineStyle(Graphics *self, Number thickness, uint32_t color, Number
 	AS3_SELF(self);
 	self->_version++;
 	Graphics_flush((Graphics *)self);
-	AS3_STORE_FIELD(As3List *, self, self->_line, (isnan(thickness) ? NULL : (_t1 = any_num(Math_max(1, thickness)), LIST(_t1, any_num(((int32_t)(color) & 0xFFFFFF)), any_num(alpha)))));
-	if (self->_fill == NULL) {
-		Graphics_start((Graphics *)self);
-	}
+	AS3_STORE_FIELD(As3List *, self, self->_line, (isnan((Number)thickness) ? NULL : (_t1 = any_num(Math_max(1, thickness)), LIST(_t1, any_num(((int32_t)(color) & 0xFFFFFF)), any_num(alpha)))));
 }
 
 void Graphics_lineGradientStyle(Graphics *self, const char *type, As3List *colors, As3List *alphas, As3List *ratios, Matrix *matrix, const char *spreadMethod, const char *interpolationMethod, Number focalPointRatio)
@@ -268,7 +281,7 @@ void Graphics_drawRoundRect(Graphics *self, Number x, Number y, Number width, Nu
 	Number ry = NAN;
 	AS3_SELF(self);
 	self->_version++;
-	if (isnan(ellipseHeight)) {
+	if (isnan((Number)ellipseHeight)) {
 		ellipseHeight = ellipseWidth;
 	}
 	rx = Math_min(((Number)width / 2), ((Number)ellipseWidth / 2));
@@ -409,15 +422,29 @@ void Graphics_copyFrom(Graphics *self, Graphics *source)
 {
 	int32_t i = 0;
 	As3List *p = NULL;
-	Any _t1;
-	Any _t2;
+	As3List *srcPts = NULL;
+	As3List *pts = NULL;
+	int32_t j = 0;
+	As3List *entry = NULL;
 	AS3_SELF(self);
-	self->_version++;
+	if (source == self) {
+		return;
+	}
 	Graphics_clear((Graphics *)self);
+	/* recycles target arrays and bumps _version */
 	Graphics_flush((Graphics *)source);
 	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, AS3_NN(Graphics *, source)->_paths)->length); i++) {
 		p = ((As3List *)List_getObj(AS3_NN(Graphics *, source)->_paths, i));
-		List_push(AS3_NN(As3List *, self->_paths), any_obj((_t1 = List_get(p, 0), _t2 = List_get(p, 1), LIST(_t1, _t2, dyn_callv_site(&_dx1, &Graphics_class, List_get(p, 2), "slice", 0, NULL)))));
+		srcPts = ((As3List *)List_getObj(p, 2));
+		pts = Graphics_takePoints((Graphics *)self);
+		for (j = 0; (int64_t)j < (int64_t)(AS3_NN(As3List *, srcPts)->length); j++) {
+			List_push(AS3_NN(As3List *, pts), List_get(srcPts, j));
+		}
+		entry = Graphics_takePath((Graphics *)self);
+		List_set(entry, 0, List_get(p, 0));
+		List_set(entry, 1, List_get(p, 1));
+		List_set(entry, 2, any_obj(pts));
+		List_push(AS3_NN(As3List *, self->_paths), any_obj(entry));
 	}
 }
 
@@ -464,7 +491,7 @@ As3List *Graphics_boundsNow(Graphics *self)
 		pts = ((As3List *)any_to_obj(dyn_index_in(&Graphics_class, List_get(self->_paths, p), any_num(2))));
 		half = (!any_is_null(dyn_index_in(&Graphics_class, List_get(self->_paths, p), any_num(1))) ? ((Number)(any_to_num(dyn_index_in(&Graphics_class, dyn_index_in(&Graphics_class, List_get(self->_paths, p), any_num(1)), any_num(0)))) / 2) : 0);
 		for (i = 0; (int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, pts)->length); i += 2) {
-			if (isnan(any_to_num(List_get(pts, i)))) {
+			if (isnan((Number)(any_to_num(List_get(pts, i))))) {
 				continue;
 			}
 			if (b == NULL) {
@@ -528,12 +555,12 @@ bool Graphics_hitTestLocal(Graphics *self, Number lx, Number ly)
 			inside = false;
 			i = 0;
 			while ((int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, pts)->length)) {
-				if (isnan(any_to_num(List_get(pts, i)))) {
+				if (isnan((Number)(any_to_num(List_get(pts, i))))) {
 					i += 2;
 					continue;
 				}
 				start = i;
-				while (((int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, pts)->length)) && !(isnan(any_to_num(List_get(pts, i))))) {
+				while (((int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, pts)->length)) && !(isnan((Number)(any_to_num(List_get(pts, i)))))) {
 					i += 2;
 				}
 				end = i;
@@ -558,7 +585,7 @@ bool Graphics_hitTestLocal(Graphics *self, Number lx, Number ly)
 			half = (any_to_num(dyn_index_in(&Graphics_class, List_get(path, 1), any_num(0))) * 0.5);
 			r2 = (half * half);
 			for (k = 0; (int64_t)((int64_t)k + 3) < (int64_t)(AS3_NN(As3List *, pts)->length); k += 2) {
-				if (isnan(any_to_num(List_get(pts, k))) || isnan(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)k + 2)))))) {
+				if (isnan((Number)(any_to_num(List_get(pts, k)))) || isnan((Number)(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)k + 2))))))) {
 					continue;
 				}
 				sx = any_to_num(List_get(pts, k));
@@ -604,7 +631,6 @@ bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3Li
 	Number x = NAN;
 	Number y = NAN;
 	int32_t _t1;
-	Number _t2;
 	AS3_SELF(self);
 	Graphics_flush((Graphics *)self);
 	if ((int64_t)(AS3_NN(As3List *, self->_paths)->length) == (int64_t)0) {
@@ -620,12 +646,12 @@ bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3Li
 			/* a translucent stroke: pixel by pixel on the CPU */
 			s = ((As3List *)List_getObj(path, 2));
 			for (k = 0; (int64_t)((int64_t)k + 3) < (int64_t)(AS3_NN(As3List *, s)->length); k += 2) {
-				if (isnan(any_to_num(List_get(s, k))) || isnan(any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 2)))))) {
+				if (isnan((Number)(any_to_num(List_get(s, k)))) || isnan((Number)(any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 2))))))) {
 					continue;
 				}
 				ex = (any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 2)))) - any_to_num(List_get(s, k)));
 				ey = (any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 3)))) - any_to_num(List_get(s, (int32_t)(uint32_t)(((int64_t)k + 1)))));
-				_t2 = (_t1 = runs, (_t1 + (Math_min(Math_abs(((any_to_num(List_get(m, 0)) * ex) + (any_to_num(List_get(m, 2)) * ey))), Math_abs(((any_to_num(List_get(m, 1)) * ex) + (any_to_num(List_get(m, 3)) * ey)))) + 1))), runs = AS3_INT(_t2), _t2;
+				runs = AS3_INT((_t1 = runs, (_t1 + (Math_min(Math_abs(((any_to_num(List_get(m, 0)) * ex) + (any_to_num(List_get(m, 2)) * ey))), Math_abs(((any_to_num(List_get(m, 1)) * ex) + (any_to_num(List_get(m, 3)) * ey)))) + 1))));
 			}
 			if (runs > Graphics_STROKE_RUNS) {
 				return false;
@@ -636,10 +662,10 @@ bool Graphics_recordableOn(Graphics *self, BitmapData *target, As3List *m, As3Li
 		}
 		pts = Graphics__scratchPts;
 		List_setLength(pts, 0, ANY_UNDEF);
-		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_dx2, &Graphics_class, List_get(path, 2), "length")); i += 2) {
+		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_dx1, &Graphics_class, List_get(path, 2), "length")); i += 2) {
 			x = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(i)));
 			y = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(((int64_t)i + 1))));
-			if (isnan(x)) {
+			if (isnan((Number)x)) {
 				List_pushAll(AS3_NN(As3List *, pts), 2, (Any[]){any_num(NAN), any_num(NAN)});
 			} else {
 				List_pushAll(AS3_NN(As3List *, pts), 2, (Any[]){any_add(any_num(((any_to_num(List_get(m, 0)) * x) + (any_to_num(List_get(m, 2)) * y))), List_get(m, 4)), any_add(any_num(((any_to_num(List_get(m, 1)) * x) + (any_to_num(List_get(m, 3)) * y))), List_get(m, 5))});
@@ -671,10 +697,10 @@ void Graphics_render(Graphics *self, BitmapData *target, As3List *m, As3List *ct
 	for (p = 0; (int64_t)p < (int64_t)(AS3_NN(As3List *, self->_paths)->length); p++) {
 		path = ((As3List *)List_getObj(self->_paths, p));
 		List_setLength(pts, 0, ANY_UNDEF);
-		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_dx3, &Graphics_class, List_get(path, 2), "length")); i += 2) {
+		for (i = 0; ((int64_t)i + 1) < any_to_num(dyn_get_site(&_dx2, &Graphics_class, List_get(path, 2), "length")); i += 2) {
 			x = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(i)));
 			y = any_to_num(dyn_index_in(&Graphics_class, List_get(path, 2), any_num(((int64_t)i + 1))));
-			if (isnan(x)) {
+			if (isnan((Number)x)) {
 				List_pushAll(AS3_NN(As3List *, pts), 2, (Any[]){any_num(NAN), any_num(NAN)});
 			} else {
 				List_pushAll(AS3_NN(As3List *, pts), 2, (Any[]){any_add(any_num(((any_to_num(List_get(m, 0)) * x) + (any_to_num(List_get(m, 2)) * y))), List_get(m, 4)), any_add(any_num(((any_to_num(List_get(m, 1)) * x) + (any_to_num(List_get(m, 3)) * y))), List_get(m, 5))});
@@ -761,6 +787,10 @@ void Graphics_strokeRuns(BitmapData *target, int32_t x0, int32_t y0_, int32_t x1
 	int32_t lastY = 0;
 	bool end = false;
 	int32_t e2 = 0;
+	Rectangle *_t1;
+	Rectangle *_t2;
+	Rectangle *_t3;
+	Rectangle *_t4;
 	dx = AS3_INT(Math_abs((Number)(((int64_t)x1 - x0))));
 	dy = AS3_INT((-(Math_abs((Number)(((int64_t)y1_ - y0_))))));
 	sx = ((x0 < x1) ? 1 : (-1));
@@ -785,10 +815,10 @@ void Graphics_strokeRuns(BitmapData *target, int32_t x0, int32_t y0_, int32_t x1
 			}
 		}
 		if (end || ((flat ? (y0_ != lastY) : (x0 != lastX)))) {
-			Graphics__scratchRect->x = (Math_min(fromX, lastX) - (AS3_SAR(w, 1)));
-			Graphics__scratchRect->y = (Math_min(fromY, lastY) - (AS3_SAR(w, 1)));
-			Graphics__scratchRect->width = (Math_abs((Number)(((int64_t)lastX - fromX))) + w);
-			Graphics__scratchRect->height = (Math_abs((Number)(((int64_t)lastY - fromY))) + w);
+			_t1 = Graphics__scratchRect, _t1->x = (Math_min(fromX, lastX) - (AS3_SAR(w, 1)));
+			_t2 = Graphics__scratchRect, _t2->y = (Math_min(fromY, lastY) - (AS3_SAR(w, 1)));
+			_t3 = Graphics__scratchRect, _t3->width = (Math_abs((Number)(((int64_t)lastX - fromX))) + w);
+			_t4 = Graphics__scratchRect, _t4->height = (Math_abs((Number)(((int64_t)lastY - fromY))) + w);
 			BitmapData_fillRect((BitmapData *)target, (*Graphics__scratchRect), c);
 			if (end) {
 				break;
@@ -823,7 +853,7 @@ void Graphics_strokePolygon(BitmapData *target, As3List *pts, As3List *line, Num
 	/* an invisible line (lineStyle(0, 0, 0) in Level Up!): plot draws nothing anyway */
 	w = AS3_INT(Math_max(1, Math_round((any_to_num(List_get(line, 0)) * scale))));
 	for (i = 0; (int64_t)((int64_t)i + 3) < (int64_t)(AS3_NN(As3List *, pts)->length); i += 2) {
-		if (isnan(any_to_num(List_get(pts, i))) || isnan(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 2)))))) {
+		if (isnan((Number)(any_to_num(List_get(pts, i)))) || isnan((Number)(any_to_num(List_get(pts, (int32_t)(uint32_t)(((int64_t)i + 2))))))) {
 			continue;
 		}
 		x0 = AS3_INT(as3_floor(any_to_num(List_get(pts, i))));

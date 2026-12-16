@@ -154,6 +154,8 @@ void FlxCamera_update(FlxCamera *self)
 	Number edge = NAN;
 	Number targetX = NAN;
 	Number targetY = NAN;
+	FlxPoint *_t1;
+	FlxPoint *_t2;
 	AS3_SELF(self);
 	/* Either follow the object closely, */
 	/* or doublecheck our deadzone and update accordingly. */
@@ -223,10 +225,10 @@ void FlxCamera_update(FlxCamera *self)
 			}
 		} else {
 			if (((self->_fxShakeDirection == FlxCamera_SHAKE_BOTH_AXES)) || ((self->_fxShakeDirection == FlxCamera_SHAKE_HORIZONTAL_ONLY))) {
-				AS3_NN(FlxPoint *, self->_fxShakeOffset)->x = ((((((FlxG_random() * self->_fxShakeIntensity) * self->width) * 2) - (self->_fxShakeIntensity * self->width))) * self->_zoom);
+				_t1 = self->_fxShakeOffset, AS3_NN(FlxPoint *, _t1)->x = ((((((FlxG_random() * self->_fxShakeIntensity) * self->width) * 2) - (self->_fxShakeIntensity * self->width))) * self->_zoom);
 			}
 			if (((self->_fxShakeDirection == FlxCamera_SHAKE_BOTH_AXES)) || ((self->_fxShakeDirection == FlxCamera_SHAKE_VERTICAL_ONLY))) {
-				AS3_NN(FlxPoint *, self->_fxShakeOffset)->y = ((((((FlxG_random() * self->_fxShakeIntensity) * self->height) * 2) - (self->_fxShakeIntensity * self->height))) * self->_zoom);
+				_t2 = self->_fxShakeOffset, AS3_NN(FlxPoint *, _t2)->y = ((((((FlxG_random() * self->_fxShakeIntensity) * self->height) * 2) - (self->_fxShakeIntensity * self->height))) * self->_zoom);
 			}
 		}
 	}

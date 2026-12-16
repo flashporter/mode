@@ -338,7 +338,8 @@ const char *FlxG_stopRecording(void)
  */
 void FlxG_resetState(void)
 {
-	AS3_STORE_FIELD(FlxState *, AS3_NN(FlxGame *, FlxG__game), AS3_NN(FlxGame *, FlxG__game)->_requestedState, AS3_ANY_TO(FlxState *, as3_newv((FlxU_getClass(FlxU_getClassName(any_obj(AS3_NN(FlxGame *, FlxG__game)->_state), false))), 0, NULL), &FlxState_class));
+	FlxGame *_t1;
+	_t1 = FlxG__game, AS3_STORE_FIELD(FlxState *, AS3_NN(FlxGame *, _t1), AS3_NN(FlxGame *, _t1)->_requestedState, AS3_ANY_TO(FlxState *, as3_newv((FlxU_getClass(FlxU_getClassName(any_obj(AS3_NN(FlxGame *, FlxG__game)->_state), false))), 0, NULL), &FlxState_class));
 }
 
 /**
@@ -783,6 +784,7 @@ void FlxG_resetCameras(FlxCamera *NewCamera)
 	uint32_t l = 0;
 	As3List *_t1;
 	uint32_t _t2;
+	const void *_t3;
 	i = 0;
 	l = AS3_NN(As3List *, FlxG_cameras)->length;
 	while (i < l) {
@@ -794,7 +796,7 @@ void FlxG_resetCameras(FlxCamera *NewCamera)
 	if (NewCamera == NULL) {
 		NewCamera = FlxCamera_new(0, 0, (int32_t)(FlxG_width), (int32_t)(FlxG_height), 0);
 	}
-	FlxG_camera = FlxG_addCamera(NewCamera);
+	_t3 = &FlxG_class, AS3_STORE_WB(FlxCamera *, FlxG_camera, FlxG_addCamera(NewCamera));
 }
 
 /**
@@ -1056,12 +1058,19 @@ bool FlxG_removePluginType(const void *ClassType)
  */
 void FlxG_init(FlxGame *Game, uint32_t Width, uint32_t Height, Number Zoom)
 {
+	const void *_t1;
+	const void *_t2;
+	const void *_t3;
+	const void *_t4;
+	const void *_t5;
+	const void *_t6;
+	const void *_t7;
 	FlxG__game = Game;
 	FlxG_width = Width;
 	FlxG_height = Height;
 	FlxG_mute = false;
 	FlxG__volume = 0.5;
-	FlxG_sounds = FlxGroup_new(0);
+	_t1 = &FlxG_class, AS3_STORE_WB(FlxGroup *, FlxG_sounds, FlxGroup_new(0));
 	FlxG_volumeHandler = any_obj(NULL);
 	FlxG_clearBitmapCache();
 	if (FlxG_flashGfxSprite == NULL) {
@@ -1069,17 +1078,17 @@ void FlxG_init(FlxGame *Game, uint32_t Width, uint32_t Height, Number Zoom)
 		FlxG_flashGfx = Sprite_get_graphics(FlxG_flashGfxSprite);
 	}
 	FlxCamera_defaultZoom = Zoom;
-	FlxG__cameraRect = Rectangle_alloc(0, 0, 0, 0);
-	FlxG_cameras = List_new();
+	_t2 = &FlxG_class, AS3_STORE_WB(Rectangle *, FlxG__cameraRect, Rectangle_alloc(0, 0, 0, 0));
+	_t3 = &FlxG_class, AS3_STORE_WB(As3List *, FlxG_cameras, List_new());
 	FlxG_useBufferLocking = false;
 	FlxG_plugins = List_new();
 	FlxG_addPlugin((FlxBasic *)DebugPathDisplay_new());
 	FlxG_addPlugin((FlxBasic *)TimerManager_new());
-	FlxG_mouse = Mouse_new(AS3_NN(FlxGame *, FlxG__game)->_mouse);
-	FlxG_keys = Keyboard_new();
+	_t4 = &FlxG_class, AS3_STORE_WB(Mouse *, FlxG_mouse, Mouse_new(AS3_NN(FlxGame *, FlxG__game)->_mouse));
+	_t5 = &FlxG_class, AS3_STORE_WB(Keyboard *, FlxG_keys, Keyboard_new());
 	FlxG_mobile = false;
-	FlxG_levels = List_new();
-	FlxG_scores = List_new();
+	_t6 = &FlxG_class, AS3_STORE_WB(As3List *, FlxG_levels, List_new());
+	_t7 = &FlxG_class, AS3_STORE_WB(As3List *, FlxG_scores, List_new());
 	FlxG_visualDebug = false;
 }
 
@@ -1089,6 +1098,8 @@ void FlxG_init(FlxGame *Game, uint32_t Width, uint32_t Height, Number Zoom)
 void FlxG_reset(void)
 {
 	DebugPathDisplay *debugPathDisplay = NULL;
+	const void *_t1;
+	const void *_t2;
 	FlxG_clearBitmapCache();
 	FlxG_resetInput();
 	FlxG_destroySounds(true);
@@ -1099,8 +1110,8 @@ void FlxG_reset(void)
 	FlxG_paused = false;
 	FlxG_timeScale = 1.0;
 	FlxG_elapsed = 0;
-	FlxG_globalSeed = Math_random();
-	FlxG_worldBounds = FlxRect_new((-10), (-10), (Number)(((int64_t)FlxG_width + 20)), (Number)(((int64_t)FlxG_height + 20)));
+	_t1 = &FlxG_class, FlxG_globalSeed = Math_random();
+	_t2 = &FlxG_class, AS3_STORE_WB(FlxRect *, FlxG_worldBounds, FlxRect_new((-10), (-10), (Number)(((int64_t)FlxG_width + 20)), (Number)(((int64_t)FlxG_height + 20))));
 	FlxG_worldDivisions = 6;
 	debugPathDisplay = AS3_AS((void *)FlxG_getPlugin(&DebugPathDisplay_class), DebugPathDisplay);
 	if (debugPathDisplay != NULL) {

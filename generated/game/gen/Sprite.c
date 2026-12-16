@@ -2,6 +2,12 @@
 #include "../game.h"
 
 Any Sprite_swfAttach = {.tag = ANY_T_NULL};
+Sprite *Sprite__drag;
+Number Sprite__dragDX = 0;
+Number Sprite__dragDY = 0;
+Rectangle *Sprite__dragBounds;
+Number Sprite__dragX = 0;
+Number Sprite__dragY = 0;
 
 static const GameVT Sprite_gvt = {
 	.DisplayObject_contentRect = (void *)Sprite_contentRect,
@@ -154,14 +160,79 @@ int32_t Sprite_contentCacheKey(Sprite *self)
 	return 0;
 }
 
+/* ADAPTATION: Flash moves the dragged sprite as the pointer moves. Here it moves at startDrag and once a frame */
+/* (Stage.enterFrame, before the frame's scripts and events), where the pointer is then. */
 void Sprite_startDrag(Sprite *self, bool lockCenter, Any bounds)
 {
+	Point *p = NULL;
 	AS3_SELF(self);
+	Sprite__drag = self;
+	Sprite__dragBounds = ((Rectangle *)((void *)any_to_obj(bounds)));
+	Sprite__dragDX = 0;
+	Sprite__dragDY = 0;
+	p = Sprite__dragPointer((Sprite *)self);
+	if (!lockCenter && (p != NULL)) {
+		Sprite__dragDX = (p->x - self->x);
+		Sprite__dragDY = (p->y - self->y);
+	}
+	Sprite__dragX = self->x;
+	Sprite__dragY = self->y;
+	Sprite_followDrag();
 }
 
+/* (Flash ends the drag whichever sprite it is called on) */
 void Sprite_stopDrag(Sprite *self)
 {
 	AS3_SELF(self);
+	Sprite__drag = NULL;
+	Sprite__dragBounds = NULL;
+}
+
+/* the pointer in the dragged sprite's parent, null when it is off the stage (a touch screen before its first touch) */
+Point *Sprite__dragPointer(Sprite *self)
+{
+	Point *p = NULL;
+	AS3_SELF(self);
+	if ((DisplayObject_pointerX <= (-10000)) || (DisplayObject_pointerY <= (-10000))) {
+		return NULL;
+	}
+	p = Point_alloc(DisplayObject_pointerX, DisplayObject_pointerY);
+	return ((DisplayObject_get_parent((DisplayObject *)self) != NULL) ? DisplayObject_globalToLocal((DisplayObject *)(DisplayObject_get_parent((DisplayObject *)self)), p) : p);
+	return NULL;
+}
+
+void Sprite_followDrag(void)
+{
+	Sprite *s = NULL;
+	Point *p = NULL;
+	Number nx = NAN;
+	Number ny = NAN;
+	Rectangle *r = NULL;
+	s = Sprite__drag;
+	if (s == NULL) {
+		return;
+	}
+	p = Sprite__dragPointer((Sprite *)s);
+	if (p == NULL) {
+		return;
+	}
+	Sprite__dragDX -= (AS3_NN(Sprite *, s)->x - Sprite__dragX);
+	Sprite__dragDY -= (AS3_NN(Sprite *, s)->y - Sprite__dragY);
+	nx = (p->x - Sprite__dragDX);
+	ny = (p->y - Sprite__dragDY);
+	r = Sprite__dragBounds;
+	if (r != NULL) {
+		nx = Math_max(Math_min(Rectangle_get_left(r), Rectangle_get_right(r)), Math_min(nx, Math_max(Rectangle_get_left(r), Rectangle_get_right(r))));
+		ny = Math_max(Math_min(Rectangle_get_top(r), Rectangle_get_bottom(r)), Math_min(ny, Math_max(Rectangle_get_top(r), Rectangle_get_bottom(r))));
+	}
+	if (AS3_NN(Sprite *, s)->x != nx) {
+		AS3_NN(Sprite *, s)->x = nx;
+	}
+	if (AS3_NN(Sprite *, s)->y != ny) {
+		AS3_NN(Sprite *, s)->y = ny;
+	}
+	Sprite__dragX = AS3_NN(Sprite *, s)->x;
+	Sprite__dragY = AS3_NN(Sprite *, s)->y;
 }
 
 void Sprite_ctor(Sprite *self)

@@ -57,7 +57,7 @@ void SoundMixer_computeSpectrum(Any outputArray, bool FFTMode, int32_t stretchFa
 	/* The backend gives no PCM to the CPU (the 3DS's DSP decodes it), so no sound is mixed */
 	/* here: Flash then fills the array with zeros - 256 values per channel, 512 floats */
 	/* (2048 bytes). A real spectrum needs a software mixer (audit/plans/AUDIO_SPECTRUM_DESIGN.md). */
-	ba = ((As3Bytes *)any_to_obj(outputArray));
+	ba = (As3Bytes *)as3_as(any_to_inst(outputArray), &As3Bytes_class);
 	if (ba == NULL) {
 		return;
 	}

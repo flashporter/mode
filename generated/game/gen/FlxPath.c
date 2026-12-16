@@ -216,13 +216,20 @@ void FlxPath_drawDebug(FlxPath *self, FlxCamera *Camera)
 	uint32_t nodeSize = 0;
 	uint32_t nodeColor = 0;
 	Number linealpha = NAN;
-	Number _t1;
+	FlxPoint *_t1;
 	Number _t2;
-	Number _t3;
+	FlxPoint *_t3;
 	Number _t4;
-	Number _t5;
-	BitmapData *_t6;
-	Matrix *_t7;
+	FlxPoint *_t5;
+	FlxPoint *_t6;
+	FlxPoint *_t7;
+	Number _t8;
+	FlxPoint *_t9;
+	Number _t10;
+	FlxPoint *_t11;
+	FlxPoint *_t12;
+	BitmapData *_t13;
+	Matrix *_t14;
 	AS3_SELF(self);
 	if ((int64_t)(AS3_NN(As3List *, self->nodes)->length) <= (int64_t)0) {
 		return;
@@ -240,15 +247,15 @@ void FlxPath_drawDebug(FlxPath *self, FlxCamera *Camera)
 		/* get a reference to the current node */
 		node = AS3_AS(any_to_inst(List_get(self->nodes, (int32_t)(i))), FlxPoint);
 		/* find the screen position of the node on this camera */
-		AS3_NN(FlxPoint *, self->_point)->x = (_t1 = AS3_NN(FlxPoint *, node)->x, (_t1 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->debugScrollFactor)->x))));
+		_t1 = self->_point, AS3_NN(FlxPoint *, _t1)->x = (_t2 = AS3_NN(FlxPoint *, node)->x, (_t2 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->debugScrollFactor)->x))));
 		/* copied from getScreenXY() */
-		AS3_NN(FlxPoint *, self->_point)->y = (_t2 = AS3_NN(FlxPoint *, node)->y, (_t2 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->debugScrollFactor)->y))));
-		AS3_NN(FlxPoint *, self->_point)->x = AS3_INT((AS3_NN(FlxPoint *, self->_point)->x + ((((AS3_NN(FlxPoint *, self->_point)->x > 0)) ? 0.0000001 : (-0.0000001)))));
-		AS3_NN(FlxPoint *, self->_point)->y = AS3_INT((AS3_NN(FlxPoint *, self->_point)->y + ((((AS3_NN(FlxPoint *, self->_point)->y > 0)) ? 0.0000001 : (-0.0000001)))));
+		_t3 = self->_point, AS3_NN(FlxPoint *, _t3)->y = (_t4 = AS3_NN(FlxPoint *, node)->y, (_t4 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->debugScrollFactor)->y))));
+		_t5 = self->_point, AS3_NN(FlxPoint *, _t5)->x = AS3_INT((AS3_NN(FlxPoint *, self->_point)->x + ((((AS3_NN(FlxPoint *, self->_point)->x > 0)) ? 0.0000001 : (-0.0000001)))));
+		_t6 = self->_point, AS3_NN(FlxPoint *, _t6)->y = AS3_INT((AS3_NN(FlxPoint *, self->_point)->y + ((((AS3_NN(FlxPoint *, self->_point)->y > 0)) ? 0.0000001 : (-0.0000001)))));
 		/* decide what color this node should be */
 		nodeSize = 2;
 		if ((((int64_t)i == (int64_t)0)) || (((int64_t)i == (int64_t)((int64_t)l - 1)))) {
-			_t3 = ((Number)nodeSize * 2), nodeSize = AS3_UINT(_t3), _t3;
+			nodeSize = AS3_UINT(((Number)nodeSize * 2));
 		}
 		nodeColor = self->debugColor;
 		if ((int64_t)l > (int64_t)1) {
@@ -274,16 +281,16 @@ void FlxPath_drawDebug(FlxPath *self, FlxCamera *Camera)
 		/* then draw a line to the next node */
 		Graphics_moveTo((Graphics *)gfx, AS3_NN(FlxPoint *, self->_point)->x, AS3_NN(FlxPoint *, self->_point)->y);
 		Graphics_lineStyle((Graphics *)gfx, 1, self->debugColor, linealpha, false, "normal", NULL, NULL, 3);
-		AS3_NN(FlxPoint *, self->_point)->x = (_t4 = AS3_NN(FlxPoint *, nextNode)->x, (_t4 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->debugScrollFactor)->x))));
+		_t7 = self->_point, AS3_NN(FlxPoint *, _t7)->x = (_t8 = AS3_NN(FlxPoint *, nextNode)->x, (_t8 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->debugScrollFactor)->x))));
 		/* copied from getScreenXY() */
-		AS3_NN(FlxPoint *, self->_point)->y = (_t5 = AS3_NN(FlxPoint *, nextNode)->y, (_t5 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->debugScrollFactor)->y))));
-		AS3_NN(FlxPoint *, self->_point)->x = AS3_INT((AS3_NN(FlxPoint *, self->_point)->x + ((((AS3_NN(FlxPoint *, self->_point)->x > 0)) ? 0.0000001 : (-0.0000001)))));
-		AS3_NN(FlxPoint *, self->_point)->y = AS3_INT((AS3_NN(FlxPoint *, self->_point)->y + ((((AS3_NN(FlxPoint *, self->_point)->y > 0)) ? 0.0000001 : (-0.0000001)))));
+		_t9 = self->_point, AS3_NN(FlxPoint *, _t9)->y = (_t10 = AS3_NN(FlxPoint *, nextNode)->y, (_t10 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->debugScrollFactor)->y))));
+		_t11 = self->_point, AS3_NN(FlxPoint *, _t11)->x = AS3_INT((AS3_NN(FlxPoint *, self->_point)->x + ((((AS3_NN(FlxPoint *, self->_point)->x > 0)) ? 0.0000001 : (-0.0000001)))));
+		_t12 = self->_point, AS3_NN(FlxPoint *, _t12)->y = AS3_INT((AS3_NN(FlxPoint *, self->_point)->y + ((((AS3_NN(FlxPoint *, self->_point)->y > 0)) ? 0.0000001 : (-0.0000001)))));
 		Graphics_lineTo((Graphics *)gfx, AS3_NN(FlxPoint *, self->_point)->x, AS3_NN(FlxPoint *, self->_point)->y);
 		i++;
 	}
 	/* then stamp the path down onto the game buffer */
-	_t6 = AS3_NN(FlxCamera *, Camera)->buffer, _t7 = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix)), DisplayObject_drawOnto((DisplayObject *)FlxG_flashGfxSprite, _t6, false, _t7, false, as3_copy((ColorTransform[]){{1, 1, 1, 1, 0, 0, 0, 0}}, sizeof(ColorTransform)), NULL, NULL, false);
+	_t13 = AS3_NN(FlxCamera *, Camera)->buffer, _t14 = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix)), DisplayObject_drawOnto((DisplayObject *)FlxG_flashGfxSprite, _t13, false, _t14, false, as3_copy((ColorTransform[]){{1, 1, 1, 1, 0, 0, 0, 0}}, sizeof(ColorTransform)), NULL, NULL, false);
 }
 
 DebugPathDisplay *FlxPath_get_manager(void)

@@ -99,6 +99,8 @@ FlxWindow *FlxWindow_new(const char *Title, Number Width, Number Height, bool Re
  */
 void FlxWindow_ctor(FlxWindow *self, const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
 {
+	TextField *_t1;
+	TextFormat *_t2;
 	SUPER(Sprite_ctor((Sprite *)self));
 	self->_width = AS3_UINT(Width);
 	self->_height = AS3_UINT(Height);
@@ -123,7 +125,7 @@ void FlxWindow_ctor(FlxWindow *self, const char *Title, Number Width, Number Hei
 	V_DisplayObject_set_height(self->_title, 16);
 	AS3_NN(TextField *, self->_title)->selectable = false;
 	TextField_set_multiline(self->_title, false);
-	TextField_set_defaultTextFormat(self->_title, TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
+	_t1 = self->_title, TextField_set_defaultTextFormat(_t1, (_t2 = TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL))));
 	TextField_set_text(self->_title, Title);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_title);
 	if (self->_resizable) {

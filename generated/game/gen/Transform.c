@@ -72,15 +72,19 @@ Matrix *Transform_get_matrix(Transform *self)
 
 void Transform_set_matrix(Transform *self, Matrix *value)
 {
+	DisplayObject *_t1;
+	DisplayObject *_t2;
+	DisplayObject *_t3;
+	Number _t4;
 	AS3_SELF(self);
 	AS3_NN(DisplayObject *, self->_o)->x = value->tx;
 	AS3_NN(DisplayObject *, self->_o)->y = value->ty;
-	AS3_NN(DisplayObject *, self->_o)->scaleX = Math_sqrt(((value->a * value->a) + (value->b * value->b)));
-	AS3_NN(DisplayObject *, self->_o)->scaleY = Math_sqrt(((value->c * value->c) + (value->d * value->d)));
+	_t1 = self->_o, AS3_NN(DisplayObject *, _t1)->scaleX = Math_sqrt(((value->a * value->a) + (value->b * value->b)));
+	_t2 = self->_o, AS3_NN(DisplayObject *, _t2)->scaleY = Math_sqrt(((value->c * value->c) + (value->d * value->d)));
 	if (((value->a * value->d) - (value->b * value->c)) < 0) {
 		AS3_NN(DisplayObject *, self->_o)->scaleY = (-(AS3_NN(DisplayObject *, self->_o)->scaleY));
 	}
-	DisplayObject_set_rotation(self->_o, ((Number)(Math_atan2(value->b, value->a) * 180) / Math_PI));
+	_t3 = self->_o, DisplayObject_set_rotation(_t3, (_t4 = ((Number)(Math_atan2(value->b, value->a) * 180) / Math_PI)));
 }
 
 ColorTransform *Transform_get_colorTransform(Transform *self)
@@ -115,7 +119,7 @@ ColorTransform *Transform_get_concatenatedColorTransform(Transform *self)
 	AS3_SELF(self);
 	ct = LIST(any_num(1), any_num(1), any_num(1), any_num(1), any_num(0), any_num(0), any_num(0), any_num(0));
 	for (d = self->_o; d != NULL; d = (DisplayObject *)DisplayObject_get_parent(d)) {
-		ct = (_t1 = DisplayObject_ownColorTransform((DisplayObject *)d), ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_composeCT(_t1, ct)));
+		ct = (_t1 = ct, ((DisplayObject_inited ? (void)0 : DisplayObject_static_init()), DisplayObject_composeCT(_t1, DisplayObject_ownColorTransform((DisplayObject *)d))));
 	}
 	return as3_copy((ColorTransform[]){{any_to_num(List_get(ct, 0)), any_to_num(List_get(ct, 1)), any_to_num(List_get(ct, 2)), any_to_num(List_get(ct, 3)), any_to_num(List_get(ct, 4)), any_to_num(List_get(ct, 5)), any_to_num(List_get(ct, 6)), any_to_num(List_get(ct, 7))}}, sizeof(ColorTransform));
 	return NULL;

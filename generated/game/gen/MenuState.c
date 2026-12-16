@@ -69,7 +69,7 @@ void MenuState_create(MenuState *self)
 		if (any_is_null(dyn_get_site(&_dx1, NULL, AS3_NN(FlxSave *, save)->data, "plays"))) {
 			dyn_set_site(&_dx2, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_as_prim(any_num(0), 'n'));
 		} else {
-			_t1 = any_to_num(dyn_get_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays")), dyn_set_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_add(dyn_get_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays"), any_num(1))), _t1;
+			_t1 = any_to_num(dyn_get_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays")), dyn_set_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays", any_num(((+(any_to_num(dyn_get_site(&_dx3, NULL, AS3_NN(FlxSave *, save)->data, "plays")))) + 1))), _t1;
 		}
 		FlxG_log(any_str(AS3_CAT("Number of plays: ", any_to_str(dyn_get_site(&_dx4, NULL, AS3_NN(FlxSave *, save)->data, "plays")))));
 		/* save.erase(); */
@@ -124,11 +124,13 @@ void MenuState_update(MenuState *self)
 	FlxText *text = NULL;
 	FlxButton *flixelButton = NULL;
 	FlxButton *dannyButton = NULL;
-	Number _t1;
-	Number _t2;
+	FlxText *_t1;
+	FlxText *_t2;
 	Number _t3;
 	Number _t4;
-	const char *_t5;
+	Number _t5;
+	Number _t6;
+	const char *_t7;
 	AS3_SELF(self);
 	/*silly path following test code
 	 if(FlxG.mouse.justPressed() && FlxG.keys.SPACE)
@@ -151,8 +153,8 @@ void MenuState_update(MenuState *self)
 		V_FlxSprite_set_color(self->title1, AS3_UINT(0xd8eba2));
 		V_FlxSprite_set_color(self->title2, AS3_UINT(0xd8eba2));
 		FlxEmitter_start((FlxEmitter *)self->gibs, true, 5, 0.1, 0);
-		AS3_NN(FlxText *, self->title1)->angle = ((FlxG_random() * 30) - 15);
-		AS3_NN(FlxText *, self->title2)->angle = ((FlxG_random() * 30) - 15);
+		_t1 = self->title1, AS3_NN(FlxText *, _t1)->angle = ((FlxG_random() * 30) - 15);
+		_t2 = self->title2, AS3_NN(FlxText *, _t2)->angle = ((FlxG_random() * 30) - 15);
 		/* Then we're going to add the text and buttons and things that appear */
 		/* If we were hip we'd use our own button animations, but we'll just recolor */
 		/* the stock ones for now instead. */
@@ -168,11 +170,11 @@ void MenuState_update(MenuState *self)
 		V_FlxSprite_set_color((FlxSprite *)dannyButton, V_FlxSprite_get_color(flixelButton));
 		V_FlxSprite_set_color(AS3_NN(FlxButton *, dannyButton)->label, V_FlxSprite_get_color(AS3_NN(FlxButton *, flixelButton)->label));
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)dannyButton);
-		text = (_t1 = (((Number)FlxG_width / 2) - 40), _t2 = (((Number)FlxG_height / 3) + 139), FlxText_new(_t1, _t2, 80, NativeText_lang("MenuState.update#5", "X+C TO PLAY"), true));
+		text = (_t3 = (((Number)FlxG_width / 2) - 40), _t4 = (((Number)FlxG_height / 3) + 139), FlxText_new(_t3, _t4, 80, NativeText_lang("MenuState.update#5", "X+C TO PLAY"), true));
 		V_FlxSprite_set_color(text, AS3_UINT(0x729954));
 		FlxText_set_alignment(text, "center");
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)text);
-		AS3_STORE_FIELD(FlxButton *, self, self->playButton, (_t3 = AS3_NN(FlxButton *, flixelButton)->x, _t4 = (AS3_NN(FlxButton *, flixelButton)->y + 82), _t5 = NativeText_lang("MenuState.update#7", "CLICK HERE"), FlxButton_new(_t3, _t4, _t5, any_fn(self, (void *)MenuState_onPlay))));
+		AS3_STORE_FIELD(FlxButton *, self, self->playButton, (_t5 = AS3_NN(FlxButton *, flixelButton)->x, _t6 = (AS3_NN(FlxButton *, flixelButton)->y + 82), _t7 = NativeText_lang("MenuState.update#7", "CLICK HERE"), FlxButton_new(_t5, _t6, _t7, any_fn(self, (void *)MenuState_onPlay))));
 		V_FlxSprite_set_color((FlxSprite *)self->playButton, V_FlxSprite_get_color(flixelButton));
 		V_FlxSprite_set_color(AS3_NN(FlxButton *, self->playButton)->label, V_FlxSprite_get_color(AS3_NN(FlxButton *, flixelButton)->label));
 		FlxGroup_add((FlxGroup *)self, (FlxBasic *)self->playButton);

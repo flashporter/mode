@@ -102,6 +102,8 @@ Log *Log_new(const char *Title, Number Width, Number Height, bool Resizable, Rec
  */
 void Log_ctor(Log *self, const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
 {
+	TextField *_t1;
+	TextFormat *_t2;
 	SUPER(FlxWindow_ctor((FlxWindow *)self, Title, Width, Height, Resizable, Bounds, BGColor, TopColor));
 	AS3_STORE_FIELD(TextField *, self, self->_text, TextField_new());
 	AS3_NN(TextField *, self->_text)->x = 2;
@@ -109,7 +111,7 @@ void Log_ctor(Log *self, const char *Title, Number Width, Number Height, bool Re
 	TextField_set_multiline(self->_text, true);
 	TextField_set_wordWrap(self->_text, true);
 	AS3_NN(TextField *, self->_text)->selectable = true;
-	TextField_set_defaultTextFormat(self->_text, TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
+	_t1 = self->_text, TextField_set_defaultTextFormat(_t1, (_t2 = TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL))));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_text);
 	AS3_STORE_FIELD(As3List *, self, self->_lines, List_new());
 }

@@ -114,11 +114,13 @@ void WatchEntry_updateWidth(WatchEntry *self, Number NameWidth, Number ValueWidt
  */
 bool WatchEntry_updateValue(WatchEntry *self)
 {
+	TextField *_t1;
+	const char *_t2;
 	AS3_SELF(self);
 	if (self->editing) {
 		return false;
 	}
-	TextField_set_text(self->valueDisplay, any_to_str(dyn_index_in(NULL, self->object, any_str(self->field))));
+	_t1 = self->valueDisplay, TextField_set_text(_t1, (_t2 = any_to_str(dyn_index_in(NULL, self->object, any_str(self->field)))));
 	return true;
 	return false;
 }
@@ -162,8 +164,10 @@ void WatchEntry_onKeyUp(WatchEntry *self, KeyboardEvent *FlashEvent)
  */
 void WatchEntry_cancel(WatchEntry *self)
 {
+	TextField *_t1;
+	const char *_t2;
 	AS3_SELF(self);
-	TextField_set_text(self->valueDisplay, any_to_str(self->oldValue));
+	_t1 = self->valueDisplay, TextField_set_text(_t1, (_t2 = any_to_str(self->oldValue)));
 	WatchEntry_doneEditing((WatchEntry *)self);
 }
 

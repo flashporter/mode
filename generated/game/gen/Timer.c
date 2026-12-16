@@ -38,7 +38,7 @@ Timer *Timer_new(Number delay, int32_t repeatCount)
 void Timer_ctor(Timer *self, Number delay, int32_t repeatCount)
 {
 	SUPER(EventDispatcher_ctor((EventDispatcher *)self, NULL));
-	if ((delay < 0) || !(isfinite(delay))) {
+	if ((delay < 0) || !(isfinite((Number)delay))) {
 		as3_throw(any_obj(RangeError_new("Error #2066: The Timer delay specified is out of range.", 2066)));
 	}
 	self->_delay = delay;
@@ -55,7 +55,7 @@ Number Timer_get_delay(Timer *self)
 void Timer_set_delay(Timer *self, Number value)
 {
 	AS3_SELF(self);
-	if ((value < 0) || !(isfinite(value))) {
+	if ((value < 0) || !(isfinite((Number)value))) {
 		as3_throw(any_obj(RangeError_new("Error #2066: The Timer delay specified is out of range.", 2066)));
 	}
 	self->_delay = value;

@@ -48,9 +48,10 @@ void SoundChannel_ctor(SoundChannel *self)
 SoundChannel *SoundChannel_start(int32_t voice, SoundTransform *transform)
 {
 	SoundChannel *c = NULL;
+	SoundChannel *_t1;
 	c = SoundChannel_new();
 	AS3_NN(SoundChannel *, c)->_voice = voice;
-	AS3_STORE_FIELD(SoundTransform *, AS3_NN(SoundChannel *, c), AS3_NN(SoundChannel *, c)->_transform, SoundTransform_new(AS3_NN(SoundTransform *, transform)->volume, AS3_NN(SoundTransform *, transform)->pan));
+	_t1 = c, AS3_STORE_FIELD(SoundTransform *, AS3_NN(SoundChannel *, _t1), AS3_NN(SoundChannel *, _t1)->_transform, SoundTransform_new(AS3_NN(SoundTransform *, transform)->volume, AS3_NN(SoundTransform *, transform)->pan));
 	AS3_NN(SoundChannel *, c)->_sentVolume = (AS3_NN(SoundTransform *, transform)->volume * AS3_NN(SoundTransform *, ((SoundMixer_inited ? (void)0 : SoundMixer_static_init()), SoundMixer_get_soundTransform()))->volume);
 	AS3_NN(SoundChannel *, c)->_sentPan = AS3_NN(SoundTransform *, transform)->pan;
 	List_push(AS3_NN(As3List *, SoundChannel__live), any_obj(c));

@@ -103,6 +103,7 @@ void FlxPreloader_ctor(FlxPreloader *self)
 	Bitmap *volatile tmp = NULL;
 	TextFormat *volatile format = NULL;
 	TextField *volatile textField = NULL;
+	const void *_t2;
 	SUPER(MovieClip_ctor((MovieClip *)self));
 	self->minDisplayTime = 0;
 	MovieClip_stop((MovieClip *)self);
@@ -120,8 +121,8 @@ void FlxPreloader_ctor(FlxPreloader *self)
 		else if (as3_is(any_to_inst(_try1.error), &Error_class)) {
 			Error *E = AS3_ANY_TO(Error *, _try1.error, &Error_class);
 			(void)E;
-			re = RegExp_new(any_str("\\[.*:[0-9]+\\]"), "");
-			FlxG_debug = RegExp_test((RegExp *)re, Error_getStackTrace((Error *)E));
+			re = RegExp_new(any_str("\\[.*:[0-9]+\\]"), any_str(""));
+			_t2 = &FlxG_class, FlxG_debug = RegExp_test((RegExp *)re, Error_getStackTrace((Error *)E));
 		}
 		else
 			_try1_pass = true; /* no catch for this error: on to the next try, after finally */
@@ -204,8 +205,14 @@ void FlxPreloader_create(FlxPreloader *self)
 	Bitmap *bitmap = NULL;
 	uint32_t i = 0;
 	uint32_t j = 0;
-	int32_t _t1;
-	Number _t2;
+	Bitmap *_t1;
+	uint32_t _t2;
+	uint32_t _t3;
+	TextField *_t4;
+	TextFormat *_t5;
+	Bitmap *_t6;
+	Bitmap *_t7;
+	int32_t _t8;
 	AS3_SELF(self);
 	self->_min = 0;
 	if (!FlxG_debug) {
@@ -220,7 +227,7 @@ void FlxPreloader_create(FlxPreloader *self)
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_buffer, (DisplayObject *)Bitmap_new(BitmapData_new((int32_t)(self->_width), (int32_t)(self->_height), false, AS3_UINT(0x00345e)), "auto", false));
 	bitmap = AS3_ANY_TO(Bitmap *, Embed_object(FlxPreloader_ImgLogoLight), &Bitmap_class);
 	AS3_NN(Bitmap *, bitmap)->smoothing = true;
-	V_DisplayObject_set_width((DisplayObject *)bitmap, (V_DisplayObject_set_height((DisplayObject *)bitmap, (Number)(self->_height)), (Number)(self->_height)));
+	_t1 = bitmap, V_DisplayObject_set_width((DisplayObject *)_t1, (Number)((_t3 = (V_DisplayObject_set_height((DisplayObject *)bitmap, (Number)((_t2 = self->_height))), _t2))));
 	AS3_NN(Bitmap *, bitmap)->x = ((Number)((self->_width - V_DisplayObject_get_width(bitmap))) / 2);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_buffer, (DisplayObject *)bitmap);
 	AS3_STORE_FIELD(Bitmap *, self, self->_bmpBar, Bitmap_new(BitmapData_new(1, 7, false, AS3_UINT(0x5f6aff)), "auto", false));
@@ -228,7 +235,7 @@ void FlxPreloader_create(FlxPreloader *self)
 	AS3_NN(Bitmap *, self->_bmpBar)->y = (Number)(((int64_t)self->_height - 11));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_buffer, (DisplayObject *)self->_bmpBar);
 	AS3_STORE_FIELD(TextField *, self, self->_text, TextField_new());
-	TextField_set_defaultTextFormat(self->_text, TextFormat_new("system", any_num(8), any_num(0x5f6aff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
+	_t4 = self->_text, TextField_set_defaultTextFormat(_t4, (_t5 = TextFormat_new("system", any_num(8), any_num(0x5f6aff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL))));
 	AS3_NN(TextField *, self->_text)->embedFonts = true;
 	AS3_NN(TextField *, self->_text)->selectable = false;
 	TextField_set_multiline(self->_text, false);
@@ -237,14 +244,14 @@ void FlxPreloader_create(FlxPreloader *self)
 	V_DisplayObject_set_width(self->_text, 80);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_buffer, (DisplayObject *)self->_text);
 	AS3_STORE_FIELD(Bitmap *, self, self->_logo, AS3_ANY_TO(Bitmap *, Embed_object(FlxPreloader_ImgLogo), &Bitmap_class));
-	AS3_NN(Bitmap *, self->_logo)->scaleX = (AS3_NN(Bitmap *, self->_logo)->scaleY = ((Number)self->_height / 8));
+	_t6 = self->_logo, AS3_NN(Bitmap *, _t6)->scaleX = (AS3_NN(Bitmap *, self->_logo)->scaleY = ((Number)self->_height / 8));
 	AS3_NN(Bitmap *, self->_logo)->x = ((Number)((self->_width - V_DisplayObject_get_width(self->_logo))) / 2);
 	AS3_NN(Bitmap *, self->_logo)->y = ((Number)((self->_height - V_DisplayObject_get_height(self->_logo))) / 2);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_buffer, (DisplayObject *)self->_logo);
 	AS3_STORE_FIELD(Bitmap *, self, self->_logoGlow, AS3_ANY_TO(Bitmap *, Embed_object(FlxPreloader_ImgLogo), &Bitmap_class));
 	AS3_NN(Bitmap *, self->_logoGlow)->smoothing = true;
 	AS3_STORE_WB(const char *, AS3_NN(Bitmap *, self->_logoGlow)->blendMode, "screen");
-	AS3_NN(Bitmap *, self->_logoGlow)->scaleX = (AS3_NN(Bitmap *, self->_logoGlow)->scaleY = ((Number)self->_height / 8));
+	_t7 = self->_logoGlow, AS3_NN(Bitmap *, _t7)->scaleX = (AS3_NN(Bitmap *, self->_logoGlow)->scaleY = ((Number)self->_height / 8));
 	AS3_NN(Bitmap *, self->_logoGlow)->x = ((Number)((self->_width - V_DisplayObject_get_width(self->_logoGlow))) / 2);
 	AS3_NN(Bitmap *, self->_logoGlow)->y = ((Number)((self->_height - V_DisplayObject_get_height(self->_logoGlow))) / 2);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_buffer, (DisplayObject *)self->_logoGlow);
@@ -259,9 +266,9 @@ void FlxPreloader_create(FlxPreloader *self)
 	while (i < self->_height) {
 		j = 0;
 		while (j < self->_width) {
-			_t1 = (int32_t)(j++), BitmapData_setPixel((BitmapData *)(AS3_NN(Bitmap *, bitmap)->bitmapData), _t1, (int32_t)(i), 0);
+			_t8 = (int32_t)(j++), BitmapData_setPixel((BitmapData *)(AS3_NN(Bitmap *, bitmap)->bitmapData), _t8, (int32_t)(i), 0);
 		}
-		_t2 = ((int64_t)i + 2), i = AS3_UINT(_t2), _t2;
+		i = (uint32_t)(((int64_t)i + 2));
 	}
 	AS3_STORE_FIELD(const char *, AS3_NN(Bitmap *, bitmap), AS3_NN(Bitmap *, bitmap)->blendMode, "overlay");
 	AS3_NN(Bitmap *, bitmap)->alpha = 0.25;
@@ -286,22 +293,26 @@ void FlxPreloader_destroy(FlxPreloader *self)
  */
 void FlxPreloader_update(FlxPreloader *self, Number Percent)
 {
+	TextField *_t1;
+	const char *_t2;
+	Bitmap *_t3;
+	Bitmap *_t4;
 	AS3_SELF(self);
 	AS3_NN(Bitmap *, self->_bmpBar)->scaleX = (Percent * (((int64_t)self->_width - 8)));
-	TextField_set_text(self->_text, AS3_CAT("FLX v", as3_num_str(FlxG_LIBRARY_MAJOR_VERSION), ".", as3_num_str(FlxG_LIBRARY_MINOR_VERSION), " ", as3_num_str(as3_floor((Percent * 100))), "%"));
+	_t1 = self->_text, TextField_set_text(_t1, (_t2 = AS3_CAT("FLX v", as3_num_str(FlxG_LIBRARY_MAJOR_VERSION), ".", as3_num_str(FlxG_LIBRARY_MINOR_VERSION), " ", as3_num_str(as3_floor((Percent * 100))), "%")));
 	TextField_setTextFormat((TextField *)self->_text, TextField_get_defaultTextFormat(self->_text), (-1), (-1));
 	if (Percent < 0.1) {
 		AS3_NN(Bitmap *, self->_logoGlow)->alpha = 0;
 		AS3_NN(Bitmap *, self->_logo)->alpha = 0;
 	} else if (Percent < 0.15) {
-		AS3_NN(Bitmap *, self->_logoGlow)->alpha = Math_random();
+		_t3 = self->_logoGlow, AS3_NN(Bitmap *, _t3)->alpha = Math_random();
 		AS3_NN(Bitmap *, self->_logo)->alpha = 0;
 	} else if (Percent < 0.2) {
 		AS3_NN(Bitmap *, self->_logoGlow)->alpha = 0;
 		AS3_NN(Bitmap *, self->_logo)->alpha = 0;
 	} else if (Percent < 0.25) {
 		AS3_NN(Bitmap *, self->_logoGlow)->alpha = 0;
-		AS3_NN(Bitmap *, self->_logo)->alpha = Math_random();
+		_t4 = self->_logo, AS3_NN(Bitmap *, _t4)->alpha = Math_random();
 	} else if (Percent < 0.7) {
 		AS3_NN(Bitmap *, self->_logoGlow)->alpha = ((Number)((Percent - 0.45)) / 0.45);
 		AS3_NN(Bitmap *, self->_logo)->alpha = 1;

@@ -1,6 +1,8 @@
 /* flash/text/TextField.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+
 static const GameVT TextField_gvt = {
 	.DisplayObject_contentRect = (void *)TextField_contentRect,
 	.DisplayObject_contentBox = (void *)TextField_contentBox,
@@ -103,6 +105,10 @@ TextFormat *TextField_get_defaultTextFormat(TextField *self)
 void TextField_set_defaultTextFormat(TextField *self, TextFormat *f)
 {
 	AS3_SELF(self);
+	if (f == NULL) {
+		/* Flash's #2007, not a #1009 from mergeFrom (audit NK3) */
+		as3_throw(any_obj(TypeError_new("Error #2007: Parameter format must be non-null.", 2007)));
+	}
 	AS3_STORE_FIELD(TextFormat *, self, self->_default, TextFormat_copy((TextFormat *)self->_default));
 	TextFormat_mergeFrom((TextFormat *)self->_default, f);
 	if (as3_strlen(AS3_NN(const char *, self->_text)) == 0) {
@@ -120,6 +126,9 @@ void TextField_setTextFormat(TextField *self, TextFormat *format, int32_t beginI
 	int32_t size = 0;
 	Any spacing = ANY_NULL;
 	AS3_SELF(self);
+	if (format == NULL) {
+		as3_throw(any_obj(TypeError_new("Error #2007: Parameter format must be non-null.", 2007)));
+	}
 	font = TextField_fontName((TextField *)self);
 	size = TextField_fontSize((TextField *)self);
 	spacing = AS3_NN(TextFormat *, self->_format)->letterSpacing;
@@ -216,7 +225,7 @@ void TextField_insertXMLText(TextField *self, int32_t beginIndex, int32_t endInd
 	int32_t _t1;
 	int32_t _t2;
 	AS3_SELF(self);
-	_t1 = beginIndex, _t2 = endIndex, TextField_replaceText((TextField *)self, _t1, _t2, ((RegExp_inited ? (void)0 : RegExp_static_init()), RegExp_stringReplace(richText, RegExp_new(any_str("<[^>]*>"), "g"), any_str(""))));
+	_t1 = beginIndex, _t2 = endIndex, TextField_replaceText((TextField *)self, _t1, _t2, RegExp_stringReplace(richText, RegExp_new(any_str("<[^>]*>"), any_str("g")), any_str("")));
 }
 
 void TextField_replaceText(TextField *self, int32_t beginIndex, int32_t endIndex, const char *newText)
@@ -235,51 +244,62 @@ void TextField_replaceText(TextField *self, int32_t beginIndex, int32_t endIndex
 /* line gives its text as it is. */
 const char *TextField_get_htmlText(TextField *self)
 {
-	const char *align = NULL;
-	As3List *lines = NULL;
-	const char *out = NULL;
-	int32_t i = 0;
-	const char *line = NULL;
-	As3StrOwn out_own = {0};
 	AS3_SELF(self);
 	if (!(TextField_get_multiline(self)) || (as3_strlen(AS3_NN(const char *, self->_text)) == 0)) {
 		return self->_text;
 	}
-	align = ((AS3_NN(TextFormat *, self->_format)->align == NULL) ? "LEFT" : as3_str_toUpperCase(AS3_NN(const char *, as3_String(AS3_NN(TextFormat *, self->_format)->align))));
-	lines = as3_str_split(AS3_NN(const char *, self->_text), "\r", 0x7fffffff);
-	out = "";
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, lines)->length); i++) {
-		line = List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, any_String(List_get(lines, i))), "&", 0x7fffffff)), "&amp;")), "<", 0x7fffffff)), "&lt;")), ">", 0x7fffffff)), "&gt;");
-		out = AS3_CAT_OWN(&out_own, out, AS3_CAT("<P ALIGN=\"", align, "\">", line, "</P>"));
-	}
-	return out;
+	return TextHtml_toHtml(self->_text, any_str(AS3_NN(TextFormat *, self->_format)->align));
 	return NULL;
 }
 
-/* the text of the HTML without its tags; <br> and </p> end a line; the usual entities */
+/* the text of the HTML without its tags; <br> and </p> end a line; the usual entities. The tags open at the */
+/* first character (<font color size face letterspacing>, <b>, <i>, <u>, <p align>, <a href target>, */
+/* <textformat leading leftmargin rightmargin indent blockindent>) set the field's format over the default */
+/* (TEXTFIELD_AUDIT Y3). ADAPTATION: one format for the whole text, so it is the first character's, as */
+/* getTextFormat(0, 1) gives in Flash; a later tag changes nothing. */
 void TextField_set_htmlText(TextField *self, const char *value)
 {
 	const char *out = NULL;
 	int32_t i = 0;
+	TextFormat *cur = NULL;
+	As3List *open = NULL;
+	TextFormat *first = NULL;
 	const char *ch = NULL;
 	int32_t end = 0;
+	const char *raw = NULL;
 	const char *tag = NULL;
 	int32_t semi = 0;
 	const char *ent = NULL;
 	const char *rep = NULL;
+	TextFormat *tags = NULL;
+	TextFormat *target = NULL;
+	TextFormat *merged = NULL;
 	AS3_SELF(self);
 	out = "";
 	i = 0;
+	cur = TextFormat_new(NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL));
+	open = List_new();
+	first = NULL;
 	while (i < as3_strlen(AS3_NN(const char *, value))) {
 		ch = as3_str_charAt(AS3_NN(const char *, value), i);
+		if ((first == NULL) && !as3_streq(ch, "<")) {
+			first = TextFormat_copy((TextFormat *)cur);
+		}
+		/* the first character (an entity too) */
 		if (as3_streq(ch, "<")) {
 			end = as3_str_indexOf(AS3_NN(const char *, value), ">", i);
 			if (end < 0) {
 				break;
 			}
-			tag = as3_str_toLowerCase(AS3_NN(const char *, as3_str_substring(AS3_NN(const char *, value), (Number)(((int64_t)i + 1)), end)));
+			raw = as3_str_substring(AS3_NN(const char *, value), (Number)(((int64_t)i + 1)), end);
+			tag = as3_str_toLowerCase(AS3_NN(const char *, raw));
 			if ((((((as3_streq(tag, "br") || as3_streq(tag, "br/")) || as3_streq(tag, "br /")) || as3_streq(tag, "/p")) || as3_streq(tag, "sbr")) || as3_streq(tag, "sbr/")) || as3_streq(tag, "sbr /")) {
+				if (first == NULL) {
+					first = TextFormat_copy((TextFormat *)cur);
+				}
 				out = AS3_CAT(out, "\r");
+			} else if (first == NULL) {
+				cur = TextField_htmlTag((TextField *)self, raw, tag, cur, open);
 			}
 			i = (int32_t)(uint32_t)(((int64_t)end + 1));
 		} else if (as3_streq(ch, "&")) {
@@ -301,7 +321,152 @@ void TextField_set_htmlText(TextField *self, const char *value)
 	if ((as3_strlen(AS3_NN(const char *, out)) > 0) && as3_streq(as3_str_charAt(AS3_NN(const char *, out), (Number)(((int64_t)(as3_strlen(AS3_NN(const char *, out))) - 1))), "\r")) {
 		out = as3_str_substring(AS3_NN(const char *, out), 0, (Number)(((int64_t)(as3_strlen(AS3_NN(const char *, out))) - 1)));
 	}
+	tags = ((first != NULL) ? first : cur);
+	/* the same text in the same format: nothing changes (a game sets htmlText every frame, as text) */
+	target = TextFormat_copy((TextFormat *)self->_default);
+	TextFormat_mergeFrom((TextFormat *)target, tags);
+	if ((as3_streq(TextField_toCR(out), self->_text) && (self->_lines != NULL)) && TextField_sameFormat(target, self->_format)) {
+		return;
+	}
 	TextField_set_text((TextField *)self, out);
+	/* only when it changes the format: a field that keeps its default format keeps text's shortcut for a */
+	/* text set again (the getter's <P ALIGN="LEFT"> comes back) */
+	merged = TextFormat_copy((TextFormat *)self->_format);
+	TextFormat_mergeFrom((TextFormat *)merged, tags);
+	if (!(TextField_sameFormat(merged, self->_format))) {
+		TextField_setTextFormat((TextField *)self, tags, (-1), (-1));
+	}
+}
+
+bool TextField_sameFormat(TextFormat *a, TextFormat *b)
+{
+	return ((((((((((((((as3_streq(AS3_NN(TextFormat *, a)->font, AS3_NN(TextFormat *, b)->font) && any_eq(AS3_NN(TextFormat *, a)->size, AS3_NN(TextFormat *, b)->size)) && any_eq(AS3_NN(TextFormat *, a)->color, AS3_NN(TextFormat *, b)->color)) && any_eq(AS3_NN(TextFormat *, a)->bold, AS3_NN(TextFormat *, b)->bold)) && any_eq(AS3_NN(TextFormat *, a)->italic, AS3_NN(TextFormat *, b)->italic)) && any_eq(AS3_NN(TextFormat *, a)->underline, AS3_NN(TextFormat *, b)->underline)) && as3_streq(AS3_NN(TextFormat *, a)->url, AS3_NN(TextFormat *, b)->url)) && as3_streq(AS3_NN(TextFormat *, a)->target, AS3_NN(TextFormat *, b)->target)) && as3_streq(AS3_NN(TextFormat *, a)->align, AS3_NN(TextFormat *, b)->align)) && any_eq(AS3_NN(TextFormat *, a)->leftMargin, AS3_NN(TextFormat *, b)->leftMargin)) && any_eq(AS3_NN(TextFormat *, a)->rightMargin, AS3_NN(TextFormat *, b)->rightMargin)) && any_eq(AS3_NN(TextFormat *, a)->indent, AS3_NN(TextFormat *, b)->indent)) && any_eq(AS3_NN(TextFormat *, a)->leading, AS3_NN(TextFormat *, b)->leading)) && any_eq(AS3_NN(TextFormat *, a)->letterSpacing, AS3_NN(TextFormat *, b)->letterSpacing)) && any_eq(AS3_NN(TextFormat *, a)->blockIndent, AS3_NN(TextFormat *, b)->blockIndent));
+	return false;
+}
+
+/* one tag of htmlText before the first character: an opening tag sets its attributes on a copy of the */
+/* format (the old one kept on open), its closing tag takes the old one back */
+TextFormat *TextField_htmlTag(TextField *self, const char *raw, const char *tag, TextFormat *cur, As3List *open)
+{
+	bool closing = false;
+	const char *name = NULL;
+	bool known = false;
+	TextFormat *f = NULL;
+	const char *v = NULL;
+	int32_t base = 0;
+	int32_t n = 0;
+	TextFormat *_t1;
+	TextFormat *_t2;
+	TextFormat *_t3;
+	TextFormat *_t4;
+	TextFormat *_t5;
+	TextFormat *_t6;
+	TextFormat *_t7;
+	TextFormat *_t8;
+	TextFormat *_t9;
+	AS3_SELF(self);
+	closing = as3_streq(as3_str_charAt(AS3_NN(const char *, tag), 0), "/");
+	name = any_coerce_str(dyn_index_in(&TextField_class, dyn_callv_site(&_dx1, &TextField_class, List_get(as3_str_split(AS3_NN(const char *, ((closing ? as3_str_substring(AS3_NN(const char *, tag), 1, 0x7fffffff) : tag))), " ", 0x7fffffff), 0), "split", 1, (Any[]){any_str("/")}), any_num(0)));
+	known = ((((((as3_streq(name, "font") || as3_streq(name, "b")) || as3_streq(name, "i")) || as3_streq(name, "u")) || as3_streq(name, "p")) || as3_streq(name, "a")) || as3_streq(name, "textformat"));
+	if (!known) {
+		return cur;
+	}
+	if (closing) {
+		return (((int64_t)(AS3_NN(As3List *, open)->length) > (int64_t)0) ? ((TextFormat *)any_cast(List_pop(AS3_NN(As3List *, open)), &TextFormat_class)) : cur);
+	}
+	if (as3_streq(as3_str_charAt(AS3_NN(const char *, tag), (Number)(((int64_t)(as3_strlen(AS3_NN(const char *, tag))) - 1))), "/")) {
+		return cur;
+	}
+	/* <b/>: opens and closes at once */
+	List_push(AS3_NN(As3List *, open), any_obj(cur));
+	f = TextFormat_copy((TextFormat *)cur);
+	if (as3_streq(name, "b")) {
+		AS3_STORE_WB_ANY(AS3_NN(TextFormat *, f)->bold, any_bool(true));
+	} else if (as3_streq(name, "i")) {
+		AS3_STORE_WB_ANY(AS3_NN(TextFormat *, f)->italic, any_bool(true));
+	} else if (as3_streq(name, "u")) {
+		AS3_STORE_WB_ANY(AS3_NN(TextFormat *, f)->underline, any_bool(true));
+	}
+	if (as3_streq(name, "font")) {
+		v = TextField_htmlAttr(raw, tag, "color");
+		if ((v != NULL) && as3_streq(as3_str_charAt(AS3_NN(const char *, v), 0), "#")) {
+			_t1 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t1)->color, any_num(AS3_UINT(parseIntRadix(as3_str_substring(AS3_NN(const char *, v), 1, 0x7fffffff), 16))));
+		}
+		v = TextField_htmlAttr(raw, tag, "size");
+		if (v != NULL) {
+			base = (!any_is_null(AS3_NN(TextFormat *, f)->size) ? AS3_INT(any_to_num(AS3_NN(TextFormat *, f)->size)) : (!any_is_null(AS3_NN(TextFormat *, self->_default)->size) ? AS3_INT(any_to_num(AS3_NN(TextFormat *, self->_default)->size)) : 12));
+			n = AS3_INT(parseInt((as3_streq(as3_str_charAt(AS3_NN(const char *, v), 0), "+") ? as3_str_substring(AS3_NN(const char *, v), 1, 0x7fffffff) : v)));
+			_t2 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t2)->size, any_num(((as3_streq(as3_str_charAt(AS3_NN(const char *, v), 0), "+") || as3_streq(as3_str_charAt(AS3_NN(const char *, v), 0), "-")) ? (Number)(((int64_t)base + n)) : n)));
+		}
+		v = TextField_htmlAttr(raw, tag, "face");
+		if (v != NULL) {
+			AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, f), AS3_NN(TextFormat *, f)->font, v);
+		}
+		v = TextField_htmlAttr(raw, tag, "letterspacing");
+		if (v != NULL) {
+			_t3 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t3)->letterSpacing, any_num(as3_str_num(v)));
+		}
+	} else if (as3_streq(name, "p")) {
+		v = TextField_htmlAttr(raw, tag, "align");
+		if (v != NULL) {
+			_t4 = f, AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, _t4), AS3_NN(TextFormat *, _t4)->align, as3_str_toLowerCase(AS3_NN(const char *, v)));
+		}
+	} else if (as3_streq(name, "a")) {
+		v = TextField_htmlAttr(raw, tag, "href");
+		if (v != NULL) {
+			AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, f), AS3_NN(TextFormat *, f)->url, v);
+		}
+		v = TextField_htmlAttr(raw, tag, "target");
+		if (v != NULL) {
+			AS3_STORE_FIELD(const char *, AS3_NN(TextFormat *, f), AS3_NN(TextFormat *, f)->target, v);
+		}
+	} else if (as3_streq(name, "textformat")) {
+		v = TextField_htmlAttr(raw, tag, "leading");
+		if ((v != NULL) && !as3_streq(v, "")) {
+			_t5 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t5)->leading, any_num(AS3_INT(as3_str_num(v))));
+		}
+		v = TextField_htmlAttr(raw, tag, "leftmargin");
+		if ((v != NULL) && !as3_streq(v, "")) {
+			_t6 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t6)->leftMargin, any_num(AS3_INT(as3_str_num(v))));
+		}
+		v = TextField_htmlAttr(raw, tag, "rightmargin");
+		if ((v != NULL) && !as3_streq(v, "")) {
+			_t7 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t7)->rightMargin, any_num(AS3_INT(as3_str_num(v))));
+		}
+		v = TextField_htmlAttr(raw, tag, "indent");
+		if ((v != NULL) && !as3_streq(v, "")) {
+			_t8 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t8)->indent, any_num(AS3_INT(as3_str_num(v))));
+		}
+		v = TextField_htmlAttr(raw, tag, "blockindent");
+		if ((v != NULL) && !as3_streq(v, "")) {
+			_t9 = f, AS3_STORE_WB_ANY(AS3_NN(TextFormat *, _t9)->blockIndent, any_num(AS3_INT(as3_str_num(v))));
+		}
+	}
+	return f;
+	return NULL;
+}
+
+/* the value of an attribute of a tag (name="v", name='v' or name=v), its case kept; null when there is none */
+const char *TextField_htmlAttr(const char *raw, const char *tag, const char *name)
+{
+	int32_t at = 0;
+	int32_t p = 0;
+	const char *q = NULL;
+	int32_t close = 0;
+	int32_t stop = 0;
+	at = as3_str_indexOf(AS3_NN(const char *, tag), AS3_CAT(" ", name, "="), 0);
+	if (at < 0) {
+		return NULL;
+	}
+	p = (int32_t)(uint32_t)(((int64_t)((int64_t)at + (as3_strlen(AS3_NN(const char *, name)))) + 2));
+	q = as3_str_charAt(AS3_NN(const char *, raw), p);
+	if (as3_streq(q, "\"") || as3_streq(q, "'")) {
+		close = as3_str_indexOf(AS3_NN(const char *, raw), q, (Number)(((int64_t)p + 1)));
+		return ((close < 0) ? as3_str_substring(AS3_NN(const char *, raw), (Number)(((int64_t)p + 1)), 0x7fffffff) : as3_str_substring(AS3_NN(const char *, raw), (Number)(((int64_t)p + 1)), close));
+	}
+	stop = as3_str_indexOf(AS3_NN(const char *, raw), " ", p);
+	return ((stop < 0) ? as3_str_substring(AS3_NN(const char *, raw), p, 0x7fffffff) : as3_str_substring(AS3_NN(const char *, raw), p, stop));
+	return NULL;
 }
 
 int32_t TextField_get_length(TextField *self)
@@ -469,7 +634,6 @@ As3List *TextField_layout(TextField *self)
 	Any _t2;
 	Any _t3;
 	Any _t4;
-	Number _t5;
 	AS3_SELF(self);
 	if (self->_lines != NULL) {
 		return self->_lines;
@@ -510,7 +674,7 @@ As3List *TextField_layout(TextField *self)
 				}
 			}
 		}
-		_t5 = ((int64_t)start + ((int64_t)(as3_strlen(AS3_NN(const char *, para))) + 1)), start = AS3_INT(_t5), _t5;
+		start = (int32_t)(uint32_t)(((int64_t)start + ((int64_t)(as3_strlen(AS3_NN(const char *, para))) + 1)));
 	}
 	return self->_lines;
 	return NULL;
@@ -933,21 +1097,43 @@ void TextField_mouseUp(TextField *self, MouseEvent *e)
 	self->_dragging = false;
 }
 
-/* the console's on-screen keyboard (SoftKeyboard, the platform): what it gives is typed in, */
-/* so maxChars and restrict are applied as for a key */
+/* the console's on-screen keyboard (SoftKeyboard, the platform). It starts with the field's text */
+/* and gives the whole text back, edited (the 3DS swkbd): the part it changed replaces that part */
+/* of the field, and what is new is typed in, so maxChars and restrict apply as for a key. */
+/* (Each of its characters was typed in after the caret before: "abc" edited to "abcd" was */
+/* "abcabcd", audit Y4.) */
 void TextField_requestKeyboard(TextField *self)
 {
 	const char *got = NULL;
+	int32_t same = 0;
+	int32_t end = 0;
 	int32_t i = 0;
 	AS3_SELF(self);
 	if (!as3_streq(self->type, TextFieldType_INPUT)) {
 		return;
 	}
 	got = SoftKeyboard_ask(self->_text, self->maxChars, self->restrict_);
-	if (got == NULL) {
+	if ((got == NULL) || as3_streq(got, self->_text)) {
 		return;
 	}
-	for (i = 0; i < as3_strlen(AS3_NN(const char *, got)); i++) {
+	same = 0;
+	/* the start both have */
+	while (((same < as3_strlen(AS3_NN(const char *, got))) && (same < as3_strlen(AS3_NN(const char *, self->_text)))) && as3_streq(as3_str_charAt(AS3_NN(const char *, got), same), as3_str_charAt(AS3_NN(const char *, self->_text), same))) {
+		same++;
+	}
+	end = 0;
+	/* the end both have, after that start */
+	while (((end < ((int64_t)(as3_strlen(AS3_NN(const char *, got))) - same)) && (end < ((int64_t)(as3_strlen(AS3_NN(const char *, self->_text))) - same))) && as3_streq(as3_str_charAt(AS3_NN(const char *, got), (Number)(((int64_t)((int64_t)(as3_strlen(AS3_NN(const char *, got))) - 1) - end))), as3_str_charAt(AS3_NN(const char *, self->_text), (Number)(((int64_t)((int64_t)(as3_strlen(AS3_NN(const char *, self->_text))) - 1) - end))))) {
+		end++;
+	}
+	self->_selBegin = same;
+	self->_selEnd = (int32_t)(uint32_t)(((int64_t)(as3_strlen(AS3_NN(const char *, self->_text))) - end));
+	if (self->_selEnd > self->_selBegin) {
+		TextField_edited((TextField *)self, false);
+	}
+	/* the part it took away */
+	self->_selEnd = self->_selBegin;
+	for (i = same; i < ((int64_t)(as3_strlen(AS3_NN(const char *, got))) - end); i++) {
 		TextField_insert((TextField *)self, as3_str_charAt(AS3_NN(const char *, got), i));
 	}
 }
@@ -1025,52 +1211,11 @@ void TextField_insert(TextField *self, const char *ch)
 	EventDispatcher_dispatchEvent((EventDispatcher *)self, Event_new(Event_CHANGE, false, false));
 }
 
-/* restrict: the characters allowed, ranges "a-z"; ^ first: all but them; \ escapes */
+/* restrict: the characters allowed (TextRestrict.as) */
 bool TextField_allowed(TextField *self, const char *s)
 {
-	const char *pat = NULL;
-	bool negate = false;
-	int32_t i = 0;
-	const char *_t1;
 	AS3_SELF(self);
-	if ((self->restrict_ == NULL) || (as3_strlen(AS3_NN(const char *, self->restrict_)) == 0)) {
-		return true;
-	}
-	pat = self->restrict_;
-	negate = as3_streq(as3_str_charAt(AS3_NN(const char *, pat), 0), "^");
-	if (negate) {
-		pat = as3_str_substring(AS3_NN(const char *, pat), 1, 0x7fffffff);
-	}
-	for (i = 0; i < as3_strlen(AS3_NN(const char *, s)); i++) {
-		if ((_t1 = as3_str_charAt(AS3_NN(const char *, s), i), TextField_allowedOne(_t1, pat)) == negate) {
-			return false;
-		}
-	}
-	return true;
-	return false;
-}
-
-bool TextField_allowedOne(const char *ch, const char *pat)
-{
-	int32_t k = 0;
-	const char *c = NULL;
-	for (k = 0; k < as3_strlen(AS3_NN(const char *, pat)); k++) {
-		c = as3_str_charAt(AS3_NN(const char *, pat), k);
-		if (as3_streq(c, "\\") && (((int64_t)k + 1) < as3_strlen(AS3_NN(const char *, pat)))) {
-			k++;
-			if (as3_streq(as3_str_charAt(AS3_NN(const char *, pat), k), ch)) {
-				return true;
-			}
-		} else if ((((int64_t)k + 2) < as3_strlen(AS3_NN(const char *, pat))) && as3_streq(as3_str_charAt(AS3_NN(const char *, pat), (Number)(((int64_t)k + 1))), "-")) {
-			if ((as3_str_compare(ch, c) >= 0) && (as3_str_compare(ch, as3_str_charAt(AS3_NN(const char *, pat), (Number)(((int64_t)k + 2)))) <= 0)) {
-				return true;
-			}
-			k += 2;
-		} else if (as3_streq(c, ch)) {
-			return true;
-		}
-	}
-	return false;
+	return TextRestrict_allows(self->restrict_, s);
 	return false;
 }
 
@@ -1120,13 +1265,13 @@ void TextField_renderContent(TextField *self, BitmapData *target, Matrix *m, Col
 	Number _t5;
 	AS3_SELF(self);
 	if (self->background) {
-		TextField_fillBox(target, m, ct, 0, 0, self->_width, self->_height, self->backgroundColor);
+		TextFieldBox_fill(target, m, ct, 0, 0, self->_width, self->_height, self->backgroundColor);
 	}
 	if (self->border) {
-		TextField_fillBox(target, m, ct, 0, 0, self->_width, 1, self->borderColor);
-		TextField_fillBox(target, m, ct, 0, (self->_height - 1), self->_width, 1, self->borderColor);
-		TextField_fillBox(target, m, ct, 0, 0, 1, self->_height, self->borderColor);
-		TextField_fillBox(target, m, ct, (self->_width - 1), 0, 1, self->_height, self->borderColor);
+		TextFieldBox_fill(target, m, ct, 0, 0, self->_width, 1, self->borderColor);
+		TextFieldBox_fill(target, m, ct, 0, (self->_height - 1), self->_width, 1, self->borderColor);
+		TextFieldBox_fill(target, m, ct, 0, 0, 1, self->_height, self->borderColor);
+		TextFieldBox_fill(target, m, ct, (self->_width - 1), 0, 1, self->_height, self->borderColor);
 	}
 	rm = ((ct != NULL) ? ct->redMultiplier : 1);
 	gm = ((ct != NULL) ? ct->greenMultiplier : 1);
@@ -1150,92 +1295,6 @@ void TextField_renderContent(TextField *self, BitmapData *target, Matrix *m, Col
 		}
 		_t1 = target, _t2 = TextField_fontName((TextField *)self), _t3 = TextField_fontSize((TextField *)self), _t4 = s, _t5 = (TextField_lineX((TextField *)self, any_to_num(dyn_index_in(&TextField_class, List_get(lines, i), any_num(2)))) - self->scrollH), TextRender_drawText(_t1, _t2, _t3, _t4, _t5, y, color, m->a, m->b, m->c, m->d, m->tx, m->ty, rm, gm, bm, am, ro, go, bo, ao);
 	}
-}
-
-/* an axis-aligned box of the field (background, border) into the target */
-void TextField_fillBox(BitmapData *target, Matrix *m, ColorTransform *ct, Number x, Number y, Number w, Number h, uint32_t color)
-{
-	Number x0 = NAN;
-	Number y0_ = NAN;
-	Number x1 = NAN;
-	Number y1_ = NAN;
-	Number rm = NAN;
-	Number gm = NAN;
-	Number bm = NAN;
-	Number am = NAN;
-	Number ro = NAN;
-	Number go = NAN;
-	Number bo = NAN;
-	Number ao = NAN;
-	int32_t r = 0;
-	int32_t g = 0;
-	int32_t b = 0;
-	int32_t a = 0;
-	int32_t left = 0;
-	int32_t top = 0;
-	int32_t right = 0;
-	int32_t bottom = 0;
-	uint32_t argb = 0;
-	int32_t py = 0;
-	int32_t px = 0;
-	Rectangle _t1;
-	int32_t _t2;
-	int32_t _t3;
-	uint32_t _t4;
-	x0 = (((m->a * x) + (m->c * y)) + m->tx);
-	y0_ = (((m->b * x) + (m->d * y)) + m->ty);
-	x1 = (((m->a * ((x + w))) + (m->c * ((y + h)))) + m->tx);
-	y1_ = (((m->b * ((x + w))) + (m->d * ((y + h)))) + m->ty);
-	rm = ((ct != NULL) ? ct->redMultiplier : 1);
-	gm = ((ct != NULL) ? ct->greenMultiplier : 1);
-	bm = ((ct != NULL) ? ct->blueMultiplier : 1);
-	am = ((ct != NULL) ? ct->alphaMultiplier : 1);
-	ro = ((ct != NULL) ? ct->redOffset : 0);
-	go = ((ct != NULL) ? ct->greenOffset : 0);
-	bo = ((ct != NULL) ? ct->blueOffset : 0);
-	ao = ((ct != NULL) ? ct->alphaOffset : 0);
-	r = AS3_INT(Math_max(0, Math_min(255, (((((AS3_SAR((int32_t)(color), 16)) & 255)) * rm) + ro))));
-	g = AS3_INT(Math_max(0, Math_min(255, (((((AS3_SAR((int32_t)(color), 8)) & 255)) * gm) + go))));
-	b = AS3_INT(Math_max(0, Math_min(255, (((((int32_t)(color) & 255)) * bm) + bo))));
-	a = AS3_INT(Math_max(0, Math_min(255, ((255 * am) + ao))));
-	if (a == 0) {
-		return;
-	}
-	left = AS3_INT(Math_round(Math_min(x0, x1)));
-	top = AS3_INT(Math_round(Math_min(y0_, y1_)));
-	right = AS3_INT(Math_round(Math_max(x0, x1)));
-	bottom = AS3_INT(Math_round(Math_max(y0_, y1_)));
-	argb = AS3_UINT(((((((int32_t)((uint32_t)(int32_t)(AS3_UINT(a)) << (24 & 31)))) | (((int32_t)((uint32_t)r << (16 & 31))))) | (((int32_t)((uint32_t)g << (8 & 31))))) | b));
-	if (a == 255) {
-		_t1 = (*Rectangle_alloc(left, top, (Number)(((int64_t)right - left)), (Number)(((int64_t)bottom - top)))), BitmapData_fillRect((BitmapData *)target, _t1, argb);
-		return;
-	}
-	for (py = top; py < bottom; py++) {
-		for (px = left; px < right; px++) {
-			_t2 = px, _t3 = py, BitmapData_setPixel32((BitmapData *)target, _t2, _t3, (_t4 = argb, TextField_blend(_t4, BitmapData_getPixel32((BitmapData *)target, px, py))));
-		}
-	}
-}
-
-uint32_t TextField_blend(uint32_t src, uint32_t dst)
-{
-	Number sa = NAN;
-	Number da = NAN;
-	Number oa = NAN;
-	int32_t r = 0;
-	int32_t g = 0;
-	int32_t b = 0;
-	sa = ((Number)(AS3_SHR((int32_t)(src), 24)) / 255);
-	da = ((Number)(AS3_SHR((int32_t)(dst), 24)) / 255);
-	oa = (sa + (da * ((1 - sa))));
-	if (oa <= 0) {
-		return 0;
-	}
-	r = AS3_INT(Math_round(((Number)((((((AS3_SAR((int32_t)(src), 16)) & 255)) * sa) + (((((AS3_SAR((int32_t)(dst), 16)) & 255)) * da) * ((1 - sa))))) / oa)));
-	g = AS3_INT(Math_round(((Number)((((((AS3_SAR((int32_t)(src), 8)) & 255)) * sa) + (((((AS3_SAR((int32_t)(dst), 8)) & 255)) * da) * ((1 - sa))))) / oa)));
-	b = AS3_INT(Math_round(((Number)((((((int32_t)(src) & 255)) * sa) + (((((int32_t)(dst) & 255)) * da) * ((1 - sa))))) / oa)));
-	return AS3_UINT(((((((int32_t)((uint32_t)(int32_t)(AS3_UINT(Math_round((oa * 255)))) << (24 & 31)))) | (((int32_t)((uint32_t)r << (16 & 31))))) | (((int32_t)((uint32_t)g << (8 & 31))))) | b));
-	return 0;
 }
 
 /* the field initialisers of a library class: run by every X_new before the constructors */

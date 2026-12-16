@@ -22,6 +22,12 @@ Rectangle *DisplayObject__scratchRect;
 Point *DisplayObject__scratchPt;
 As3List *DisplayObject__gM;
 As3List *DisplayObject__gCT;
+Number DisplayObject_iA = NAN;
+Number DisplayObject_iB = NAN;
+Number DisplayObject_iC = NAN;
+Number DisplayObject_iD = NAN;
+Number DisplayObject_iX = NAN;
+Number DisplayObject_iY = NAN;
 Number DisplayObject_cA = NAN;
 Number DisplayObject_cB = NAN;
 Number DisplayObject_cC = NAN;
@@ -228,51 +234,61 @@ bool DisplayObject_isBroadcast(const char *type)
 
 void DisplayObject_addEventListener(DisplayObject *self, const char *type, Any listener, bool useCapture, int32_t priority, bool useWeakReference)
 {
-	As3List *list = NULL;
-	As3Dict *weak = NULL;
 	AS3_SELF(self);
 	SUPER(EventDispatcher_addEventListener((EventDispatcher *)self, type, listener, useCapture, priority, useWeakReference));
 	if (!(DisplayObject_isBroadcast(type))) {
 		return;
 	}
+	DisplayObject_updateBroadcast((DisplayObject *)self, type);
+}
+
+void DisplayObject_removeEventListener(DisplayObject *self, const char *type, Any listener, bool useCapture)
+{
+	AS3_SELF(self);
+	SUPER(EventDispatcher_removeEventListener((EventDispatcher *)self, type, listener, useCapture));
+	if (!(DisplayObject_isBroadcast(type))) {
+		return;
+	}
+	DisplayObject_updateBroadcast((DisplayObject *)self, type);
+}
+
+/* the strong list holds objects with at least one strong listener; the weak Dictionary those with only weak ones */
+void DisplayObject_updateBroadcast(DisplayObject *self, const char *type)
+{
+	As3List *list = NULL;
+	As3Dict *weak = NULL;
+	int32_t at = 0;
+	AS3_SELF(self);
 	list = ((As3List *)any_to_obj(dyn_index_in(&DisplayObject_class, DisplayObject__broadcast, any_str(type))));
 	if (list == NULL) {
 		list = List_new();
 		dyn_index_set_in(&DisplayObject_class, DisplayObject__broadcast, any_str(type), any_obj(list));
 	}
-	if (List_indexOf(AS3_NN(As3List *, list), any_obj(self)) >= 0) {
-		return;
-	}
-	/* the weak Dictionary only once a weak listener comes: broadcast's `for in` made an Array of */
-	/* its keys every frame, none there with strong listeners only (audit SINIR_METIN_SES, 2026-11-26) */
 	weak = ((As3Dict *)any_to_obj(dyn_index_in(&DisplayObject_class, DisplayObject__broadcastWeak, any_str(type))));
-	if (useWeakReference) {
+	at = List_indexOf(AS3_NN(As3List *, list), any_obj(self));
+	if (EventDispatcher_hasStrongListener((EventDispatcher *)self, type)) {
+		if (at < 0) {
+			List_push(AS3_NN(As3List *, list), any_obj(self));
+		}
+		if (weak != NULL) {
+			dyn_delete(any_obj(weak), any_obj(self));
+		}
+	} else if (EventDispatcher_hasEventListener((EventDispatcher *)self, type)) {
+		if (at >= 0) {
+			List_spliceDrop(AS3_NN(As3List *, list), at, 1, NULL);
+		}
 		if (weak == NULL) {
 			weak = Dict_newWeak(true);
 			dyn_index_set_in(&DisplayObject_class, DisplayObject__broadcastWeak, any_str(type), any_obj(weak));
 		}
 		Dict_set(weak, any_obj(self), any_bool(true));
 	} else {
+		if (at >= 0) {
+			List_spliceDrop(AS3_NN(As3List *, list), at, 1, NULL);
+		}
 		if (weak != NULL) {
 			dyn_delete(any_obj(weak), any_obj(self));
 		}
-		List_push(AS3_NN(As3List *, list), any_obj(self));
-	}
-}
-
-void DisplayObject_removeEventListener(DisplayObject *self, const char *type, Any listener, bool useCapture)
-{
-	As3List *list = NULL;
-	As3Dict *weak = NULL;
-	AS3_SELF(self);
-	SUPER(EventDispatcher_removeEventListener((EventDispatcher *)self, type, listener, useCapture));
-	list = ((As3List *)any_to_obj(dyn_index_in(&DisplayObject_class, DisplayObject__broadcast, any_str(type))));
-	if (((list != NULL) && !(EventDispatcher_hasEventListener((EventDispatcher *)self, type))) && (List_indexOf(AS3_NN(As3List *, list), any_obj(self)) >= 0)) {
-		List_spliceDrop(AS3_NN(As3List *, list), List_indexOf(AS3_NN(As3List *, list), any_obj(self)), 1, NULL);
-	}
-	weak = ((As3Dict *)any_to_obj(dyn_index_in(&DisplayObject_class, DisplayObject__broadcastWeak, any_str(type))));
-	if ((weak != NULL) && !(EventDispatcher_hasEventListener((EventDispatcher *)self, type))) {
-		dyn_delete(any_obj(weak), any_obj(self));
 	}
 }
 
@@ -430,17 +446,12 @@ void DisplayObject_setMatrix2x2(DisplayObject *self, Number a, Number b, Number 
 	}
 }
 
-/* the transform from this object's space to its parent's */
+/* the transform from this object's space to its parent's (its 2x2 part: localNow) */
 As3List *DisplayObject_localMatrix(DisplayObject *self)
 {
 	AS3_SELF(self);
-	if (self->_skew) {
-		return LIST(any_num(self->_ma), any_num(self->_mb), any_num(self->_mc), any_num(self->_md), any_num(self->x), any_num(self->y));
-	}
-	if (self->_rotation == 0) {
-		return LIST(any_num(self->scaleX), any_num(0), any_num(0), any_num(self->scaleY), any_num(self->x), any_num(self->y));
-	}
-	return LIST(any_num((self->_rotCos * self->scaleX)), any_num((self->_rotSin * self->scaleX)), any_num(((-self->_rotSin) * self->scaleY)), any_num((self->_rotCos * self->scaleY)), any_num(self->x), any_num(self->y));
+	DisplayObject_localNow((DisplayObject *)self);
+	return LIST(any_num(DisplayObject_lA), any_num(DisplayObject_lB), any_num(DisplayObject_lC), any_num(DisplayObject_lD), any_num(self->x), any_num(self->y));
 	return NULL;
 }
 
@@ -554,17 +565,11 @@ Matrix *DisplayObject_matrixInTo(DisplayObject *self, Matrix *m, Matrix *dst)
 		dst->ty = (((self->x * m->b) + (self->y * m->d)) + m->ty);
 		return dst;
 	}
-	if (self->_skew) {
-		la = self->_ma;
-		lb = self->_mb;
-		lc = self->_mc;
-		ld = self->_md;
-	} else {
-		la = (self->_rotCos * self->scaleX);
-		lb = (self->_rotSin * self->scaleX);
-		lc = ((-self->_rotSin) * self->scaleY);
-		ld = (self->_rotCos * self->scaleY);
-	}
+	DisplayObject_localNow((DisplayObject *)self);
+	la = DisplayObject_lA;
+	lb = DisplayObject_lB;
+	lc = DisplayObject_lC;
+	ld = DisplayObject_lD;
 	dst->a = ((la * m->a) + (lb * m->c));
 	dst->b = ((la * m->b) + (lb * m->d));
 	dst->c = ((lc * m->a) + (ld * m->c));
@@ -584,21 +589,31 @@ As3List *DisplayObject_concatMatrix(As3List *m1, As3List *m2)
 
 As3List *DisplayObject_invertMatrix(As3List *m)
 {
-	Number det = NAN;
-	Number a = NAN;
-	Number b = NAN;
-	Number c = NAN;
-	Number d = NAN;
-	det = ((any_to_num(List_get(m, 0)) * any_to_num(List_get(m, 3))) - (any_to_num(List_get(m, 1)) * any_to_num(List_get(m, 2))));
-	if (det == 0) {
-		return LIST(any_num(0), any_num(0), any_num(0), any_num(0), any_num((-(any_to_num(List_get(m, 4))))), any_num((-(any_to_num(List_get(m, 5))))));
-	}
-	a = ((Number)(any_to_num(List_get(m, 3))) / det);
-	b = ((Number)(-(any_to_num(List_get(m, 1)))) / det);
-	c = ((Number)(-(any_to_num(List_get(m, 2)))) / det);
-	d = ((Number)(any_to_num(List_get(m, 0))) / det);
-	return LIST(any_num(a), any_num(b), any_num(c), any_num(d), any_num((-(((a * any_to_num(List_get(m, 4))) + (c * any_to_num(List_get(m, 5))))))), any_num((-(((b * any_to_num(List_get(m, 4))) + (d * any_to_num(List_get(m, 5))))))));
+	DisplayObject_invertInto(any_to_num(List_get(m, 0)), any_to_num(List_get(m, 1)), any_to_num(List_get(m, 2)), any_to_num(List_get(m, 3)), any_to_num(List_get(m, 4)), any_to_num(List_get(m, 5)));
+	return LIST(any_num(DisplayObject_iA), any_num(DisplayObject_iB), any_num(DisplayObject_iC), any_num(DisplayObject_iD), any_num(DisplayObject_iX), any_num(DisplayObject_iY));
 	return NULL;
+}
+
+/* the inverse of (a, b, c, d, tx, ty) into iA..iY; a matrix with no inverse (det 0): 0, 0, 0, 0, -tx, -ty */
+void DisplayObject_invertInto(Number a, Number b, Number c, Number d, Number tx, Number ty)
+{
+	Number det = NAN;
+	Number na = NAN;
+	Number nb = NAN;
+	Number nc = NAN;
+	Number nd = NAN;
+	det = ((a * d) - (b * c));
+	if (det == 0) {
+		DisplayObject_iA = 0, DisplayObject_iB = 0, DisplayObject_iC = 0, DisplayObject_iD = 0, DisplayObject_iX = (-tx), DisplayObject_iY = (-ty);
+		return;
+	}
+	na = ((Number)d / det);
+	nb = ((Number)(-b) / det);
+	nc = ((Number)(-c) / det);
+	nd = ((Number)a / det);
+	DisplayObject_iA = na, DisplayObject_iB = nb, DisplayObject_iC = nc, DisplayObject_iD = nd;
+	DisplayObject_iX = (-(((na * tx) + (nc * ty))));
+	DisplayObject_iY = (-(((nb * tx) + (nd * ty))));
 }
 
 /* this object's space to the space of the top of its tree (the stage when on it) */
@@ -616,6 +631,11 @@ As3List *DisplayObject_concatenatedMatrix(DisplayObject *self)
 	return NULL;
 }
 
+/* concatenatedMatrix() as six numbers in cA..cY, without Arrays (Flixel reads mouseX / mouseY every */
+/* frame: globalToLocal); the arithmetic of localMatrix and concatMatrix, in the same order */
+/* the 2x2 part of this object's own matrix (scale, rotation or a skew matrix), the one place it is */
+/* worked out: localMatrix, matrixInTo, the bounds and concatenatedNow read it (audit DR1). Read lA..lD */
+/* before the next call that may run localNow again. */
 void DisplayObject_localNow(DisplayObject *self)
 {
 	AS3_SELF(self);
@@ -676,32 +696,10 @@ Point *DisplayObject_localToGlobal(DisplayObject *self, Point *point)
 
 Point *DisplayObject_globalToLocal(DisplayObject *self, Point *point)
 {
-	Number det = NAN;
-	Number a = NAN;
-	Number b = NAN;
-	Number c = NAN;
-	Number d = NAN;
-	Number tx = NAN;
-	Number ty = NAN;
 	AS3_SELF(self);
 	DisplayObject_concatenatedNow((DisplayObject *)self);
-	/* invertMatrix */
-	det = ((DisplayObject_cA * DisplayObject_cD) - (DisplayObject_cB * DisplayObject_cC));
-	a = 0;
-	b = 0;
-	c = 0;
-	d = 0;
-	tx = (-DisplayObject_cX);
-	ty = (-DisplayObject_cY);
-	if (det != 0) {
-		a = ((Number)DisplayObject_cD / det);
-		b = ((Number)(-DisplayObject_cB) / det);
-		c = ((Number)(-DisplayObject_cC) / det);
-		d = ((Number)DisplayObject_cA / det);
-		tx = (-(((a * DisplayObject_cX) + (c * DisplayObject_cY))));
-		ty = (-(((b * DisplayObject_cX) + (d * DisplayObject_cY))));
-	}
-	return Point_alloc((((a * point->x) + (c * point->y)) + tx), (((b * point->x) + (d * point->y)) + ty));
+	DisplayObject_invertInto(DisplayObject_cA, DisplayObject_cB, DisplayObject_cC, DisplayObject_cD, DisplayObject_cX, DisplayObject_cY);
+	return Point_alloc((((DisplayObject_iA * point->x) + (DisplayObject_iC * point->y)) + DisplayObject_iX), (((DisplayObject_iB * point->x) + (DisplayObject_iD * point->y)) + DisplayObject_iY));
 	return NULL;
 }
 
@@ -783,37 +781,28 @@ void DisplayObject_addBoundsAsChild(DisplayObject *self, Number a, Number b, Num
 	Number lc = NAN;
 	Number ld = NAN;
 	AS3_SELF(self);
-	la = self->scaleX;
-	lb = 0;
-	lc = 0;
-	ld = self->scaleY;
-	if (self->_skew) {
-		la = self->_ma;
-		lb = self->_mb;
-		lc = self->_mc;
-		ld = self->_md;
-	} else if (self->_rotation != 0) {
-		la = (self->_rotCos * self->scaleX);
-		lb = (self->_rotSin * self->scaleX);
-		lc = ((-self->_rotSin) * self->scaleY);
-		ld = (self->_rotCos * self->scaleY);
-	}
+	DisplayObject_localNow((DisplayObject *)self);
+	la = DisplayObject_lA;
+	lb = DisplayObject_lB;
+	lc = DisplayObject_lC;
+	ld = DisplayObject_lD;
 	V_DisplayObject_addBounds(self, ((la * a) + (lb * c)), ((la * b) + (lb * d)), ((lc * a) + (ld * c)), ((lc * b) + (ld * d)), (((self->x * a) + (self->y * c)) + tx), (((self->x * b) + (self->y * d)) + ty));
 }
 
 /* the bounds through this object's own matrix only (width, height) */
 void DisplayObject_addBoundsLocal(DisplayObject *self)
 {
+	Number la = NAN;
+	Number lb = NAN;
+	Number lc = NAN;
+	Number ld = NAN;
 	AS3_SELF(self);
-	if (self->_skew) {
-		V_DisplayObject_addBounds(self, self->_ma, self->_mb, self->_mc, self->_md, self->x, self->y);
-		return;
-	}
-	if (self->_rotation == 0) {
-		V_DisplayObject_addBounds(self, self->scaleX, 0, 0, self->scaleY, self->x, self->y);
-		return;
-	}
-	V_DisplayObject_addBounds(self, (self->_rotCos * self->scaleX), (self->_rotSin * self->scaleX), ((-self->_rotSin) * self->scaleY), (self->_rotCos * self->scaleY), self->x, self->y);
+	DisplayObject_localNow((DisplayObject *)self);
+	la = DisplayObject_lA;
+	lb = DisplayObject_lB;
+	lc = DisplayObject_lC;
+	ld = DisplayObject_lD;
+	V_DisplayObject_addBounds(self, la, lb, lc, ld, self->x, self->y);
 }
 
 /* one measure: what was being added up around it is kept (a contentRect may measure another object) */
@@ -892,7 +881,6 @@ Rectangle *DisplayObject_getBounds(DisplayObject *self, DisplayObject *targetCoo
 	Number d = NAN;
 	Number tx = NAN;
 	Number ty = NAN;
-	Number det = NAN;
 	Number ia = NAN;
 	Number ib = NAN;
 	Number ic = NAN;
@@ -913,21 +901,13 @@ Rectangle *DisplayObject_getBounds(DisplayObject *self, DisplayObject *targetCoo
 		tx = DisplayObject_cX;
 		ty = DisplayObject_cY;
 		DisplayObject_concatenatedNow((DisplayObject *)targetCoordinateSpace);
-		det = ((DisplayObject_cA * DisplayObject_cD) - (DisplayObject_cB * DisplayObject_cC));
-		ia = 0;
-		ib = 0;
-		ic = 0;
-		id = 0;
-		itx = (-DisplayObject_cX);
-		ity = (-DisplayObject_cY);
-		if (det != 0) {
-			ia = ((Number)DisplayObject_cD / det);
-			ib = ((Number)(-DisplayObject_cB) / det);
-			ic = ((Number)(-DisplayObject_cC) / det);
-			id = ((Number)DisplayObject_cA / det);
-			itx = (-(((ia * DisplayObject_cX) + (ic * DisplayObject_cY))));
-			ity = (-(((ib * DisplayObject_cX) + (id * DisplayObject_cY))));
-		}
+		DisplayObject_invertInto(DisplayObject_cA, DisplayObject_cB, DisplayObject_cC, DisplayObject_cD, DisplayObject_cX, DisplayObject_cY);
+		ia = DisplayObject_iA;
+		ib = DisplayObject_iB;
+		ic = DisplayObject_iC;
+		id = DisplayObject_iD;
+		itx = DisplayObject_iX;
+		ity = DisplayObject_iY;
 		ok = DisplayObject_boundsMeasure((DisplayObject *)self, 0, ((a * ia) + (b * ic)), ((a * ib) + (b * id)), ((c * ia) + (d * ic)), ((c * ib) + (d * id)), (((tx * ia) + (ty * ic)) + itx), (((tx * ib) + (ty * id)) + ity));
 	}
 	if (!ok) {
@@ -958,6 +938,9 @@ void DisplayObject_set_width(DisplayObject *self, Number value)
 	w = V_DisplayObject_get_width(self);
 	if ((w != 0) && (self->scaleX != 0)) {
 		self->scaleX = ((Number)value / (((Number)w / self->scaleX)));
+	} else if (((((self->scaleX == 0) && !self->_skew) && (self->_rotation == 0)) && DisplayObject_boundsMeasure((DisplayObject *)self, 0, 1, 0, 0, 1, 0, 0)) && (DisplayObject_measR != DisplayObject_measL)) {
+		/* scaleX 0: the width comes from the unscaled bounds, as in Flash (Ruffle comparison RF-24); it did nothing */
+		self->scaleX = ((Number)value / ((DisplayObject_measR - DisplayObject_measL)));
 	}
 }
 
@@ -975,6 +958,9 @@ void DisplayObject_set_height(DisplayObject *self, Number value)
 	h = V_DisplayObject_get_height(self);
 	if ((h != 0) && (self->scaleY != 0)) {
 		self->scaleY = ((Number)value / (((Number)h / self->scaleY)));
+	} else if (((((self->scaleY == 0) && !self->_skew) && (self->_rotation == 0)) && DisplayObject_boundsMeasure((DisplayObject *)self, 0, 1, 0, 0, 1, 0, 0)) && (DisplayObject_measB != DisplayObject_measT)) {
+		/* scaleY 0: the height comes from the unscaled bounds, as in Flash (Ruffle comparison RF-24); it did nothing */
+		self->scaleY = ((Number)value / ((DisplayObject_measB - DisplayObject_measT)));
 	}
 }
 

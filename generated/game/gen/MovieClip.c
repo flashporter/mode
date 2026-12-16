@@ -2,6 +2,7 @@
 #include "../game.h"
 
 As3List *MovieClip__moving;
+As3Dict *MovieClip__offStage = NULL;
 As3List *MovieClip__due;
 
 static const GameVT MovieClip_gvt = {
@@ -160,7 +161,8 @@ Number MovieClip_sigOf(MovieClip *self, Number h)
 		DisplayObject_sigBad = true;
 		return h;
 	}
-	return DisplayObject_sigBase((DisplayObject *)self, ((h * 0.97) + (DisplayObjectContainer_get_numChildren((DisplayObjectContainer *)self) * 1.9)));
+	h = DisplayObject_sigBase((DisplayObject *)self, ((h * 0.97) + (DisplayObjectContainer_get_numChildren((DisplayObjectContainer *)self) * 1.9)));
+	return (DisplayObject_sigBad ? h : DisplayObjectContainer_sigChildren((DisplayObjectContainer *)self, h));
 	return NAN;
 }
 
@@ -196,7 +198,7 @@ void MovieClip_entered(MovieClip *self, int32_t from)
 void MovieClip_runFrameScripts(void)
 {
 	while ((int64_t)(AS3_NN(As3List *, MovieClip__due)->length) > (int64_t)0) {
-		any_callv((List_shift(AS3_NN(As3List *, MovieClip__due))), 0, NULL);
+		any_callv(as3_as_value(List_shift(AS3_NN(As3List *, MovieClip__due)), any_class(&As3Closure_class)), 0, NULL);
 	}
 }
 
@@ -209,7 +211,12 @@ void MovieClip_moving(MovieClip *self)
 		List_push(AS3_NN(As3List *, MovieClip__moving), any_obj(self));
 		self->_listed = true;
 	} else if (!want && self->_listed) {
-		List_spliceDrop(AS3_NN(As3List *, MovieClip__moving), List_indexOf(AS3_NN(As3List *, MovieClip__moving), any_obj(self)), 1, NULL);
+		if (self->_isOffStage) {
+			dyn_delete(any_obj(MovieClip__offStage), any_obj(self));
+			self->_isOffStage = false;
+		} else {
+			List_spliceDrop(AS3_NN(As3List *, MovieClip__moving), List_indexOf(AS3_NN(As3List *, MovieClip__moving), any_obj(self)), 1, NULL);
+		}
 		self->_listed = false;
 	}
 }
@@ -301,33 +308,86 @@ void MovieClip_gotoAndPlay(MovieClip *self, Any frame, const char *scene)
 /* a symbol's clip loops, as in Flash Player; a clip made at this frame moves from the next one on */
 void MovieClip_advanceAll(void)
 {
-	int32_t there = 0;
-	int32_t i = 0;
 	MovieClip *mc = NULL;
-	int32_t was = 0;
+	int32_t i = 0;
+	Any k = ANY_NULL;
+	int32_t there = 0;
+	Any o = ANY_NULL;
+	uint32_t _i1;
+	As3List *_l1;
+	uint32_t _i2;
+	As3List *_l2;
+	/* a clip that left the stage goes to the weak list, one that came back to the ordered one */
+	if (MovieClip__offStage != NULL) {
+		for (_l1 = any_keys(any_obj(MovieClip__offStage)), _i1 = 0; _l1 != NULL && _i1 < _l1->length; _i1++) {
+			k = List_get(_l1, _i1);
+			mc = AS3_AS(any_to_inst(k), MovieClip);
+			if (DisplayObject_get_stage((DisplayObject *)mc) != NULL) {
+				dyn_delete(any_obj(MovieClip__offStage), any_obj(mc));
+				AS3_NN(MovieClip *, mc)->_isOffStage = false;
+				List_push(AS3_NN(As3List *, MovieClip__moving), any_obj(mc));
+			}
+		}
+	}
 	there = (int32_t)(AS3_NN(As3List *, MovieClip__moving)->length);
 	for (i = 0; ((int64_t)i < (int64_t)(AS3_NN(As3List *, MovieClip__moving)->length)) && (i < there); i++) {
 		mc = AS3_AS(any_to_inst(List_get(MovieClip__moving, i)), MovieClip);
-		if (!any_is_null(AS3_NN(MovieClip *, mc)->_swfShow)) {
-			was = AS3_NN(MovieClip *, mc)->_frame;
-			AS3_NN(MovieClip *, mc)->_frame = AS3_INT(((was < AS3_NN(MovieClip *, mc)->_frames) ? (Number)(((int64_t)was + 1)) : 1));
-			MovieClip_entered((MovieClip *)mc, was);
-			continue;
-		}
-		if (AS3_NN(MovieClip *, mc)->_frame < AS3_NN(MovieClip *, mc)->_frames) {
-			AS3_NN(MovieClip *, mc)->_frame++;
-		}
-		if (AS3_NN(MovieClip *, mc)->_frame >= AS3_NN(MovieClip *, mc)->_frames) {
-			AS3_NN(MovieClip *, mc)->_playing = false;
-			AS3_NN(MovieClip *, mc)->_listed = false;
+		if (DisplayObject_get_stage((DisplayObject *)mc) == NULL) {
+			if (MovieClip__offStage == NULL) {
+				MovieClip__offStage = Dict_newWeak(true);
+			}
+			Dict_set(MovieClip__offStage, any_obj(mc), any_bool(true));
+			AS3_NN(MovieClip *, mc)->_isOffStage = true;
 			List_spliceDrop(AS3_NN(As3List *, MovieClip__moving), i, 1, NULL);
 			i--;
+			there--;
+			continue;
+		}
+		if (!(MovieClip_advance((MovieClip *)mc))) {
+			List_spliceDrop(AS3_NN(As3List *, MovieClip__moving), i, 1, NULL);
+			i--;
+			there--;
+		}
+	}
+	if (MovieClip__offStage != NULL) {
+		for (_l2 = any_keys(any_obj(MovieClip__offStage)), _i2 = 0; _l2 != NULL && _i2 < _l2->length; _i2++) {
+			o = List_get(_l2, _i2);
+			mc = AS3_AS(any_to_inst(o), MovieClip);
+			if (AS3_NN(MovieClip *, mc)->_isOffStage && !(MovieClip_advance((MovieClip *)mc))) {
+				dyn_delete(any_obj(MovieClip__offStage), any_obj(mc));
+			}
 		}
 	}
 }
 
-/* a frame script (the timeline code of a compiled SWF): the one frame there is runs it once, */
-/* when the clip enters it (the next frame) */
+/* one frame on; false when the clip stopped at its last frame (then it is no longer listed) */
+bool MovieClip_advance(MovieClip *self)
+{
+	int32_t was = 0;
+	AS3_SELF(self);
+	if (!any_is_null(self->_swfShow)) {
+		was = self->_frame;
+		self->_frame = AS3_INT(((was < self->_frames) ? (Number)(((int64_t)was + 1)) : 1));
+		MovieClip_entered((MovieClip *)self, was);
+		return true;
+	}
+	if (self->_frame < self->_frames) {
+		self->_frame++;
+	}
+	if (self->_frame >= self->_frames) {
+		self->_playing = false;
+		self->_listed = false;
+		self->_isOffStage = false;
+		return false;
+	}
+	return true;
+	return false;
+}
+
+/* a frame script (the timeline code of a compiled SWF). A clip of a SWF symbol keeps one per frame and runs it when */
+/* the playhead enters that frame; one for the frame it is on runs with the next frame scripts (runFrameScripts). */
+/* A code-made clip has one frame: only a frame 0 script counts, and it runs once after the current frame, */
+/* whether the clip plays or not; each call adds it again (audit YM4) */
 void MovieClip_addFrameScript(MovieClip *self, As3List *args)
 {
 	int32_t i = 0;
@@ -345,7 +405,7 @@ void MovieClip_addFrameScript(MovieClip *self, As3List *args)
 				List_push(AS3_NN(As3List *, MovieClip__due), List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))));
 			}
 		} else if ((AS3_INT(any_to_num(List_get(args, i))) == 0) && as3_is(any_to_inst(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1)))), &As3Closure_class)) {
-			(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_add(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))), 0, List_new(), false);
+			(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_add(as3_as_value(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))), any_class(&As3Closure_class)), 0, List_new(), false);
 		}
 	}
 }
@@ -389,6 +449,7 @@ void MovieClip_fields(MovieClip *self)
 	self->_frame = 1;
 	self->_frames = 1;
 	self->_listed = false;
+	self->_isOffStage = false;
 	self->_swfShow = ANY_NULL;
 	self->_swfDraw = ANY_NULL;
 	self->_swfQuiet = false;

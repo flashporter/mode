@@ -104,6 +104,8 @@ Perf *Perf_new(const char *Title, Number Width, Number Height, bool Resizable, R
  */
 void Perf_ctor(Perf *self, const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
 {
+	TextField *_t1;
+	TextFormat *_t2;
 	SUPER(FlxWindow_ctor((FlxWindow *)self, Title, Width, Height, Resizable, Bounds, BGColor, TopColor));
 	FlxWindow_resize((FlxWindow *)self, 90, 66);
 	self->_lastTime = 0;
@@ -115,7 +117,7 @@ void Perf_ctor(Perf *self, const char *Title, Number Width, Number Height, bool 
 	TextField_set_multiline(self->_text, true);
 	TextField_set_wordWrap(self->_text, true);
 	AS3_NN(TextField *, self->_text)->selectable = true;
-	TextField_set_defaultTextFormat(self->_text, TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL)));
+	_t1 = self->_text, TextField_set_defaultTextFormat(_t1, (_t2 = TextFormat_new("Courier", any_num(12), any_num(0xffffff), any_obj(NULL), any_obj(NULL), any_obj(NULL), NULL, NULL, NULL, any_obj(NULL), any_obj(NULL), any_obj(NULL), any_obj(NULL))));
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self, (DisplayObject *)self->_text);
 	AS3_STORE_FIELD(As3List *, self, self->_flixelUpdate, List_newLength(32));
 	self->_flixelUpdateMarker = 0;
@@ -171,15 +173,12 @@ void Perf_update(Perf *self)
 	As3List *_t7;
 	uint32_t _t8;
 	uint32_t _t9;
-	Number _t10;
-	As3List *_t11;
+	As3List *_t10;
+	uint32_t _t11;
 	uint32_t _t12;
-	uint32_t _t13;
-	As3List *_t14;
+	As3List *_t13;
+	uint32_t _t14;
 	uint32_t _t15;
-	uint32_t _t16;
-	Number _t17;
-	Number _t18;
 	AS3_SELF(self);
 	time_ = as3_getTimer();
 	elapsed = (int32_t)(uint32_t)(((int64_t)time_ - self->_lastTime));
@@ -211,19 +210,19 @@ void Perf_update(Perf *self)
 			activeCount = AS3_UINT(any_to_num(any_add(any_num(activeCount), List_get(self->_activeObject, (int32_t)(i)))));
 			visibleCount = AS3_UINT(any_to_num((_t9 = visibleCount, any_add(any_num(_t9), (_t7 = self->_visibleObject, _t8 = i++, List_get(_t7, (int32_t)(_t8)))))));
 		}
-		_t10 = ((Number)activeCount / self->_objectMarker), activeCount = AS3_UINT(_t10), _t10;
+		activeCount = AS3_UINT(((Number)activeCount / self->_objectMarker));
 		output = AS3_CAT(output, AS3_CAT("U:", as3_num_str(activeCount), " ", as3_num_str(AS3_UINT(((Number)updateTime / self->_flixelDrawMarker))), "ms\n"));
 		drawTime = 0;
 		i = 0;
 		while (i < self->_flixelDrawMarker) {
-			drawTime = AS3_UINT(any_to_num((_t13 = drawTime, any_add(any_num(_t13), (_t11 = self->_flixelDraw, _t12 = i++, List_get(_t11, (int32_t)(_t12)))))));
+			drawTime = AS3_UINT(any_to_num((_t12 = drawTime, any_add(any_num(_t12), (_t10 = self->_flixelDraw, _t11 = i++, List_get(_t10, (int32_t)(_t11)))))));
 		}
 		visibleCount = 0;
 		i = 0;
 		while (i < self->_visibleObjectMarker) {
-			visibleCount = AS3_UINT(any_to_num((_t16 = visibleCount, any_add(any_num(_t16), (_t14 = self->_visibleObject, _t15 = i++, List_get(_t14, (int32_t)(_t15)))))));
+			visibleCount = AS3_UINT(any_to_num((_t15 = visibleCount, any_add(any_num(_t15), (_t13 = self->_visibleObject, _t14 = i++, List_get(_t13, (int32_t)(_t14)))))));
 		}
-		_t17 = ((Number)visibleCount / self->_visibleObjectMarker), visibleCount = AS3_UINT(_t17), _t17;
+		visibleCount = AS3_UINT(((Number)visibleCount / self->_visibleObjectMarker));
 		output = AS3_CAT(output, AS3_CAT("D:", as3_num_str(visibleCount), " ", as3_num_str(AS3_UINT(((Number)drawTime / self->_flixelDrawMarker))), "ms"));
 		TextField_set_text(self->_text, output);
 		self->_flixelUpdateMarker = 0;
@@ -231,7 +230,7 @@ void Perf_update(Perf *self)
 		self->_flashMarker = 0;
 		self->_objectMarker = 0;
 		self->_visibleObjectMarker = 0;
-		_t18 = ((int64_t)self->_updateTimer - updateEvery), self->_updateTimer = AS3_INT(_t18), _t18;
+		self->_updateTimer = (int32_t)(uint32_t)(((int64_t)self->_updateTimer - updateEvery));
 	}
 }
 

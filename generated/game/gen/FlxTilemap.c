@@ -310,13 +310,14 @@ void FlxTilemap_drawTilemap(FlxTilemap *self, FlxTilemapBuffer *Buffer, FlxCamer
 	uint32_t columnIndex = 0;
 	FlxTile *tile = NULL;
 	BitmapData *debugTile = NULL;
-	Number _t1;
+	FlxPoint *_t1;
+	FlxPoint *_t2;
 	AS3_SELF(self);
 	FlxTilemapBuffer_fill((FlxTilemapBuffer *)Buffer, 0);
 	/* Copy tile images into the tile buffer */
-	AS3_NN(FlxPoint *, self->_point)->x = (AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x)) - self->x);
+	_t1 = self->_point, AS3_NN(FlxPoint *, _t1)->x = (AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x)) - self->x);
 	/* modified from getScreenXY() */
-	AS3_NN(FlxPoint *, self->_point)->y = (AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y)) - self->y);
+	_t2 = self->_point, AS3_NN(FlxPoint *, _t2)->y = (AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, Camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y)) - self->y);
 	screenXInTiles = AS3_INT(((Number)((AS3_NN(FlxPoint *, self->_point)->x + ((((AS3_NN(FlxPoint *, self->_point)->x > 0)) ? 0.0000001 : (-0.0000001))))) / self->_tileWidth));
 	screenYInTiles = AS3_INT(((Number)((AS3_NN(FlxPoint *, self->_point)->y + ((((AS3_NN(FlxPoint *, self->_point)->y > 0)) ? 0.0000001 : (-0.0000001))))) / self->_tileHeight));
 	screenRows = AS3_NN(FlxTilemapBuffer *, Buffer)->rows;
@@ -366,7 +367,7 @@ void FlxTilemap_drawTilemap(FlxTilemap *self, FlxTilemapBuffer *Buffer, FlxCamer
 			column++;
 			columnIndex++;
 		}
-		_t1 = ((int64_t)rowIndex + self->widthInTiles), rowIndex = AS3_INT(_t1), _t1;
+		rowIndex = (int32_t)(uint32_t)(((int64_t)rowIndex + self->widthInTiles));
 		self->_flashPoint->y += self->_tileHeight;
 		row++;
 	}
@@ -388,10 +389,14 @@ void FlxTilemap_draw(FlxTilemap *self)
 	FlxTilemapBuffer *_t3;
 	As3List *_t4;
 	uint32_t _t5;
-	Number _t6;
+	FlxPoint *_t6;
 	Number _t7;
-	Number _t8;
+	FlxPoint *_t8;
 	Number _t9;
+	Point *_t10;
+	Number _t11;
+	Point *_t12;
+	Number _t13;
 	AS3_SELF(self);
 	if (self->_flickerTimer != 0) {
 		self->_flicker = !self->_flicker;
@@ -411,18 +416,18 @@ void FlxTilemap_draw(FlxTilemap *self)
 		}
 		buffer = AS3_AS(any_to_inst((_t4 = self->_buffers, _t5 = i++, List_get(_t4, (int32_t)(_t5)))), FlxTilemapBuffer);
 		if (!(AS3_NN(FlxTilemapBuffer *, buffer)->dirty)) {
-			AS3_NN(FlxPoint *, self->_point)->x = ((_t6 = self->x, (_t6 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x)))) + AS3_NN(FlxTilemapBuffer *, buffer)->x);
+			_t6 = self->_point, AS3_NN(FlxPoint *, _t6)->x = ((_t7 = self->x, (_t7 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x)))) + AS3_NN(FlxTilemapBuffer *, buffer)->x);
 			/* copied from getScreenXY() */
-			AS3_NN(FlxPoint *, self->_point)->y = ((_t7 = self->y, (_t7 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y)))) + AS3_NN(FlxTilemapBuffer *, buffer)->y);
+			_t8 = self->_point, AS3_NN(FlxPoint *, _t8)->y = ((_t9 = self->y, (_t9 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y)))) + AS3_NN(FlxTilemapBuffer *, buffer)->y);
 			AS3_NN(FlxTilemapBuffer *, buffer)->dirty = (((((AS3_NN(FlxPoint *, self->_point)->x > 0)) || ((AS3_NN(FlxPoint *, self->_point)->y > 0))) || (((AS3_NN(FlxPoint *, self->_point)->x + AS3_NN(FlxTilemapBuffer *, buffer)->width) < AS3_NN(FlxCamera *, camera)->width))) || (((AS3_NN(FlxPoint *, self->_point)->y + AS3_NN(FlxTilemapBuffer *, buffer)->height) < AS3_NN(FlxCamera *, camera)->height)));
 		}
 		if (AS3_NN(FlxTilemapBuffer *, buffer)->dirty) {
 			FlxTilemap_drawTilemap((FlxTilemap *)self, buffer, camera);
 			AS3_NN(FlxTilemapBuffer *, buffer)->dirty = false;
 		}
-		self->_flashPoint->x = ((_t8 = self->x, (_t8 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x)))) + AS3_NN(FlxTilemapBuffer *, buffer)->x);
+		_t10 = self->_flashPoint, _t10->x = ((_t11 = self->x, (_t11 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->x * AS3_NN(FlxPoint *, self->scrollFactor)->x)))) + AS3_NN(FlxTilemapBuffer *, buffer)->x);
 		/* copied from getScreenXY() */
-		self->_flashPoint->y = ((_t9 = self->y, (_t9 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y)))) + AS3_NN(FlxTilemapBuffer *, buffer)->y);
+		_t12 = self->_flashPoint, _t12->y = ((_t13 = self->y, (_t13 - AS3_INT((AS3_NN(FlxPoint *, AS3_NN(FlxCamera *, camera)->scroll)->y * AS3_NN(FlxPoint *, self->scrollFactor)->y)))) + AS3_NN(FlxTilemapBuffer *, buffer)->y);
 		self->_flashPoint->x += (((self->_flashPoint->x > 0)) ? 0.0000001 : (-0.0000001));
 		self->_flashPoint->y += (((self->_flashPoint->y > 0)) ? 0.0000001 : (-0.0000001));
 		FlxTilemapBuffer_draw((FlxTilemapBuffer *)buffer, camera, self->_flashPoint);
@@ -948,7 +953,6 @@ bool FlxTilemap_overlapsWithCallback(FlxTilemap *self, FlxObject *Object, Any Ca
 	Number deltaY = NAN;
 	int32_t _t1;
 	int32_t _t2;
-	Number _t3;
 	AS3_SELF(self);
 	results = false;
 	X = self->x;
@@ -1012,7 +1016,7 @@ bool FlxTilemap_overlapsWithCallback(FlxTilemap *self, FlxObject *Object, Any Ca
 			}
 			column++;
 		}
-		_t3 = ((int64_t)rowStart + self->widthInTiles), rowStart = AS3_UINT(_t3), _t3;
+		rowStart = (uint32_t)(((int64_t)rowStart + self->widthInTiles));
 		row++;
 	}
 	return results;
@@ -1314,8 +1318,6 @@ bool FlxTilemap_ray(FlxTilemap *self, FlxPoint *Start, FlxPoint *End, FlxPoint *
 	Number q = NAN;
 	Number lx = NAN;
 	Number ly = NAN;
-	Number _t1;
-	Number _t2;
 	AS3_SELF(self);
 	step = (Number)(self->_tileWidth);
 	if (self->_tileHeight < self->_tileWidth) {
@@ -1342,8 +1344,8 @@ bool FlxTilemap_ray(FlxTilemap *self, FlxPoint *Start, FlxPoint *End, FlxPoint *
 		tileY = AS3_UINT(((Number)curY / self->_tileHeight));
 		if (AS3_NN(FlxTile *, (AS3_AS(any_to_inst(dyn_index_in(NULL, any_obj(self->_tileObjects), List_get(self->_data, AS3_INT((((Number)tileY * self->widthInTiles) + tileX))))), FlxTile)))->allowCollisions != 0) {
 			/* Some basic helper stuff */
-			_t1 = ((Number)tileX * self->_tileWidth), tileX = AS3_UINT(_t1), _t1;
-			_t2 = ((Number)tileY * self->_tileHeight), tileY = AS3_UINT(_t2), _t2;
+			tileX = AS3_UINT(((Number)tileX * self->_tileWidth));
+			tileY = AS3_UINT(((Number)tileY * self->_tileHeight));
 			rx = 0;
 			ry = 0;
 			lx = (curX - stepX);
@@ -1576,10 +1578,9 @@ void FlxTilemap_updateTile(FlxTilemap *self, uint32_t Index)
 	FlxTile *tile = NULL;
 	uint32_t rx = 0;
 	uint32_t ry = 0;
-	Number _t1;
-	As3List *_t2;
-	uint32_t _t3;
-	Rectangle *_t4;
+	As3List *_t1;
+	uint32_t _t2;
+	Rectangle *_t3;
 	AS3_SELF(self);
 	tile = AS3_AS(any_to_inst(dyn_index_in(NULL, any_obj(self->_tileObjects), List_get(self->_data, (int32_t)(Index)))), FlxTile);
 	if (((tile == NULL)) || !(AS3_NN(FlxTile *, tile)->visible)) {
@@ -1590,9 +1591,9 @@ void FlxTilemap_updateTile(FlxTilemap *self, uint32_t Index)
 	ry = 0;
 	if ((int64_t)rx >= (int64_t)self->_tiles->width) {
 		ry = AS3_UINT(((Number)(AS3_UINT(((Number)rx / self->_tiles->width))) * self->_tileHeight));
-		_t1 = as3_mod(rx, self->_tiles->width), rx = AS3_UINT(_t1), _t1;
+		rx = AS3_UINT(as3_mod(rx, self->_tiles->width));
 	}
-	_t2 = self->_rects, _t3 = Index, _t4 = (Rectangle_alloc((Number)(rx), (Number)(ry), (Number)(self->_tileWidth), (Number)(self->_tileHeight))), List_set(_t2, (int32_t)(_t3), any_rect(_t4));
+	_t1 = self->_rects, _t2 = Index, _t3 = (Rectangle_alloc((Number)(rx), (Number)(ry), (Number)(self->_tileWidth), (Number)(self->_tileHeight))), List_set(_t1, (int32_t)(_t2), any_rect(_t3));
 }
 
 bool FlxTilemap_inited;

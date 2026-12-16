@@ -213,7 +213,6 @@ void FlxEmitter_kill(FlxEmitter *self)
  */
 void FlxEmitter_start(FlxEmitter *self, bool Explode, Number Lifespan, Number Frequency, uint32_t Quantity)
 {
-	Number _t1;
 	AS3_SELF(self);
 	FlxBasic_revive((FlxBasic *)self);
 	self->visible = true;
@@ -221,7 +220,7 @@ void FlxEmitter_start(FlxEmitter *self, bool Explode, Number Lifespan, Number Fr
 	self->_explode = Explode;
 	self->lifespan = Lifespan;
 	self->frequency = Frequency;
-	_t1 = ((int64_t)self->_quantity + Quantity), self->_quantity = AS3_UINT(_t1), _t1;
+	self->_quantity = (uint32_t)(((int64_t)self->_quantity + Quantity));
 	self->_counter = 0;
 	self->_timer = 0;
 }
@@ -235,9 +234,13 @@ void FlxEmitter_emitParticle(FlxEmitter *self)
 	Number _t1;
 	Number _t2;
 	Number _t3;
-	Number _t4;
+	FlxPoint *_t4;
 	Number _t5;
-	Number _t6;
+	FlxPoint *_t6;
+	Number _t7;
+	FlxParticle *_t8;
+	Number _t9;
+	FlxParticle *_t10;
 	AS3_SELF(self);
 	particle = AS3_AS((void *)FlxGroup_recycle((FlxGroup *)self, &FlxParticle_class), FlxParticle);
 	AS3_NN(FlxParticle *, particle)->lifespan = self->lifespan;
@@ -245,23 +248,23 @@ void FlxEmitter_emitParticle(FlxEmitter *self)
 	_t2 = (_t1 = (self->x - (AS3_SAR(AS3_INT(AS3_NN(FlxParticle *, particle)->width), 1))), (_t1 + (FlxG_random() * self->width))), FlxObject_reset((FlxObject *)particle, _t2, (_t3 = (self->y - (AS3_SAR(AS3_INT(AS3_NN(FlxParticle *, particle)->height), 1))), (_t3 + (FlxG_random() * self->height))));
 	AS3_NN(FlxParticle *, particle)->visible = true;
 	if (AS3_NN(FlxPoint *, self->minParticleSpeed)->x != AS3_NN(FlxPoint *, self->maxParticleSpeed)->x) {
-		AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->velocity)->x = (_t4 = AS3_NN(FlxPoint *, self->minParticleSpeed)->x, (_t4 + (FlxG_random() * ((AS3_NN(FlxPoint *, self->maxParticleSpeed)->x - AS3_NN(FlxPoint *, self->minParticleSpeed)->x)))));
+		_t4 = AS3_NN(FlxParticle *, particle)->velocity, AS3_NN(FlxPoint *, _t4)->x = (_t5 = AS3_NN(FlxPoint *, self->minParticleSpeed)->x, (_t5 + (FlxG_random() * ((AS3_NN(FlxPoint *, self->maxParticleSpeed)->x - AS3_NN(FlxPoint *, self->minParticleSpeed)->x)))));
 	} else {
 		AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->velocity)->x = AS3_NN(FlxPoint *, self->minParticleSpeed)->x;
 	}
 	if (AS3_NN(FlxPoint *, self->minParticleSpeed)->y != AS3_NN(FlxPoint *, self->maxParticleSpeed)->y) {
-		AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->velocity)->y = (_t5 = AS3_NN(FlxPoint *, self->minParticleSpeed)->y, (_t5 + (FlxG_random() * ((AS3_NN(FlxPoint *, self->maxParticleSpeed)->y - AS3_NN(FlxPoint *, self->minParticleSpeed)->y)))));
+		_t6 = AS3_NN(FlxParticle *, particle)->velocity, AS3_NN(FlxPoint *, _t6)->y = (_t7 = AS3_NN(FlxPoint *, self->minParticleSpeed)->y, (_t7 + (FlxG_random() * ((AS3_NN(FlxPoint *, self->maxParticleSpeed)->y - AS3_NN(FlxPoint *, self->minParticleSpeed)->y)))));
 	} else {
 		AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->velocity)->y = AS3_NN(FlxPoint *, self->minParticleSpeed)->y;
 	}
 	AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->acceleration)->y = self->gravity;
 	if (self->minRotation != self->maxRotation) {
-		AS3_NN(FlxParticle *, particle)->angularVelocity = (_t6 = self->minRotation, (_t6 + (FlxG_random() * ((self->maxRotation - self->minRotation)))));
+		_t8 = particle, AS3_NN(FlxParticle *, _t8)->angularVelocity = (_t9 = self->minRotation, (_t9 + (FlxG_random() * ((self->maxRotation - self->minRotation)))));
 	} else {
 		AS3_NN(FlxParticle *, particle)->angularVelocity = self->minRotation;
 	}
 	if (AS3_NN(FlxParticle *, particle)->angularVelocity != 0) {
-		AS3_NN(FlxParticle *, particle)->angle = ((FlxG_random() * 360) - 180);
+		_t10 = particle, AS3_NN(FlxParticle *, _t10)->angle = ((FlxG_random() * 360) - 180);
 	}
 	AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->drag)->x = AS3_NN(FlxPoint *, self->particleDrag)->x;
 	AS3_NN(FlxPoint *, AS3_NN(FlxParticle *, particle)->drag)->y = AS3_NN(FlxPoint *, self->particleDrag)->y;
