@@ -51,6 +51,7 @@ static const As3GcRef Sprite_gcRefs[] = {
 	{(uint16_t)offsetof(Sprite, opaqueBackground), 1},
 	{(uint16_t)offsetof(Sprite, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Sprite, scale9Grid), 0},
+	{(uint16_t)offsetof(Sprite, _clipBd), 0},
 	{(uint16_t)offsetof(Sprite, _cacheBd), 0},
 	{(uint16_t)offsetof(Sprite, _ct), 0},
 	{(uint16_t)offsetof(Sprite, focusRect), 1},
@@ -64,7 +65,7 @@ const As3Class Sprite_class = {
 	"Sprite", &DisplayObjectContainer_class, (void *(*)(void))Sprite_new,
 	.gvt = &Sprite_gvt,
 	.gcRefs = Sprite_gcRefs,
-	.gcRefCount = 21,
+	.gcRefCount = 22,
 };
 
 Sprite *Sprite_new(void)

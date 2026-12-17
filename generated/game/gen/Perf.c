@@ -45,6 +45,7 @@ static const As3GcRef Perf_gcRefs[] = {
 	{(uint16_t)offsetof(Perf, opaqueBackground), 1},
 	{(uint16_t)offsetof(Perf, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Perf, scale9Grid), 0},
+	{(uint16_t)offsetof(Perf, _clipBd), 0},
 	{(uint16_t)offsetof(Perf, _cacheBd), 0},
 	{(uint16_t)offsetof(Perf, _ct), 0},
 	{(uint16_t)offsetof(Perf, focusRect), 1},
@@ -73,7 +74,7 @@ const As3Class Perf_class = {
 	"Perf", &FlxWindow_class, NULL,
 	.gvt = &Perf_gvt,
 	.gcRefs = Perf_gcRefs,
-	.gcRefCount = 36,
+	.gcRefCount = 37,
 };
 
 Perf *Perf_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)

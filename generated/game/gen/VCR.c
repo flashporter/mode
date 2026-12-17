@@ -55,6 +55,7 @@ static const As3GcRef VCR_gcRefs[] = {
 	{(uint16_t)offsetof(VCR, opaqueBackground), 1},
 	{(uint16_t)offsetof(VCR, accessibilityProperties), 1},
 	{(uint16_t)offsetof(VCR, scale9Grid), 0},
+	{(uint16_t)offsetof(VCR, _clipBd), 0},
 	{(uint16_t)offsetof(VCR, _cacheBd), 0},
 	{(uint16_t)offsetof(VCR, _ct), 0},
 	{(uint16_t)offsetof(VCR, focusRect), 1},
@@ -79,7 +80,7 @@ const As3Class VCR_class = {
 	"VCR", &Sprite_class, (void *(*)(void))VCR_new,
 	.gvt = &VCR_gvt,
 	.gcRefs = VCR_gcRefs,
-	.gcRefCount = 32,
+	.gcRefCount = 33,
 };
 
 VCR *VCR_new(void)

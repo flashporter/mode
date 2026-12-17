@@ -860,6 +860,11 @@ extern const char Mouse_ImgDefaultCursor[];
 	Number rotationY; \
 	Number rotationZ; \
 	Rectangle *scale9Grid; \
+	BitmapData *_clipBd; \
+	Number _clipMade; \
+	Number _clipSeen; \
+	int32_t _clipStill; \
+	int32_t _clipFrame; \
 	BitmapData *_cacheBd; \
 	int32_t _cacheKey; \
 	Number _cacheMa; \
@@ -961,6 +966,8 @@ extern const char Mouse_ImgDefaultCursor[];
 	Any _swfShow; \
 	Any _swfDraw; \
 	bool _swfQuiet; \
+	Number _swfLook; \
+	int32_t _swfCount; \
 	As3List *_labelNames; \
 	As3List *_labelFrames; \
 	Any _scripts; \
@@ -1267,7 +1274,11 @@ extern const char Mouse_ImgDefaultCursor[];
 	int32_t _selBegin; \
 	int32_t _selEnd; \
 	int32_t _anchor; \
-	bool _dragging;
+	bool _dragging; \
+	int32_t _look; \
+	As3List *_wasLines; \
+	TextFormat *_was; \
+	As3List *_wasBox;
 #define TEXTFIELDBOX_FIELDS \
 	AS3_OBJECT_FIELDS
 #define TEXTFIELDTYPE_FIELDS \
@@ -2727,6 +2738,9 @@ extern Number DisplayObject_measR;
 extern Number DisplayObject_measB;
 extern Number DisplayObject_hitLocalX;
 extern Number DisplayObject_hitLocalY;
+extern int32_t DisplayObject_clipsDrawn;
+extern int32_t DisplayObject_CLIP_STILL;
+extern int32_t DisplayObject_CLIP_GPU_MIN;
 extern BitmapData *DisplayObject_layerTarget;
 extern As3List *DisplayObject_layerPool;
 extern int32_t DisplayObject_layerUsed;
@@ -2734,6 +2748,8 @@ extern int32_t DisplayObject_BAKES_PER_FRAME;
 extern int32_t DisplayObject_bakeBudget;
 extern int32_t DisplayObject_layerFrame;
 extern int32_t DisplayObject_CACHE_MAX_PIXELS;
+extern As3List *DisplayObject__cutPool;
+extern int32_t DisplayObject__cuts;
 extern As3List *DisplayObject_IDENTITY_CT;
 DisplayObject *DisplayObject_new(void);
 DisplayObject *DisplayObject_get_mask(DisplayObject *self);
@@ -2742,6 +2758,7 @@ void DisplayObject_setMaskLayer(DisplayObject *self);
 bool DisplayObject_isMaskObject(DisplayObject *self);
 Number DisplayObject_sigOf(DisplayObject *self, Number h);
 Number DisplayObject_sigBase(DisplayObject *self, Number h);
+void DisplayObject_asNew(DisplayObject *self);
 void DisplayObject_ctor(DisplayObject *self);
 LoaderInfo *DisplayObject_get_loaderInfo(DisplayObject *self);
 bool DisplayObject_isBroadcast(const char *type);
@@ -2804,6 +2821,9 @@ bool DisplayObject_mouseHitTest(DisplayObject *self, Number x, Number y);
 void DisplayObject_renderContent(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void DisplayObject_renderTree(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
+void DisplayObject_showClip(BitmapData *target, BitmapData *picture, int32_t x0, int32_t y0_, int32_t w, int32_t h);
+Number DisplayObject_clipKey(DisplayObject *self, As3List *cm, As3List *maskM, ColorTransform *ct, int32_t x0, int32_t y0_, int32_t w, int32_t h);
+Number DisplayObject_mixMatrix(Number h, As3List *m, int32_t x0, int32_t y0_);
 As3List *DisplayObject_rectThrough(Number x, Number y, Number w, Number h, As3List *m);
 void DisplayObject_layersBegin(void);
 int32_t DisplayObject_contentCacheKey(DisplayObject *self);
@@ -2811,6 +2831,7 @@ bool DisplayObject_pixelContent(DisplayObject *self);
 bool DisplayObject_contentRecordable(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 BitmapData *DisplayObject_layerOf(int32_t w, int32_t h);
+BitmapData *DisplayObject_cutLayer(int32_t w, int32_t h);
 As3List *DisplayObject_withAlpha(As3List *ct, Number alpha);
 As3List *DisplayObject_ownColorTransform(DisplayObject *self);
 void DisplayObject_setOwnColorTransform(DisplayObject *self, As3List *c);
@@ -3021,6 +3042,7 @@ void MovieClip_setTimeline(MovieClip *self, int32_t frames);
 void MovieClip_setSwfTimeline(MovieClip *self, int32_t frames, As3List *labelNames, As3List *labelFrames, Any show);
 void MovieClip_setSwfQuiet(MovieClip *self, bool quiet);
 Number MovieClip_sigOf(MovieClip *self, Number h);
+void MovieClip_setSwfLook(MovieClip *self, Number look, int32_t count);
 void MovieClip_setSwfDraw(MovieClip *self, Any draw);
 void MovieClip_renderTree(MovieClip *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void MovieClip_entered(MovieClip *self, int32_t from);
@@ -3402,6 +3424,7 @@ void EventDispatcher_fireListeners(EventDispatcher *self, Event *event, bool cap
 void EventDispatcher_fireOne(EventDispatcher *self, As3List *list, ListenerEntry *e, Event *event, bool capture);
 bool EventDispatcher_dispatchEvent(EventDispatcher *self, Event *event);
 bool EventDispatcher_hasEventListener(EventDispatcher *self, const char *type);
+bool EventDispatcher_hasListeners(EventDispatcher *self);
 bool EventDispatcher_hasStrongListener(EventDispatcher *self, const char *type);
 bool EventDispatcher_willTrigger(EventDispatcher *self, const char *type);
 void EventDispatcher_static_init(void);
@@ -3958,6 +3981,7 @@ void TextField_insert(TextField *self, const char *ch);
 bool TextField_allowed(TextField *self, const char *s);
 Number TextField_lineX(TextField *self, Number lineWidth);
 bool TextField_pixelContent(TextField *self);
+int32_t TextField_contentCacheKey(TextField *self);
 void TextField_renderContent(TextField *self, BitmapData *target, Matrix *m, ColorTransform *ct);
 void TextField_static_init(void);
 void TextField_fields(TextField *self);

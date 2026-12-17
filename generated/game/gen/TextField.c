@@ -20,7 +20,7 @@ static const GameVT TextField_gvt = {
 	.DisplayObject_hitTestLocal = (void *)DisplayObject_hitTestLocal,
 	.DisplayObject_hitTestPoint = (void *)DisplayObject_hitTestPoint,
 	.DisplayObject_renderTree = (void *)DisplayObject_renderTree,
-	.DisplayObject_contentCacheKey = (void *)DisplayObject_contentCacheKey,
+	.DisplayObject_contentCacheKey = (void *)TextField_contentCacheKey,
 	.DisplayObject_pixelContent = (void *)TextField_pixelContent,
 	.DisplayObject_contentRecordable = (void *)DisplayObject_contentRecordable,
 	.DisplayObject_drawContent = (void *)DisplayObject_drawContent,
@@ -45,6 +45,7 @@ static const As3GcRef TextField_gcRefs[] = {
 	{(uint16_t)offsetof(TextField, opaqueBackground), 1},
 	{(uint16_t)offsetof(TextField, accessibilityProperties), 1},
 	{(uint16_t)offsetof(TextField, scale9Grid), 0},
+	{(uint16_t)offsetof(TextField, _clipBd), 0},
 	{(uint16_t)offsetof(TextField, _cacheBd), 0},
 	{(uint16_t)offsetof(TextField, _ct), 0},
 	{(uint16_t)offsetof(TextField, focusRect), 1},
@@ -59,12 +60,15 @@ static const As3GcRef TextField_gcRefs[] = {
 	{(uint16_t)offsetof(TextField, _default), 0},
 	{(uint16_t)offsetof(TextField, _autoSize), 0},
 	{(uint16_t)offsetof(TextField, _lines), 0},
+	{(uint16_t)offsetof(TextField, _wasLines), 0},
+	{(uint16_t)offsetof(TextField, _was), 0},
+	{(uint16_t)offsetof(TextField, _wasBox), 0},
 };
 const As3Class TextField_class = {
 	"TextField", &InteractiveObject_class, (void *(*)(void))TextField_new,
 	.gvt = &TextField_gvt,
 	.gcRefs = TextField_gcRefs,
-	.gcRefCount = 27,
+	.gcRefCount = 31,
 };
 
 TextField *TextField_new(void)
@@ -1242,6 +1246,31 @@ bool TextField_pixelContent(TextField *self)
 	return false;
 }
 
+int32_t TextField_contentCacheKey(TextField *self)
+{
+	TextFormat *f = NULL;
+	TextFormat *w = NULL;
+	As3List *b = NULL;
+	As3List *lines = NULL;
+	int32_t flags = 0;
+	AS3_SELF(self);
+	f = self->_format;
+	w = self->_was;
+	b = self->_wasBox;
+	lines = TextField_layout((TextField *)self);
+	flags = (int32_t)(uint32_t)(((int64_t)((int64_t)((self->background ? 1 : 0)) + ((self->border ? 2 : 0))) + ((self->displayAsPassword ? 4 : 0))));
+	if ((((((((((((((w != NULL) && (lines == self->_wasLines)) && as3_streq(AS3_NN(TextFormat *, f)->font, AS3_NN(TextFormat *, w)->font)) && any_eq(AS3_NN(TextFormat *, f)->size, AS3_NN(TextFormat *, w)->size)) && any_eq(AS3_NN(TextFormat *, f)->color, AS3_NN(TextFormat *, w)->color)) && as3_streq(AS3_NN(TextFormat *, f)->align, AS3_NN(TextFormat *, w)->align)) && any_eq(AS3_NN(TextFormat *, f)->leading, AS3_NN(TextFormat *, w)->leading)) && any_eq(List_get(b, 0), any_num(self->_width))) && any_eq(List_get(b, 1), any_num(self->_height))) && any_eq(List_get(b, 2), any_num(self->_scrollV))) && any_eq(List_get(b, 3), any_num(self->scrollH))) && any_eq(List_get(b, 4), any_num(flags))) && any_eq(List_get(b, 5), any_num(self->backgroundColor))) && any_eq(List_get(b, 6), any_num(self->borderColor))) {
+		return self->_look;
+	}
+	AS3_STORE_FIELD(As3List *, self, self->_wasLines, lines);
+	AS3_STORE_FIELD(TextFormat *, self, self->_was, TextFormat_copy((TextFormat *)f));
+	AS3_STORE_FIELD(As3List *, self, self->_wasBox, LIST(any_num(self->_width), any_num(self->_height), any_num(self->_scrollV), any_num(self->scrollH), any_num(flags), any_num(self->backgroundColor), any_num(self->borderColor)));
+	self->_look = ((int32_t)(uint32_t)((((int64_t)self->_look + 1))) & 0x3FFFFFFF);
+	/* (-1 means: no cache) */
+	return self->_look;
+	return 0;
+}
+
 void TextField_renderContent(TextField *self, BitmapData *target, Matrix *m, ColorTransform *ct)
 {
 	Number rm = NAN;
@@ -1331,6 +1360,7 @@ void TextField_fields(TextField *self)
 	self->_selEnd = 0;
 	self->_anchor = 0;
 	self->_dragging = false;
+	self->_look = 0;
 }
 
 bool TextField_inited;

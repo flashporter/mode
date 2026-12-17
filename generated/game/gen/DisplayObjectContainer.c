@@ -43,6 +43,7 @@ static const As3GcRef DisplayObjectContainer_gcRefs[] = {
 	{(uint16_t)offsetof(DisplayObjectContainer, opaqueBackground), 1},
 	{(uint16_t)offsetof(DisplayObjectContainer, accessibilityProperties), 1},
 	{(uint16_t)offsetof(DisplayObjectContainer, scale9Grid), 0},
+	{(uint16_t)offsetof(DisplayObjectContainer, _clipBd), 0},
 	{(uint16_t)offsetof(DisplayObjectContainer, _cacheBd), 0},
 	{(uint16_t)offsetof(DisplayObjectContainer, _ct), 0},
 	{(uint16_t)offsetof(DisplayObjectContainer, focusRect), 1},
@@ -53,7 +54,7 @@ const As3Class DisplayObjectContainer_class = {
 	"DisplayObjectContainer", &InteractiveObject_class, (void *(*)(void))DisplayObjectContainer_new,
 	.gvt = &DisplayObjectContainer_gvt,
 	.gcRefs = DisplayObjectContainer_gcRefs,
-	.gcRefCount = 18,
+	.gcRefCount = 19,
 };
 
 DisplayObjectContainer *DisplayObjectContainer_new(void)
@@ -274,7 +275,7 @@ DisplayObject *DisplayObjectContainer_addChildAt(DisplayObjectContainer *self, D
 	}
 	/* an ADDED listener may have moved the child: off the stage it gets no ADDED_TO_STAGE, and */
 	/* moved to another container that one's addChild sent it already (audit EKT-08, 2026-11-25) */
-	if (((AS3_NN(DisplayObject *, child)->_parent == self) && (DisplayObject_get_stage((DisplayObject *)self) != NULL)) && ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_ADDED_TO_STAGE))) {
+	if (((AS3_NN(DisplayObject *, child)->_parent == self) && ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_ADDED_TO_STAGE))) && (DisplayObject_get_stage((DisplayObject *)self) != NULL)) {
 		DisplayObjectContainer_broadcastTree(child, Event_ADDED_TO_STAGE);
 	}
 	return child;
@@ -323,7 +324,7 @@ DisplayObject *DisplayObjectContainer_removeChildAt(DisplayObjectContainer *self
 	if ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_REMOVED)) {
 		EventDispatcher_dispatchEvent((EventDispatcher *)child, Event_new(Event_REMOVED, true, false));
 	}
-	if ((DisplayObject_get_stage((DisplayObject *)self) != NULL) && ((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_REMOVED_FROM_STAGE))) {
+	if (((EventDispatcher_inited ? (void)0 : EventDispatcher_static_init()), EventDispatcher_hasAnyListener(Event_REMOVED_FROM_STAGE)) && (DisplayObject_get_stage((DisplayObject *)self) != NULL)) {
 		DisplayObjectContainer_broadcastTree(child, Event_REMOVED_FROM_STAGE);
 	}
 	index_ = List_indexOf(AS3_NN(As3List *, self->_children), any_obj(child));

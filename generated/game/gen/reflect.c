@@ -1206,6 +1206,13 @@ static Any thunk_DisplayObject_sigBase(void *self, int argc, const Any *argv)
 	return any_num(DisplayObject_sigBase((DisplayObject *)self, (argc > 0 ? any_to_num(argv[0]) : any_to_num(ANY_UNDEF))));
 }
 
+static Any thunk_DisplayObject_asNew(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	DisplayObject_asNew((DisplayObject *)self);
+	return ANY_UNDEF;
+}
+
 static Any thunk_DisplayObject_get_loaderInfo(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -1594,6 +1601,25 @@ static Any thunk_DisplayObject_renderClipped(void *self, int argc, const Any *ar
 	return ANY_UNDEF;
 }
 
+static Any thunk_DisplayObject_showClip(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	DisplayObject_showClip((argc > 0 ? ((BitmapData *)any_to_obj(argv[0])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((BitmapData *)any_to_obj(argv[1])) : ((BitmapData *)any_to_obj(ANY_UNDEF))), (argc > 2 ? AS3_INT(any_to_num(argv[2])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 3 ? AS3_INT(any_to_num(argv[3])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 4 ? AS3_INT(any_to_num(argv[4])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 5 ? AS3_INT(any_to_num(argv[5])) : AS3_INT(any_to_num(ANY_UNDEF))));
+	return ANY_UNDEF;
+}
+
+static Any thunk_DisplayObject_clipKey(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_num(DisplayObject_clipKey((DisplayObject *)self, (argc > 0 ? ((As3List *)any_to_obj(argv[0])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? ((ColorTransform *)any_to_obj(argv[2])) : ((ColorTransform *)any_to_obj(ANY_UNDEF))), (argc > 3 ? AS3_INT(any_to_num(argv[3])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 4 ? AS3_INT(any_to_num(argv[4])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 5 ? AS3_INT(any_to_num(argv[5])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 6 ? AS3_INT(any_to_num(argv[6])) : AS3_INT(any_to_num(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_mixMatrix(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_num(DisplayObject_mixMatrix((argc > 0 ? any_to_num(argv[0]) : any_to_num(ANY_UNDEF)), (argc > 1 ? ((As3List *)any_to_obj(argv[1])) : ((As3List *)any_to_obj(ANY_UNDEF))), (argc > 2 ? AS3_INT(any_to_num(argv[2])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 3 ? AS3_INT(any_to_num(argv[3])) : AS3_INT(any_to_num(ANY_UNDEF)))));
+}
+
 static Any thunk_DisplayObject_rectThrough(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -1636,6 +1662,12 @@ static Any thunk_DisplayObject_layerOf(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
 	return any_obj(DisplayObject_layerOf((argc > 0 ? AS3_INT(any_to_num(argv[0])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 1 ? AS3_INT(any_to_num(argv[1])) : AS3_INT(any_to_num(ANY_UNDEF)))));
+}
+
+static Any thunk_DisplayObject_cutLayer(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_obj(DisplayObject_cutLayer((argc > 0 ? AS3_INT(any_to_num(argv[0])) : AS3_INT(any_to_num(ANY_UNDEF))), (argc > 1 ? AS3_INT(any_to_num(argv[1])) : AS3_INT(any_to_num(ANY_UNDEF)))));
 }
 
 static Any thunk_DisplayObject_withAlpha(void *self, int argc, const Any *argv)
@@ -1792,6 +1824,14 @@ static const As3FieldInfo fields_DisplayObject[] = {
 	{"measB", 'n', 0, 0, &DisplayObject_measB, 'p', NULL},
 	{"hitLocalX", 'n', 0, 0, &DisplayObject_hitLocalX, 'o', NULL},
 	{"hitLocalY", 'n', 0, 0, &DisplayObject_hitLocalY, 'o', NULL},
+	{"clipsDrawn", 'i', 0, 0, &DisplayObject_clipsDrawn, 0, NULL},
+	{"_clipBd", 'o', 0, offsetof(DisplayObject, _clipBd), NULL, 'p', NULL},
+	{"_clipMade", 'n', 0, offsetof(DisplayObject, _clipMade), NULL, 'p', NULL},
+	{"_clipSeen", 'n', 0, offsetof(DisplayObject, _clipSeen), NULL, 'p', NULL},
+	{"_clipStill", 'i', 0, offsetof(DisplayObject, _clipStill), NULL, 'p', NULL},
+	{"CLIP_STILL", 'i', 0, 0, &DisplayObject_CLIP_STILL, 'p', NULL},
+	{"CLIP_GPU_MIN", 'i', 0, 0, &DisplayObject_CLIP_GPU_MIN, 'p', NULL},
+	{"_clipFrame", 'i', 0, offsetof(DisplayObject, _clipFrame), NULL, 'p', NULL},
 	{"layerTarget", 'o', 0, 0, &DisplayObject_layerTarget, 0, NULL},
 	{"layerPool", 'o', 0, 0, &DisplayObject_layerPool, 'p', NULL},
 	{"layerUsed", 'i', 0, 0, &DisplayObject_layerUsed, 'p', NULL},
@@ -1809,6 +1849,8 @@ static const As3FieldInfo fields_DisplayObject[] = {
 	{"_cacheMty", 'n', 0, offsetof(DisplayObject, _cacheMty), NULL, 'p', NULL},
 	{"_cacheHasM", 'b', 0, offsetof(DisplayObject, _cacheHasM), NULL, 'p', NULL},
 	{"_cacheFrame", 'i', 0, offsetof(DisplayObject, _cacheFrame), NULL, 'p', NULL},
+	{"_cutPool", 'o', 0, 0, &DisplayObject__cutPool, 'p', NULL},
+	{"_cuts", 'i', 0, 0, &DisplayObject__cuts, 'p', NULL},
 	{"_ct", 'o', 0, offsetof(DisplayObject, _ct), NULL, 'p', NULL},
 	{"IDENTITY_CT", 'o', 0, 0, &DisplayObject_IDENTITY_CT, 0, NULL},
 };
@@ -1819,6 +1861,7 @@ static const As3MethodInfo methods_DisplayObject[] = {
 	{"isMaskObject", (void *)DisplayObject_isMaskObject, thunk_DisplayObject_isMaskObject, false, 0, 0},
 	{"sigOf", (void *)DisplayObject_sigOf, thunk_DisplayObject_sigOf, false, 1, 0},
 	{"sigBase", (void *)DisplayObject_sigBase, thunk_DisplayObject_sigBase, false, 1, 0},
+	{"asNew", (void *)DisplayObject_asNew, thunk_DisplayObject_asNew, false, 0, 0},
 	{"get_loaderInfo", (void *)DisplayObject_get_loaderInfo, thunk_DisplayObject_get_loaderInfo, false, 0, 0},
 	{"isBroadcast", (void *)DisplayObject_isBroadcast, thunk_DisplayObject_isBroadcast, true, 1, 0},
 	{"addEventListener", (void *)DisplayObject_addEventListener, thunk_DisplayObject_addEventListener, false, 5, 0},
@@ -1880,6 +1923,9 @@ static const As3MethodInfo methods_DisplayObject[] = {
 	{"renderContent", (void *)DisplayObject_renderContent, thunk_DisplayObject_renderContent, false, 3, 0},
 	{"renderTree", (void *)DisplayObject_renderTree, thunk_DisplayObject_renderTree, false, 3, 0},
 	{"renderClipped", (void *)DisplayObject_renderClipped, thunk_DisplayObject_renderClipped, false, 3, 0},
+	{"showClip", (void *)DisplayObject_showClip, thunk_DisplayObject_showClip, true, 6, 'p'},
+	{"clipKey", (void *)DisplayObject_clipKey, thunk_DisplayObject_clipKey, false, 7, 'p'},
+	{"mixMatrix", (void *)DisplayObject_mixMatrix, thunk_DisplayObject_mixMatrix, true, 4, 'p'},
 	{"rectThrough", (void *)DisplayObject_rectThrough, thunk_DisplayObject_rectThrough, true, 5, 0},
 	{"layersBegin", (void *)DisplayObject_layersBegin, thunk_DisplayObject_layersBegin, true, 0, 0},
 	{"contentCacheKey", (void *)DisplayObject_contentCacheKey, thunk_DisplayObject_contentCacheKey, false, 0, 0},
@@ -1887,6 +1933,7 @@ static const As3MethodInfo methods_DisplayObject[] = {
 	{"contentRecordable", (void *)DisplayObject_contentRecordable, thunk_DisplayObject_contentRecordable, false, 3, 0},
 	{"drawContent", (void *)DisplayObject_drawContent, thunk_DisplayObject_drawContent, false, 3, 0},
 	{"layerOf", (void *)DisplayObject_layerOf, thunk_DisplayObject_layerOf, true, 2, 'p'},
+	{"cutLayer", (void *)DisplayObject_cutLayer, thunk_DisplayObject_cutLayer, true, 2, 'p'},
 	{"withAlpha", (void *)DisplayObject_withAlpha, thunk_DisplayObject_withAlpha, true, 2, 0},
 	{"ownColorTransform", (void *)DisplayObject_ownColorTransform, thunk_DisplayObject_ownColorTransform, false, 0, 0},
 	{"setOwnColorTransform", (void *)DisplayObject_setOwnColorTransform, thunk_DisplayObject_setOwnColorTransform, false, 1, 0},
@@ -2459,6 +2506,12 @@ static Any thunk_EventDispatcher_hasEventListener(void *self, int argc, const An
 	return any_bool(EventDispatcher_hasEventListener((EventDispatcher *)self, (argc > 0 ? any_coerce_str(argv[0]) : any_coerce_str(ANY_UNDEF))));
 }
 
+static Any thunk_EventDispatcher_hasListeners(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_bool(EventDispatcher_hasListeners((EventDispatcher *)self));
+}
+
 static Any thunk_EventDispatcher_hasStrongListener(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -2492,6 +2545,7 @@ static const As3MethodInfo methods_EventDispatcher[] = {
 	{"fireOne", (void *)EventDispatcher_fireOne, thunk_EventDispatcher_fireOne, false, 4, 'p'},
 	{"dispatchEvent", (void *)EventDispatcher_dispatchEvent, thunk_EventDispatcher_dispatchEvent, false, 1, 0},
 	{"hasEventListener", (void *)EventDispatcher_hasEventListener, thunk_EventDispatcher_hasEventListener, false, 1, 0},
+	{"hasListeners", (void *)EventDispatcher_hasListeners, thunk_EventDispatcher_hasListeners, false, 0, 0},
 	{"hasStrongListener", (void *)EventDispatcher_hasStrongListener, thunk_EventDispatcher_hasStrongListener, false, 1, 0},
 	{"willTrigger", (void *)EventDispatcher_willTrigger, thunk_EventDispatcher_willTrigger, false, 1, 0},
 	{"$new", (void *)EventDispatcher_new, thunk_EventDispatcher_new, true, 0},
@@ -7924,6 +7978,13 @@ static Any thunk_MovieClip_sigOf(void *self, int argc, const Any *argv)
 	return any_num(MovieClip_sigOf((MovieClip *)self, (argc > 0 ? any_to_num(argv[0]) : any_to_num(ANY_UNDEF))));
 }
 
+static Any thunk_MovieClip_setSwfLook(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	MovieClip_setSwfLook((MovieClip *)self, (argc > 0 ? any_to_num(argv[0]) : any_to_num(ANY_UNDEF)), (argc > 1 ? AS3_INT(any_to_num(argv[1])) : AS3_INT(any_to_num(ANY_UNDEF))));
+	return ANY_UNDEF;
+}
+
 static Any thunk_MovieClip_setSwfDraw(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -8057,6 +8118,8 @@ static const As3FieldInfo fields_MovieClip[] = {
 	{"_swfShow", 'a', 0, offsetof(MovieClip, _swfShow), NULL, 'p', NULL},
 	{"_swfDraw", 'a', 0, offsetof(MovieClip, _swfDraw), NULL, 'p', NULL},
 	{"_swfQuiet", 'b', 0, offsetof(MovieClip, _swfQuiet), NULL, 'p', NULL},
+	{"_swfLook", 'n', 0, offsetof(MovieClip, _swfLook), NULL, 'p', NULL},
+	{"_swfCount", 'i', 0, offsetof(MovieClip, _swfCount), NULL, 'p', NULL},
 	{"_labelNames", 'o', 0, offsetof(MovieClip, _labelNames), NULL, 'p', NULL},
 	{"_labelFrames", 'o', 0, offsetof(MovieClip, _labelFrames), NULL, 'p', NULL},
 	{"_scripts", 'a', 0, offsetof(MovieClip, _scripts), NULL, 'p', NULL},
@@ -8074,6 +8137,7 @@ static const As3MethodInfo methods_MovieClip[] = {
 	{"setSwfTimeline", (void *)MovieClip_setSwfTimeline, thunk_MovieClip_setSwfTimeline, false, 4, 0},
 	{"setSwfQuiet", (void *)MovieClip_setSwfQuiet, thunk_MovieClip_setSwfQuiet, false, 1, 0},
 	{"sigOf", (void *)MovieClip_sigOf, thunk_MovieClip_sigOf, false, 1, 0},
+	{"setSwfLook", (void *)MovieClip_setSwfLook, thunk_MovieClip_setSwfLook, false, 2, 0},
 	{"setSwfDraw", (void *)MovieClip_setSwfDraw, thunk_MovieClip_setSwfDraw, false, 1, 0},
 	{"renderTree", (void *)MovieClip_renderTree, thunk_MovieClip_renderTree, false, 3, 0},
 	{"entered", (void *)MovieClip_entered, thunk_MovieClip_entered, false, 1, 'p'},
@@ -10100,6 +10164,12 @@ static Any thunk_TextField_pixelContent(void *self, int argc, const Any *argv)
 	return any_bool(TextField_pixelContent((TextField *)self));
 }
 
+static Any thunk_TextField_contentCacheKey(void *self, int argc, const Any *argv)
+{
+	(void)self, (void)argc, (void)argv;
+	return any_num(TextField_contentCacheKey((TextField *)self));
+}
+
 static Any thunk_TextField_renderContent(void *self, int argc, const Any *argv)
 {
 	(void)self, (void)argc, (void)argv;
@@ -10149,6 +10219,10 @@ static const As3FieldInfo fields_TextField[] = {
 	{"_selEnd", 'i', 0, offsetof(TextField, _selEnd), NULL, 'p', NULL},
 	{"_anchor", 'i', 0, offsetof(TextField, _anchor), NULL, 'p', NULL},
 	{"_dragging", 'b', 0, offsetof(TextField, _dragging), NULL, 'p', NULL},
+	{"_look", 'i', 0, offsetof(TextField, _look), NULL, 'p', NULL},
+	{"_wasLines", 'o', 0, offsetof(TextField, _wasLines), NULL, 'p', NULL},
+	{"_was", 'o', 0, offsetof(TextField, _was), NULL, 'p', NULL},
+	{"_wasBox", 'o', 0, offsetof(TextField, _wasBox), NULL, 'p', NULL},
 };
 static const As3MethodInfo methods_TextField[] = {
 	{"get_defaultTextFormat", (void *)TextField_get_defaultTextFormat, thunk_TextField_get_defaultTextFormat, false, 0, 0},
@@ -10219,6 +10293,7 @@ static const As3MethodInfo methods_TextField[] = {
 	{"allowed", (void *)TextField_allowed, thunk_TextField_allowed, false, 1, 'p'},
 	{"lineX", (void *)TextField_lineX, thunk_TextField_lineX, false, 1, 'p'},
 	{"pixelContent", (void *)TextField_pixelContent, thunk_TextField_pixelContent, false, 0, 0},
+	{"contentCacheKey", (void *)TextField_contentCacheKey, thunk_TextField_contentCacheKey, false, 0, 0},
 	{"renderContent", (void *)TextField_renderContent, thunk_TextField_renderContent, false, 3, 0},
 	{"$new", (void *)TextField_new, thunk_TextField_new, true, 0},
 };
@@ -11882,7 +11957,7 @@ const As3ClassInfo As3_reflect[] = {
 	{&Context3DVertexBufferFormat_class, fields_Context3DVertexBufferFormat, 5, methods_Context3DVertexBufferFormat, 1, 0, Context3DVertexBufferFormat_static_init},
 	{&Date_class, fields_Date, 4, methods_Date, 101, (uint32_t)offsetof(Date, _dyn), Date_static_init},
 	{&DebugPathDisplay_class, fields_DebugPathDisplay, 1, methods_DebugPathDisplay, 7, 0, DebugPathDisplay_static_init},
-	{&DisplayObject_class, fields_DisplayObject, 103, methods_DisplayObject, 85, 0, DisplayObject_static_init},
+	{&DisplayObject_class, fields_DisplayObject, 113, methods_DisplayObject, 90, 0, DisplayObject_static_init},
 	{&DisplayObjectContainer_class, fields_DisplayObjectContainer, 4, methods_DisplayObjectContainer, 27, 0, DisplayObjectContainer_static_init},
 	{&EOFError_class, NULL, 0, methods_EOFError, 1, (uint32_t)offsetof(EOFError, _dyn), EOFError_static_init},
 	{&Enemy_class, fields_Enemy, 13, methods_Enemy, 8, 0, Enemy_static_init},
@@ -11890,7 +11965,7 @@ const As3ClassInfo As3_reflect[] = {
 	{&Error_class, fields_Error, 3, methods_Error, 4, (uint32_t)offsetof(Error, _dyn), Error_static_init},
 	{&ErrorEvent_class, fields_ErrorEvent, 2, methods_ErrorEvent, 3, 0, ErrorEvent_static_init},
 	{&Event_class, fields_Event, 43, methods_Event, 7, 0, Event_static_init},
-	{&EventDispatcher_class, fields_EventDispatcher, 3, methods_EventDispatcher, 12, 0, EventDispatcher_static_init},
+	{&EventDispatcher_class, fields_EventDispatcher, 3, methods_EventDispatcher, 13, 0, EventDispatcher_static_init},
 	{&EventPhase_class, fields_EventPhase, 3, methods_EventPhase, 1, 0, EventPhase_static_init},
 	{&FileFilter_class, fields_FileFilter, 3, methods_FileFilter, 1, 0, FileFilter_static_init},
 	{&FileReference_class, fields_FileReference, 8, methods_FileReference, 8, 0, FileReference_static_init},
@@ -11950,7 +12025,7 @@ const As3ClassInfo As3_reflect[] = {
 	{&Mouse_class, fields_Mouse, 13, methods_Mouse, 20, 0, Mouse_static_init},
 	{&MouseEvent_class, fields_MouseEvent, 20, methods_MouseEvent, 3, 0, MouseEvent_static_init},
 	{&MouseRecord_class, fields_MouseRecord, 4, methods_MouseRecord, 1, 0, MouseRecord_static_init},
-	{&MovieClip_class, fields_MovieClip, 18, methods_MovieClip, 26, (uint32_t)offsetof(MovieClip, _dyn), MovieClip_static_init},
+	{&MovieClip_class, fields_MovieClip, 20, methods_MovieClip, 27, (uint32_t)offsetof(MovieClip, _dyn), MovieClip_static_init},
 	{&NetStatusEvent_class, fields_NetStatusEvent, 2, methods_NetStatusEvent, 2, 0, NetStatusEvent_static_init},
 	{&Perf_class, fields_Perf, 13, methods_Perf, 8, 0, Perf_static_init},
 	{&PerspectiveProjection_class, fields_PerspectiveProjection, 2, methods_PerspectiveProjection, 4, 0, PerspectiveProjection_static_init},
@@ -11981,7 +12056,7 @@ const As3ClassInfo As3_reflect[] = {
 	{&StageScaleMode_class, fields_StageScaleMode, 4, methods_StageScaleMode, 1, 0, StageScaleMode_static_init},
 	{&System_class, fields_System, 1, methods_System, 11, 0, System_static_init},
 	{&TextEvent_class, fields_TextEvent, 3, methods_TextEvent, 2, 0, TextEvent_static_init},
-	{&TextField_class, fields_TextField, 35, methods_TextField, 70, 0, TextField_static_init},
+	{&TextField_class, fields_TextField, 39, methods_TextField, 71, 0, TextField_static_init},
 	{&TextFieldBox_class, NULL, 0, methods_TextFieldBox, 3, 0, TextFieldBox_static_init},
 	{&TextFieldType_class, fields_TextFieldType, 2, methods_TextFieldType, 1, 0, TextFieldType_static_init},
 	{&TextFormat_class, fields_TextFormat, 19, methods_TextFormat, 3, 0, TextFormat_static_init},

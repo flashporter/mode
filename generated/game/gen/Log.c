@@ -47,6 +47,7 @@ static const As3GcRef Log_gcRefs[] = {
 	{(uint16_t)offsetof(Log, opaqueBackground), 1},
 	{(uint16_t)offsetof(Log, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Log, scale9Grid), 0},
+	{(uint16_t)offsetof(Log, _clipBd), 0},
 	{(uint16_t)offsetof(Log, _cacheBd), 0},
 	{(uint16_t)offsetof(Log, _ct), 0},
 	{(uint16_t)offsetof(Log, focusRect), 1},
@@ -71,7 +72,7 @@ const As3Class Log_class = {
 	"Log", &FlxWindow_class, NULL,
 	.gvt = &Log_gvt,
 	.gcRefs = Log_gcRefs,
-	.gcRefCount = 32,
+	.gcRefCount = 33,
 };
 
 Log *Log_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)

@@ -43,6 +43,7 @@ static const As3GcRef Mode_gcRefs[] = {
 	{(uint16_t)offsetof(Mode, opaqueBackground), 1},
 	{(uint16_t)offsetof(Mode, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Mode, scale9Grid), 0},
+	{(uint16_t)offsetof(Mode, _clipBd), 0},
 	{(uint16_t)offsetof(Mode, _cacheBd), 0},
 	{(uint16_t)offsetof(Mode, _ct), 0},
 	{(uint16_t)offsetof(Mode, focusRect), 1},
@@ -67,7 +68,7 @@ const As3Class Mode_class = {
 	"Mode", &FlxGame_class, (void *(*)(void))Mode_new,
 	.gvt = &Mode_gvt,
 	.gcRefs = Mode_gcRefs,
-	.gcRefCount = 32,
+	.gcRefCount = 33,
 };
 
 Mode *Mode_new(void)

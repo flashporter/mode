@@ -286,6 +286,14 @@ bool EventDispatcher_hasEventListener(EventDispatcher *self, const char *type)
 	return false;
 }
 
+/* was a listener ever added to it */
+bool EventDispatcher_hasListeners(EventDispatcher *self)
+{
+	AS3_SELF(self);
+	return !any_is_null(self->_listeners);
+	return false;
+}
+
 bool EventDispatcher_hasStrongListener(EventDispatcher *self, const char *type)
 {
 	As3List *list = NULL;

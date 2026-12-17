@@ -44,6 +44,7 @@ static const As3GcRef Vis_gcRefs[] = {
 	{(uint16_t)offsetof(Vis, opaqueBackground), 1},
 	{(uint16_t)offsetof(Vis, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Vis, scale9Grid), 0},
+	{(uint16_t)offsetof(Vis, _clipBd), 0},
 	{(uint16_t)offsetof(Vis, _cacheBd), 0},
 	{(uint16_t)offsetof(Vis, _ct), 0},
 	{(uint16_t)offsetof(Vis, focusRect), 1},
@@ -58,7 +59,7 @@ const As3Class Vis_class = {
 	"Vis", &Sprite_class, (void *(*)(void))Vis_new,
 	.gvt = &Vis_gvt,
 	.gcRefs = Vis_gcRefs,
-	.gcRefCount = 22,
+	.gcRefCount = 23,
 };
 
 Vis *Vis_new(void)

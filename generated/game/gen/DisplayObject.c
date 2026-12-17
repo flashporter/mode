@@ -53,6 +53,9 @@ Number DisplayObject_measR = NAN;
 Number DisplayObject_measB = NAN;
 Number DisplayObject_hitLocalX = NAN;
 Number DisplayObject_hitLocalY = NAN;
+int32_t DisplayObject_clipsDrawn = 0;
+int32_t DisplayObject_CLIP_STILL = 8;
+int32_t DisplayObject_CLIP_GPU_MIN = 1024;
 BitmapData *DisplayObject_layerTarget = NULL;
 As3List *DisplayObject_layerPool;
 int32_t DisplayObject_layerUsed = 0;
@@ -60,6 +63,8 @@ int32_t DisplayObject_BAKES_PER_FRAME = 3;
 int32_t DisplayObject_bakeBudget;
 int32_t DisplayObject_layerFrame = 0;
 int32_t DisplayObject_CACHE_MAX_PIXELS = 65536;
+As3List *DisplayObject__cutPool;
+int32_t DisplayObject__cuts = 0;
 As3List *DisplayObject_IDENTITY_CT;
 
 static const GameVT DisplayObject_gvt = {
@@ -104,6 +109,7 @@ static const As3GcRef DisplayObject_gcRefs[] = {
 	{(uint16_t)offsetof(DisplayObject, opaqueBackground), 1},
 	{(uint16_t)offsetof(DisplayObject, accessibilityProperties), 1},
 	{(uint16_t)offsetof(DisplayObject, scale9Grid), 0},
+	{(uint16_t)offsetof(DisplayObject, _clipBd), 0},
 	{(uint16_t)offsetof(DisplayObject, _cacheBd), 0},
 	{(uint16_t)offsetof(DisplayObject, _ct), 0},
 };
@@ -111,7 +117,7 @@ const As3Class DisplayObject_class = {
 	"DisplayObject", &EventDispatcher_class, (void *(*)(void))DisplayObject_new,
 	.gvt = &DisplayObject_gvt,
 	.gcRefs = DisplayObject_gcRefs,
-	.gcRefCount = 15,
+	.gcRefCount = 16,
 };
 
 DisplayObject *DisplayObject_new(void)
@@ -197,6 +203,24 @@ Number DisplayObject_sigBase(DisplayObject *self, Number h)
 	}
 	return h;
 	return NAN;
+}
+
+/* SwfClip: an object of the timeline that comes back; its placement sets its place, scale and rotation */
+void DisplayObject_asNew(DisplayObject *self)
+{
+	AS3_SELF(self);
+	self->alpha = 1;
+	AS3_STORE_FIELD(As3List *, self, self->_ct, NULL);
+	self->visible = true;
+	AS3_STORE_FIELD(const char *, self, self->blendMode, "normal");
+	AS3_STORE_FIELD(Rectangle *, self, self->scrollRect, NULL);
+	self->cacheAsBitmap = false;
+	DisplayObject_set_mask((DisplayObject *)self, NULL);
+	if ((int64_t)(AS3_NN(As3List *, self->filters)->length) > (int64_t)0) {
+		AS3_STORE_FIELD(As3List *, self, self->filters, List_new());
+	}
+	AS3_STORE_FIELD(BitmapData *, self, self->_clipBd, NULL);
+	self->_clipMade = NAN;
 }
 
 void DisplayObject_ctor(DisplayObject *self)
@@ -619,15 +643,9 @@ void DisplayObject_invertInto(Number a, Number b, Number c, Number d, Number tx,
 /* this object's space to the space of the top of its tree (the stage when on it) */
 As3List *DisplayObject_concatenatedMatrix(DisplayObject *self)
 {
-	As3List *m = NULL;
-	DisplayObject *p = NULL;
-	As3List *_t1;
 	AS3_SELF(self);
-	m = DisplayObject_localMatrix((DisplayObject *)self);
-	for (p = (DisplayObject *)self->_parent; p != NULL; p = (DisplayObject *)AS3_NN(DisplayObject *, p)->_parent) {
-		m = (_t1 = m, DisplayObject_concatMatrix(_t1, DisplayObject_localMatrix((DisplayObject *)p)));
-	}
-	return m;
+	DisplayObject_concatenatedNow((DisplayObject *)self);
+	return LIST(any_num(DisplayObject_cA), any_num(DisplayObject_cB), any_num(DisplayObject_cC), any_num(DisplayObject_cD), any_num(DisplayObject_cX), any_num(DisplayObject_cY));
 	return NULL;
 }
 
@@ -1210,6 +1228,9 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix
 	int32_t h = 0;
 	Rectangle *area = NULL;
 	Point *origin = NULL;
+	Number key = NAN;
+	BitmapData *below = NULL;
+	BitmapData *above = NULL;
 	BitmapData *content = NULL;
 	BitmapData *shown = NULL;
 	BitmapData *maskLayer = NULL;
@@ -1222,10 +1243,16 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix
 	Matrix *_t7;
 	BitmapData *_t8;
 	Matrix *_t9;
-	BitmapData *_t10;
+	const BitmapData *_t10;
 	BitmapData *_t11;
-	Rectangle *_t12;
-	Point *_t13;
+	Matrix *_t12;
+	BitmapData *_t13;
+	Matrix *_t14;
+	Rectangle _t15;
+	BitmapData *_t16;
+	BitmapData *_t17;
+	Rectangle *_t18;
+	Point *_t19;
 	AS3_SELF(self);
 	ma = LIST(any_num(m->a), any_num(m->b), any_num(m->c), any_num(m->d), any_num(m->tx), any_num(m->ty));
 	cm = ma;
@@ -1257,19 +1284,104 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix
 	h = (int32_t)(uint32_t)(((int64_t)y1_ - y0_));
 	area = Rectangle_alloc(0, 0, w, h);
 	origin = Point_alloc(0, 0);
-	content = DisplayObject_layerOf(w, h);
+	/* the same as at the last draw: the picture made then, kept in a bitmap of its own. A mask is drawn in software */
+	/* (two layers and their product, then an upload), also for things that stand still: 25 ms a frame in GROW CUBE's */
+	/* late game in Azahar, 2026-12-17 */
+	key = DisplayObject_clipKey((DisplayObject *)self, cm, maskM, ct, x0, y0_, w, h);
+	if ((self->_clipBd != NULL) && (self->_clipMade == key)) {
+		/* (NaN, not known: never the same) */
+		DisplayObject_showClip(target, self->_clipBd, x0, y0_, w, h);
+		return;
+	}
+	DisplayObject_clipsDrawn++;
+	/* what changes is put together on the GPU; what has stood still for a while is made once more, on the CPU, and kept */
+	/* as a picture like any other. (ADAPTATION: the GPU rounds in its own way, seen in single steps of 255, a few more at a moving edge) */
+	self->_clipStill = AS3_INT(((key == self->_clipSeen) ? (Number)(((int64_t)self->_clipStill + 1)) : 0));
+	self->_clipSeen = key;
+	if (((self->_mask != NULL) && (((Number)w * h) >= DisplayObject_CLIP_GPU_MIN)) && (self->_clipStill < DisplayObject_CLIP_STILL)) {
+		/* (one more pixel at the right and below, which nothing shows in: showClip reads half of it) */
+		below = GraphicsRaster_maskLayer(target, (int32_t)(uint32_t)(((int64_t)w + 1)), (int32_t)(uint32_t)(((int64_t)h + 1)));
+		above = ((below != NULL) ? GraphicsRaster_maskLayer(target, (int32_t)(uint32_t)(((int64_t)w + 1)), (int32_t)(uint32_t)(((int64_t)h + 1))) : NULL);
+		if (above != NULL) {
+			_t6 = below, _t7 = as3_copy((Matrix[]){{any_to_num(List_get(cm, 0)), any_to_num(List_get(cm, 1)), any_to_num(List_get(cm, 2)), any_to_num(List_get(cm, 3)), (any_to_num(List_get(cm, 4)) - x0), (any_to_num(List_get(cm, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self, _t6, _t7, ct);
+			_t8 = above, _t9 = as3_copy((Matrix[]){{any_to_num(List_get(maskM, 0)), any_to_num(List_get(maskM, 1)), any_to_num(List_get(maskM, 2)), any_to_num(List_get(maskM, 3)), (any_to_num(List_get(maskM, 4)) - x0), (any_to_num(List_get(maskM, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self->_mask, _t8, _t9, NULL);
+			_t10 = (const BitmapData *)above, BitmapData_draw((BitmapData *)below, _t10, NULL, NULL, "alpha", (const Rectangle *)Rectangle_alloc(0, 0, (Number)(((int64_t)w + 1)), (Number)(((int64_t)h + 1))), false);
+			DisplayObject_showClip(target, below, x0, y0_, w, h);
+			return;
+		}
+	}
+	content = ((self->_mask != NULL) ? DisplayObject_cutLayer(w, h) : DisplayObject_layerOf(w, h));
 	BitmapData_fillRect((BitmapData *)content, (*area), 0);
-	_t6 = content, _t7 = as3_copy((Matrix[]){{any_to_num(List_get(cm, 0)), any_to_num(List_get(cm, 1)), any_to_num(List_get(cm, 2)), any_to_num(List_get(cm, 3)), (any_to_num(List_get(cm, 4)) - x0), (any_to_num(List_get(cm, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self, _t6, _t7, ct);
+	_t11 = content, _t12 = as3_copy((Matrix[]){{any_to_num(List_get(cm, 0)), any_to_num(List_get(cm, 1)), any_to_num(List_get(cm, 2)), any_to_num(List_get(cm, 3)), (any_to_num(List_get(cm, 4)) - x0), (any_to_num(List_get(cm, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self, _t11, _t12, ct);
 	shown = content;
 	if (self->_mask != NULL) {
-		maskLayer = DisplayObject_layerOf(w, h);
+		maskLayer = DisplayObject_cutLayer(w, h);
 		BitmapData_fillRect((BitmapData *)maskLayer, (*area), 0);
-		_t8 = maskLayer, _t9 = as3_copy((Matrix[]){{any_to_num(List_get(maskM, 0)), any_to_num(List_get(maskM, 1)), any_to_num(List_get(maskM, 2)), any_to_num(List_get(maskM, 3)), (any_to_num(List_get(maskM, 4)) - x0), (any_to_num(List_get(maskM, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self->_mask, _t8, _t9, NULL);
-		shown = DisplayObject_layerOf(w, h);
-		BitmapData_fillRect((BitmapData *)shown, (*area), 0);
+		_t13 = maskLayer, _t14 = as3_copy((Matrix[]){{any_to_num(List_get(maskM, 0)), any_to_num(List_get(maskM, 1)), any_to_num(List_get(maskM, 2)), any_to_num(List_get(maskM, 3)), (any_to_num(List_get(maskM, 4)) - x0), (any_to_num(List_get(maskM, 5)) - y0_)}}, sizeof(Matrix)), V_DisplayObject_renderTree(self->_mask, _t13, _t14, NULL);
+		/* kept (not twice in a frame: a recorded command still reads the pixels). A bitmap a little larger does: what */
+		/* moves under a mask changes its size by a few pixels from one picture to the next */
+		if (((key == key) && (((Number)w * h) <= DisplayObject_CACHE_MAX_PIXELS)) && (self->_clipFrame != DisplayObject_layerFrame)) {
+			if ((((self->_clipBd == NULL) || (self->_clipBd->width < w)) || (self->_clipBd->height < h)) || (((Number)self->_clipBd->width * self->_clipBd->height) > ((((Number)2 * w) * h) + 4096))) {
+				AS3_STORE_FIELD(BitmapData *, self, self->_clipBd, BitmapData_new(w, h, true, 0));
+			}
+			shown = self->_clipBd;
+			self->_clipMade = key;
+			self->_clipFrame = DisplayObject_layerFrame;
+		} else {
+			shown = DisplayObject_layerOf(w, h);
+		}
+		_t15 = (*Rectangle_alloc(0, 0, (Number)(((int64_t)w + 1)), (Number)(((int64_t)h + 1)))), BitmapData_fillRect((BitmapData *)shown, _t15, 0);
 		BitmapData_copyPixelsMasked((BitmapData *)shown, (const BitmapData *)content, (*area), (*origin), (const BitmapData *)maskLayer, (*origin), false);
+		DisplayObject__cuts -= 2;
+		DisplayObject_showClip(target, shown, x0, y0_, w, h);
+		return;
 	}
-	_t10 = target, _t11 = shown, _t12 = area, _t13 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t10, (const BitmapData *)_t11, (*_t12), (*_t13), true);
+	_t16 = target, _t17 = shown, _t18 = area, _t19 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t16, (const BitmapData *)_t17, (*_t18), (*_t19), true);
+}
+
+/* a masked picture onto the target: smoothed, which shows where the target is a stage smaller on the screen than in the */
+/* file (a picture on the CPU was drawn with gaps there, one on the GPU was not) */
+void DisplayObject_showClip(BitmapData *target, BitmapData *picture, int32_t x0, int32_t y0_, int32_t w, int32_t h)
+{
+	const BitmapData *_t1;
+	const Matrix *_t2;
+	const Rectangle *_t3;
+	_t1 = (const BitmapData *)picture, _t2 = (const Matrix *)as3_copy((Matrix[]){{1, 0, 0, 1, x0, y0_}}, sizeof(Matrix)), _t3 = (const Rectangle *)Rectangle_alloc(x0, y0_, w, h), BitmapData_draw((BitmapData *)target, _t1, _t2, NULL, NULL, _t3, true);
+}
+
+/* a number made of all that renderClipped's picture depends on (sigOf); NaN: not known */
+Number DisplayObject_clipKey(DisplayObject *self, As3List *cm, As3List *maskM, ColorTransform *ct, int32_t x0, int32_t y0_, int32_t w, int32_t h)
+{
+	bool was = false;
+	Number key = NAN;
+	bool bad = false;
+	AS3_SELF(self);
+	if ((self->scrollRect != NULL) || (DisplayObject_blendFromAbove != NULL)) {
+		return NAN;
+	}
+	was = DisplayObject_sigBad;
+	DisplayObject_sigBad = false;
+	key = V_DisplayObject_sigOf(self, ((w * 3.7) + (h * 5.3)));
+	bad = DisplayObject_sigBad;
+	DisplayObject_sigBad = was;
+	if (bad) {
+		return NAN;
+	}
+	key = DisplayObject_mixMatrix(key, cm, x0, y0_);
+	if (maskM != NULL) {
+		key = DisplayObject_mixMatrix(key, maskM, x0, y0_);
+	}
+	if (ct != NULL) {
+		key = ((((((((((((((((((((((((key * 0.97) + (ct->redMultiplier * 3.1))) * 0.97) + (ct->greenMultiplier * 4.1))) * 0.97) + (ct->blueMultiplier * 5.1))) * 0.97) + (ct->alphaMultiplier * 6.1))) * 0.97) + (ct->redOffset * 7.1))) * 0.97) + (ct->greenOffset * 8.1))) * 0.97) + (ct->blueOffset * 9.1))) * 0.97) + (ct->alphaOffset * 10.1)));
+	}
+	return key;
+	return NAN;
+}
+
+Number DisplayObject_mixMatrix(Number h, As3List *m, int32_t x0, int32_t y0_)
+{
+	return (((((((((h * 0.97) + (any_to_num(List_get(m, 0)) * 7.1)) + (any_to_num(List_get(m, 1)) * 11.3)) + (any_to_num(List_get(m, 2)) * 13.7)) + (any_to_num(List_get(m, 3)) * 17.9))) * 0.97) + (((any_to_num(List_get(m, 4)) - x0)) * 1.31)) + (((any_to_num(List_get(m, 5)) - y0_)) * 1.73));
+	return NAN;
 }
 
 /* the bounds [x0, y0, x1, y1] of the rectangle (x, y, w, h) through m */
@@ -1300,6 +1412,7 @@ As3List *DisplayObject_rectThrough(Number x, Number y, Number w, Number h, As3Li
 void DisplayObject_layersBegin(void)
 {
 	DisplayObject_layerUsed = 0;
+	DisplayObject__cuts = 0;
 	DisplayObject_layerFrame++;
 	DisplayObject_bakeBudget = DisplayObject_BAKES_PER_FRAME;
 }
@@ -1468,6 +1581,22 @@ BitmapData *DisplayObject_layerOf(int32_t w, int32_t h)
 		List_set(DisplayObject_layerPool, DisplayObject_layerUsed, any_obj(bd));
 	}
 	DisplayObject_layerUsed++;
+	return bd;
+	return NULL;
+}
+
+BitmapData *DisplayObject_cutLayer(int32_t w, int32_t h)
+{
+	BitmapData *bd = NULL;
+	bd = ((BitmapData *)any_to_obj((((int64_t)DisplayObject__cuts < (int64_t)(AS3_NN(As3List *, DisplayObject__cutPool)->length)) ? List_get(DisplayObject__cutPool, DisplayObject__cuts) : any_obj(NULL))));
+	if (((bd == NULL) || (bd->width != w)) || (bd->height != h)) {
+		if (bd != NULL) {
+			BitmapData_dispose((BitmapData *)bd);
+		}
+		bd = BitmapData_new(w, h, true, 0);
+		List_set(DisplayObject__cutPool, DisplayObject__cuts, any_obj(bd));
+	}
+	DisplayObject__cuts++;
 	return bd;
 	return NULL;
 }
@@ -1663,6 +1792,10 @@ void DisplayObject_fields(DisplayObject *self)
 	self->rotationX = 0;
 	self->rotationY = 0;
 	self->rotationZ = 0;
+	self->_clipMade = NAN;
+	self->_clipSeen = NAN;
+	self->_clipStill = 0;
+	self->_clipFrame = (-1);
 	self->_cacheMa = 0;
 	self->_cacheMb = 0;
 	self->_cacheMc = 0;
@@ -1694,5 +1827,6 @@ void DisplayObject_static_init(void)
 	DisplayObject__gCT = LIST(any_num(1), any_num(1), any_num(1), any_num(1), any_num(0), any_num(0), any_num(0), any_num(0));
 	DisplayObject_layerPool = List_new();
 	DisplayObject_bakeBudget = DisplayObject_BAKES_PER_FRAME;
+	DisplayObject__cutPool = List_new();
 	DisplayObject_IDENTITY_CT = LIST(any_num(1), any_num(1), any_num(1), any_num(1), any_num(0), any_num(0), any_num(0), any_num(0));
 }

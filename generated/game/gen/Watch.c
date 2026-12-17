@@ -48,6 +48,7 @@ static const As3GcRef Watch_gcRefs[] = {
 	{(uint16_t)offsetof(Watch, opaqueBackground), 1},
 	{(uint16_t)offsetof(Watch, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Watch, scale9Grid), 0},
+	{(uint16_t)offsetof(Watch, _clipBd), 0},
 	{(uint16_t)offsetof(Watch, _cacheBd), 0},
 	{(uint16_t)offsetof(Watch, _ct), 0},
 	{(uint16_t)offsetof(Watch, focusRect), 1},
@@ -73,7 +74,7 @@ const As3Class Watch_class = {
 	"Watch", &FlxWindow_class, NULL,
 	.gvt = &Watch_gvt,
 	.gcRefs = Watch_gcRefs,
-	.gcRefCount = 33,
+	.gcRefCount = 34,
 };
 
 Watch *Watch_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)

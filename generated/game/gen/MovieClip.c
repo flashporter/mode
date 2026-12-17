@@ -48,6 +48,7 @@ static const As3GcRef MovieClip_gcRefs[] = {
 	{(uint16_t)offsetof(MovieClip, opaqueBackground), 1},
 	{(uint16_t)offsetof(MovieClip, accessibilityProperties), 1},
 	{(uint16_t)offsetof(MovieClip, scale9Grid), 0},
+	{(uint16_t)offsetof(MovieClip, _clipBd), 0},
 	{(uint16_t)offsetof(MovieClip, _cacheBd), 0},
 	{(uint16_t)offsetof(MovieClip, _ct), 0},
 	{(uint16_t)offsetof(MovieClip, focusRect), 1},
@@ -68,7 +69,7 @@ const As3Class MovieClip_class = {
 	"MovieClip", &Sprite_class, (void *(*)(void))MovieClip_new,
 	.gvt = &MovieClip_gvt,
 	.gcRefs = MovieClip_gcRefs,
-	.gcRefCount = 29,
+	.gcRefCount = 30,
 };
 
 MovieClip *MovieClip_new(void)
@@ -153,7 +154,8 @@ void MovieClip_setSwfQuiet(MovieClip *self, bool quiet)
 Number MovieClip_sigOf(MovieClip *self, Number h)
 {
 	AS3_SELF(self);
-	h = ((h * 0.97) + (self->_frame * 13.7));
+	/* (not the frame's number: what a frame shows is the children. A clip that plays on and shows the same, GROW CUBE's */
+	/* dragon, was another picture every frame) */
 	if (!self->_swfQuiet) {
 		return SUPER(Sprite_sigOf((Sprite *)self, h));
 	}
@@ -161,9 +163,22 @@ Number MovieClip_sigOf(MovieClip *self, Number h)
 		DisplayObject_sigBad = true;
 		return h;
 	}
+	/* pictures put there by the timeline and nothing else: the number stands for all of them (GROW CUBE: the walk over */
+	/* 800 bricks and what is in them was 15% of a frame) */
+	if ((self->_swfLook != 0) && (DisplayObjectContainer_get_numChildren((DisplayObjectContainer *)self) == self->_swfCount)) {
+		return DisplayObject_sigBase((DisplayObject *)self, ((h * 0.97) + self->_swfLook));
+	}
 	h = DisplayObject_sigBase((DisplayObject *)self, ((h * 0.97) + (DisplayObjectContainer_get_numChildren((DisplayObjectContainer *)self) * 1.9)));
 	return (DisplayObject_sigBad ? h : DisplayObjectContainer_sigChildren((DisplayObjectContainer *)self, h));
 	return NAN;
+}
+
+/* SwfClip.show: what the clip shows from now on */
+void MovieClip_setSwfLook(MovieClip *self, Number look, int32_t count)
+{
+	AS3_SELF(self);
+	self->_swfLook = look;
+	self->_swfCount = count;
 }
 
 /* SwfClip.draw: a clip that stays still is drawn as one picture (true: it drew itself) */
@@ -197,8 +212,28 @@ void MovieClip_entered(MovieClip *self, int32_t from)
 
 void MovieClip_runFrameScripts(void)
 {
+	/* Flash Player: an error a frame script does not catch ends that script only, as a listener's (EventDispatcher). */
+	/* GROW CUBE's sound menu opened with the sound off: its frame 1 goes to frame 7 and then asks for a button of */
+	/* frame 1 (#1009). The game ended there (a person's play, 2026-12-17) */
 	while ((int64_t)(AS3_NN(As3List *, MovieClip__due)->length) > (int64_t)0) {
-		any_callv(as3_as_value(List_shift(AS3_NN(As3List *, MovieClip__due)), any_class(&As3Closure_class)), 0, NULL);
+		{
+			As3Try _try1;
+			bool _try1_pass = false;
+			as3_try_enter(&_try1);
+			if (setjmp(_try1.jb) == 0) {
+				any_callv(as3_as_value(List_shift(AS3_NN(As3List *, MovieClip__due)), any_class(&As3Closure_class)), 0, NULL);
+				as3_try_leave();
+			}
+			else if (true) {
+				Any err = _try1.error;
+				(void)err;
+				NativeError_uncaught(err);
+			}
+			else
+				_try1_pass = true; /* no catch for this error: on to the next try, after finally */
+			if (_try1_pass)
+				as3_throw(_try1.error);
+		}
 	}
 }
 
@@ -453,6 +488,8 @@ void MovieClip_fields(MovieClip *self)
 	self->_swfShow = ANY_NULL;
 	self->_swfDraw = ANY_NULL;
 	self->_swfQuiet = false;
+	self->_swfLook = 0;
+	self->_swfCount = 0;
 	self->_scripts = ANY_NULL;
 	self->currentScene = ANY_NULL;
 	AS3_STORE_FIELD(As3List *, self, self->scenes, List_new());

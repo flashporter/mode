@@ -151,10 +151,10 @@ classes not linked (nothing the document classes reach names them; the Flash com
   pkgvar__scratch
 
 class lookups by a name made at run time (a class only such a name reaches is not linked above, as the Flash compiler does; one the original SWF had: port.json "translated": {"keep": [names]}): 4
-  FlxG.as:278: _game._requestedState = new (FlxU.getClass(FlxU.getClassName(_game._state,false)))();
-  FlxU.as:295: static public function getClass(Name:String):Class
-  FlxU.as:297: return getDefinitionByName(Name) as Class;
-  FlxPreloader.as:126: var mainClass:Class = Class(getDefinitionByName(className));
+  FlxG.as:469: _game._requestedState = new (FlxU.getClass(FlxU.getClassName(_game._state,false)))();
+  FlxU.as:467: static public function getClass(Name:String):Class
+  FlxU.as:469: return getDefinitionByName(Name) as Class;
+  FlxPreloader.as:154: var mainClass:Class = Class(getDefinitionByName(className));
 
 classes that crashed the tool: 0
 
