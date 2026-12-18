@@ -63,7 +63,7 @@ static bool Mode_hidden(FlxSprite *self)
 	return false;
 }
 
-/* as2c-base: f009aff710e7 */
+/* as2c-base: a633139d9842 */
 void FlxSprite_draw(FlxSprite *self)
 {
 	if (Mode_hidden(self)) {
