@@ -82,12 +82,12 @@ const char *FrameRecord_save(FrameRecord *self)
 	output = AS3_CAT(as3_num_str(self->frame), "k");
 	if (self->keys != NULL) {
 		i = 0;
-		l = AS3_NN(As3List *, self->keys)->length;
+		l = List_length(AS3_NN(As3List *, self->keys));
 		while (i < l) {
 			if ((int64_t)i > (int64_t)0) {
 				output = AS3_CAT_OWN(&output_own, output, ",");
 			}
-			object = (_t1 = self->keys, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
+			object = (_t1 = self->keys, _t2 = i++, List_getU(_t1, _t2));
 			output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_get_site(&_dx1, NULL, object, "code")), ":", any_to_str(dyn_get_site(&_dx2, NULL, object, "value"))));
 		}
 	}
@@ -132,10 +132,10 @@ FrameRecord *FrameRecord_load(FrameRecord *self, const char *Data)
 		array = as3_str_split(AS3_NN(const char *, keyData), ",", 0x7fffffff);
 		/* go through each data pair and enter it into this frame's key state */
 		i = 0;
-		l = AS3_NN(As3List *, array)->length;
+		l = List_length(AS3_NN(As3List *, array));
 		while (i < l) {
-			keyPair = ((As3List *)any_to_obj(dyn_callv_site(&_dx4, NULL, (any_as_prim((_t1 = array, _t2 = i++, List_get(_t1, (int32_t)(_t2))), 's')), "split", 1, (Any[]){any_str(":")})));
-			if ((int64_t)(AS3_NN(As3List *, keyPair)->length) == (int64_t)2) {
+			keyPair = ((As3List *)any_to_obj(dyn_callv_site(&_dx4, NULL, (any_as_prim((_t1 = array, _t2 = i++, List_getU(_t1, _t2)), 's')), "split", 1, (Any[]){any_str(":")})));
+			if ((int64_t)(List_length(AS3_NN(As3List *, keyPair))) == (int64_t)2) {
 				if (self->keys == NULL) {
 					AS3_STORE_FIELD(As3List *, self, self->keys, List_new());
 				}
@@ -146,7 +146,7 @@ FrameRecord *FrameRecord_load(FrameRecord *self, const char *Data)
 	/* mouse data is just 4 integers, easy peezy */
 	if (as3_strlen(AS3_NN(const char *, mouseData)) > 0) {
 		array = as3_str_split(AS3_NN(const char *, mouseData), ",", 0x7fffffff);
-		if ((int64_t)(AS3_NN(As3List *, array)->length) >= (int64_t)4) {
+		if ((int64_t)(List_length(AS3_NN(As3List *, array))) >= (int64_t)4) {
 			AS3_STORE_FIELD(MouseRecord *, self, self->mouse, (_t4 = AS3_INT(any_to_num(any_as_prim(List_get(array, 0), 's'))), _t5 = AS3_INT(any_to_num(any_as_prim(List_get(array, 1), 's'))), _t6 = AS3_INT(any_to_num(any_as_prim(List_get(array, 2), 's'))), MouseRecord_new(_t4, _t5, _t6, AS3_INT(any_to_num(any_as_prim(List_get(array, 3), 's'))))));
 		}
 	}

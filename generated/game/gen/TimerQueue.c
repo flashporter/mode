@@ -49,7 +49,7 @@ uint32_t TimerQueue_add(Any fn, Number delay, As3List *args, bool repeats)
 void TimerQueue_remove(uint32_t id)
 {
 	int32_t i = 0;
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, TimerQueue__entries)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, TimerQueue__entries))); i++) {
 		if (any_eq(dyn_index_in(&TimerQueue_class, List_get(TimerQueue__entries, i), any_num(0)), any_num(id))) {
 			List_spliceDrop(AS3_NN(As3List *, TimerQueue__entries), i, 1, NULL);
 			return;
@@ -68,13 +68,13 @@ void TimerQueue_tick(void)
 	As3List *_t3;
 	int32_t _t4;
 	Number _t5;
-	if ((int64_t)(AS3_NN(As3List *, TimerQueue__entries)->length) == (int64_t)0) {
+	if ((int64_t)(List_length(AS3_NN(As3List *, TimerQueue__entries))) == (int64_t)0) {
 		return;
 	}
 	/* no Array every frame for nothing (Snailiad: 16 500 of 16 580 ticks, audit 2026-11-26) */
 	now = as3_getTimer();
 	due = NULL;
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, TimerQueue__entries)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, TimerQueue__entries))); i++) {
 		if (any_to_num(dyn_index_in(&TimerQueue_class, List_get(TimerQueue__entries, i), any_num(4))) <= now) {
 			due = List_new();
 			break;
@@ -83,12 +83,12 @@ void TimerQueue_tick(void)
 	if (due == NULL) {
 		return;
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, TimerQueue__entries)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, TimerQueue__entries))); i++) {
 		if (any_to_num(dyn_index_in(&TimerQueue_class, List_get(TimerQueue__entries, i), any_num(4))) <= now) {
 			List_push(AS3_NN(As3List *, due), List_get(TimerQueue__entries, i));
 		}
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, due)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, due))); i++) {
 		e = ((As3List *)List_getObj(due, i));
 		if (List_indexOf(AS3_NN(As3List *, TimerQueue__entries), any_obj(e)) < 0) {
 			continue;

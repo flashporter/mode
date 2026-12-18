@@ -1,6 +1,8 @@
 /* Date.as (translated by as2c: do not edit, fix the tool) */
 #include "../game.h"
 
+static As3DynSite _dx1; /* a dynamic access's site */
+
 Number Date_MS_PER_DAY = 86400000;
 As3List *Date_DAYS;
 As3List *Date_MONTHS;
@@ -272,15 +274,27 @@ Number Date_parse(const char *s)
 	Number h = NAN;
 	Number mi = NAN;
 	Number se = NAN;
+	int32_t half = 0;
 	int32_t i = 0;
 	const char *w = NULL;
-	int32_t mon = 0;
 	As3List *p = NULL;
+	bool allNumbers = false;
+	int32_t j = 0;
+	Number num = NAN;
+	const char *up = NULL;
+	const char *z = NULL;
+	const char *sign = NULL;
+	const char *digits = NULL;
+	Number zn = NAN;
+	const char *name = NULL;
+	int32_t mon = 0;
 	Number _t1;
 	Number _t2;
 	Number _t3;
 	Number _t4;
 	Number _t5;
+	Number _t6;
+	Number _t7;
 	/* ISO 8601 too: "YYYY-MM-DD", "YYYY-MM-DDThh:mm[:ss[.mmm]]", a "Z" or +hh:mm / -hh:mm zone */
 	if (((as3_strlen(AS3_NN(const char *, s)) >= 10) && as3_streq(as3_str_charAt(AS3_NN(const char *, s), 4), "-")) && as3_streq(as3_str_charAt(AS3_NN(const char *, s), 7), "-")) {
 		yy = as3_str_num(as3_str_substring(AS3_NN(const char *, s), 0, 4));
@@ -303,62 +317,140 @@ Number Date_parse(const char *s)
 			timePart = ((zoneAt >= 0) ? as3_str_substring(AS3_NN(const char *, rest), 0, zoneAt) : rest);
 			if ((zoneAt >= 0) && !as3_streq(as3_str_charAt(AS3_NN(const char *, rest), zoneAt), "Z")) {
 				zp = as3_split_nums(any_str(as3_str_substring(AS3_NN(const char *, rest), (Number)(((int64_t)zoneAt + 1)), 0x7fffffff)), ":", &Date_class);
-				zone = (_t2 = ((_t1 = (any_to_num(List_get(zp, 0)) * 60), (_t1 + ((((int64_t)(AS3_NN(As3List *, zp)->length) > (int64_t)1) ? any_to_num(List_get(zp, 1)) : 0))))), (_t2 * ((as3_streq(as3_str_charAt(AS3_NN(const char *, rest), zoneAt), "-") ? (-1) : 1))));
+				zone = (_t2 = ((_t1 = (any_to_num(List_get(zp, 0)) * 60), (_t1 + ((((int64_t)(List_length(AS3_NN(As3List *, zp))) > (int64_t)1) ? any_to_num(List_get(zp, 1)) : 0))))), (_t2 * ((as3_streq(as3_str_charAt(AS3_NN(const char *, rest), zoneAt), "-") ? (-1) : 1))));
 			}
 			tp = as3_split_nums(any_str(timePart), ":", &Date_class);
 			hh = any_to_num(List_get(tp, 0));
-			mm = (((int64_t)(AS3_NN(As3List *, tp)->length) > (int64_t)1) ? any_to_num(List_get(tp, 1)) : 0);
-			ss = (((int64_t)(AS3_NN(As3List *, tp)->length) > (int64_t)2) ? any_to_num(List_get(tp, 2)) : 0);
+			mm = (((int64_t)(List_length(AS3_NN(As3List *, tp))) > (int64_t)1) ? any_to_num(List_get(tp, 1)) : 0);
+			ss = (((int64_t)(List_length(AS3_NN(As3List *, tp))) > (int64_t)2) ? any_to_num(List_get(tp, 2)) : 0);
 			ms = Math_round((((_t3 = ss, (_t3 - as3_floor(ss)))) * 1000));
 			ss = as3_floor(ss);
 		}
 		return Date_timeClip(((_t4 = Date_makeDay(yy, mo, dd), Date_makeDate(_t4, Date_makeTime(hh, mm, ss, ms))) - (zone * 60000)));
 	}
-	words = as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, s), ",", 0x7fffffff)), " ")), "  ", 0x7fffffff)), " ")), " ", 0x7fffffff);
+	/* the other form, as Flash reads it (Ruffle's avm2/date_parse): words in any order. A month's name */
+	/* (a later one wins), a day's name (left out), a day and a year (the first number up to 31 is the day, */
+	/* a year under 100 is 19xx), "h:m[:s]", "m/d/y" or "y/m/d" (or "Apr/03/1988"), AM / PM, and */
+	/* "GMT" or "UTC" with a zone "+hhmm" / "-hhmm" (the time is then that zone's). Any other word, a second */
+	/* day, year, time or zone, or no month, day or year: NaN. The zone was left out, "77" was the year */
+	/* 77, and a word such as "random" was skipped */
+	words = as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, s), ",", 0x7fffffff)), " ")), "\t", 0x7fffffff)), " ")), " ", 0x7fffffff);
 	y = NAN;
 	m = NAN;
 	d = NAN;
-	h = 0;
+	h = NAN;
 	mi = 0;
 	se = 0;
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, words)->length); i++) {
+	zone = NAN;
+	half = 0;
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, words))); i++) {
 		w = any_coerce_str(List_get(words, i));
 		if (as3_strlen(AS3_NN(const char *, w)) == 0) {
 			continue;
 		}
-		mon = List_indexOf(AS3_NN(As3List *, Date_MONTHS), any_str(as3_str_substr(AS3_NN(const char *, w), 0, 3)));
-		if (((mon >= 0) && (as3_strlen(AS3_NN(const char *, w)) >= 3)) && isnan((Number)(as3_str_num(w)))) {
-			m = mon;
-		} else if (as3_str_indexOf(AS3_NN(const char *, w), "/", 0) > 0) {
+		if (as3_str_indexOf(AS3_NN(const char *, w), "/", 0) > 0) {
 			p = as3_str_split(AS3_NN(const char *, w), "/", 0x7fffffff);
-			if ((int64_t)(AS3_NN(As3List *, p)->length) == (int64_t)3) {
-				if (any_to_num(List_get(p, 0)) > 31) {
-					y = any_to_num(List_get(p, 0));
-					m = (any_to_num(List_get(p, 1)) - 1);
-					d = any_to_num(List_get(p, 2));
-				} else {
-					m = (any_to_num(List_get(p, 0)) - 1);
-					d = any_to_num(List_get(p, 1));
-					y = any_to_num(List_get(p, 2));
+			allNumbers = true;
+			for (j = 0; (int64_t)j < (int64_t)(List_length(AS3_NN(As3List *, p))); j++) {
+				if (any_eq(dyn_get_site(&_dx1, &Date_class, List_get(p, j), "length"), any_num(0)) || isnan((Number)(any_to_num(List_get(p, j))))) {
+					allNumbers = false;
 				}
 			}
-		} else if (as3_str_indexOf(AS3_NN(const char *, w), ":", 0) > 0) {
+			if (!allNumbers) {
+				/* "Apr/03/1988": its parts are words */
+				for (_t5 = ((int64_t)(List_length(AS3_NN(As3List *, p))) - 1), j = AS3_INT(_t5), _t5; j >= 0; j--) {
+					List_spliceDrop(AS3_NN(As3List *, words), (int32_t)(uint32_t)(((int64_t)i + 1)), 0, LIST(List_get(p, j)));
+				}
+				continue;
+			}
+			if ((((int64_t)(List_length(AS3_NN(As3List *, p))) != (int64_t)3) || !(isnan((Number)y))) || !(isnan((Number)d))) {
+				return NAN;
+			}
+			if (any_to_num(List_get(p, 0)) > 31) {
+				y = any_to_num(List_get(p, 0));
+				m = (any_to_num(List_get(p, 1)) - 1);
+				d = any_to_num(List_get(p, 2));
+			} else {
+				m = (any_to_num(List_get(p, 0)) - 1);
+				d = any_to_num(List_get(p, 1));
+				y = any_to_num(List_get(p, 2));
+			}
+			continue;
+		}
+		if (as3_str_indexOf(AS3_NN(const char *, w), ":", 0) > 0) {
+			if (!(isnan((Number)h))) {
+				return NAN;
+			}
 			tp = as3_split_nums(any_str(w), ":", &Date_class);
 			h = any_to_num(List_get(tp, 0));
 			mi = any_to_num(List_get(tp, 1));
-			se = (((int64_t)(AS3_NN(As3List *, tp)->length) > (int64_t)2) ? any_to_num(List_get(tp, 2)) : 0);
-		} else if (!(isnan((Number)(as3_str_num(w))))) {
-			if (isnan((Number)d) && (as3_str_num(w) <= 31)) {
-				d = as3_str_num(w);
-			} else {
-				y = as3_str_num(w);
+			se = (((int64_t)(List_length(AS3_NN(As3List *, tp))) > (int64_t)2) ? any_to_num(List_get(tp, 2)) : 0);
+			if (((((int64_t)(List_length(AS3_NN(As3List *, tp))) > (int64_t)3) || isnan((Number)h)) || isnan((Number)mi)) || isnan((Number)se)) {
+				return NAN;
 			}
+			continue;
 		}
+		num = as3_str_num(w);
+		if (!(isnan((Number)num))) {
+			if (isnan((Number)d) && (num <= 31)) {
+				d = num;
+			} else if (isnan((Number)y)) {
+				y = num;
+			} else {
+				return NAN;
+			}
+			continue;
+		}
+		up = as3_str_toUpperCase(AS3_NN(const char *, w));
+		if (as3_streq(as3_str_substr(AS3_NN(const char *, up), 0, 3), "GMT") || as3_streq(as3_str_substr(AS3_NN(const char *, up), 0, 3), "UTC")) {
+			if (!(isnan((Number)zone))) {
+				return NAN;
+			}
+			z = as3_str_substring(AS3_NN(const char *, w), 3, 0x7fffffff);
+			if (as3_strlen(AS3_NN(const char *, z)) == 0) {
+				zone = 0;
+			} else {
+				sign = as3_str_charAt(AS3_NN(const char *, z), 0);
+				digits = List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, as3_str_substring(AS3_NN(const char *, z), 1, 0x7fffffff)), ":", 0x7fffffff)), "");
+				if (((((!as3_streq(sign, "+") && !as3_streq(sign, "-"))) || (as3_strlen(AS3_NN(const char *, digits)) == 0)) || (as3_strlen(AS3_NN(const char *, digits)) > 4)) || isnan((Number)(as3_str_num(digits)))) {
+					return NAN;
+				}
+				zn = as3_str_num(digits);
+				zone = ((((as3_strlen(AS3_NN(const char *, digits)) <= 2) ? (zn * 60) : ((as3_floor(((Number)zn / 100)) * 60) + as3_mod(zn, 100)))) * ((as3_streq(sign, "-") ? (-1) : 1)));
+			}
+			continue;
+		}
+		if (as3_streq(up, "AM") || as3_streq(up, "PM")) {
+			half = (as3_streq(up, "AM") ? 1 : 2);
+			continue;
+		}
+		name = AS3_CAT(as3_str_charAt(AS3_NN(const char *, up), 0), as3_str_toLowerCase(AS3_NN(const char *, as3_str_substr(AS3_NN(const char *, w), 1, 2))));
+		mon = List_indexOf(AS3_NN(As3List *, Date_MONTHS), any_str(name));
+		if (mon >= 0) {
+			m = mon;
+			continue;
+		}
+		if (List_indexOf(AS3_NN(As3List *, Date_DAYS), any_str(name)) >= 0) {
+			continue;
+		}
+		return NAN;
 	}
 	if ((isnan((Number)y) || isnan((Number)m)) || isnan((Number)d)) {
 		return NAN;
 	}
-	return Date_timeClip((_t5 = Date_makeDay(y, m, d), Date_makeDate(_t5, Date_makeTime(h, mi, se, 0))));
+	if ((y >= 0) && (y < 100)) {
+		y += 1900;
+	}
+	if (isnan((Number)h)) {
+		h = 0;
+	}
+	if (half != 0) {
+		if ((h < 1) || (h > 12)) {
+			return NAN;
+		}
+		h = (as3_mod(h, 12) + (((half == 2) ? 12 : 0)));
+	}
+	return Date_timeClip((_t7 = (_t6 = Date_makeDay(y, m, d), Date_makeDate(_t6, Date_makeTime(h, mi, se, 0))), (_t7 - ((isnan((Number)zone) ? 0 : (zone * 60000))))));
 	return NAN;
 }
 
@@ -888,7 +980,7 @@ const char *Date_toDateString(Date *self)
 	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
-	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)));
+	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_getN(_t1, _t2))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_getN(_t3, _t4))), " ", as3_num_str(Date_getDate((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)));
 	return NULL;
 }
 
@@ -902,7 +994,7 @@ const char *Date_toString(Date *self)
 	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
-	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " GMT+0000 ", as3_num_str(Date_getFullYear((Date *)self)));
+	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_getN(_t1, _t2))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_getN(_t3, _t4))), " ", as3_num_str(Date_getDate((Date *)self)), " ", Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " GMT+0000 ", as3_num_str(Date_getFullYear((Date *)self)));
 	return NULL;
 }
 
@@ -916,7 +1008,7 @@ const char *Date_toUTCString(Date *self)
 	if (isnan((Number)self->_t)) {
 		return "Invalid Date";
 	}
-	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_get(_t1, AS3_INT(_t2)))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_get(_t3, AS3_INT(_t4)))), " ", as3_num_str(Date_getDate((Date *)self)), " ", Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)), " UTC");
+	return AS3_CAT(any_to_str((_t1 = Date_DAYS, _t2 = Date_getDay((Date *)self), List_getN(_t1, _t2))), " ", any_to_str((_t3 = Date_MONTHS, _t4 = Date_getMonth((Date *)self), List_getN(_t3, _t4))), " ", as3_num_str(Date_getDate((Date *)self)), " ", Date_two(Date_getHours((Date *)self)), ":", Date_two(Date_getMinutes((Date *)self)), ":", Date_two(Date_getSeconds((Date *)self)), " ", as3_num_str(Date_getFullYear((Date *)self)), " UTC");
 	return NULL;
 }
 

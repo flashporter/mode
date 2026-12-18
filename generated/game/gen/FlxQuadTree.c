@@ -201,7 +201,7 @@ void FlxQuadTree_add(FlxQuadTree *self, FlxBasic *ObjectOrGroup, uint32_t List)
 		members = AS3_NN(FlxGroup *, (AS3_AS((void *)ObjectOrGroup, FlxGroup)))->members;
 		l = AS3_UINT(AS3_NN(FlxGroup *, (AS3_AS((void *)ObjectOrGroup, FlxGroup)))->length);
 		while (i < l) {
-			basic = AS3_AS(any_to_inst((_t1 = members, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxBasic);
+			basic = AS3_AS(any_to_inst((_t1 = members, _t2 = i++, List_getU(_t1, _t2))), FlxBasic);
 			if (((basic != NULL)) && AS3_NN(FlxBasic *, basic)->exists) {
 				if (as3_is((void *)basic, &FlxGroup_class)) {
 					FlxQuadTree_add((FlxQuadTree *)self, basic, List);

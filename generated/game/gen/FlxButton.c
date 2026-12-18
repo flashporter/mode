@@ -236,10 +236,10 @@ void FlxButton_updateButton(FlxButton *self)
 			AS3_STORE_FIELD(As3List *, self, self->cameras, FlxG_cameras);
 		}
 		i = 0;
-		l = AS3_NN(As3List *, self->cameras)->length;
+		l = List_length(AS3_NN(As3List *, self->cameras));
 		offAll = true;
 		while (i < l) {
-			camera = AS3_AS(any_to_inst((_t1 = self->cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera);
+			camera = AS3_AS(any_to_inst((_t1 = self->cameras, _t2 = i++, List_getU(_t1, _t2))), FlxCamera);
 			Mouse_getWorldPosition((Mouse *)FlxG_mouse, camera, self->_point);
 			if (V_FlxObject_overlapsPoint(self, self->_point, true, camera)) {
 				offAll = false;

@@ -209,11 +209,11 @@ As3List *FlxG_shuffle(As3List *Objects, uint32_t HowManyTimes)
 	Any object = ANY_NULL;
 	i = 0;
 	while (i < HowManyTimes) {
-		index1 = AS3_UINT((FlxG_random() * AS3_NN(As3List *, Objects)->length));
-		index2 = AS3_UINT((FlxG_random() * AS3_NN(As3List *, Objects)->length));
-		object = List_get(Objects, (int32_t)(index2));
-		List_set(Objects, (int32_t)(index2), List_get(Objects, (int32_t)(index1)));
-		List_set(Objects, (int32_t)(index1), object);
+		index1 = AS3_UINT((FlxG_random() * List_length(AS3_NN(As3List *, Objects))));
+		index2 = AS3_UINT((FlxG_random() * List_length(AS3_NN(As3List *, Objects))));
+		object = List_getU(Objects, index2);
+		List_setU(Objects, index2, List_getU(Objects, index1));
+		List_setU(Objects, index1, object);
 		i++;
 	}
 	return Objects;
@@ -240,11 +240,11 @@ Any FlxG_getRandom(As3List *Objects, uint32_t StartIndex, uint32_t Length)
 	int64_t _t3;
 	if (Objects != NULL) {
 		l = Length;
-		if ((((int64_t)l == (int64_t)0)) || (((int64_t)l > (int64_t)((int64_t)(AS3_NN(As3List *, Objects)->length) - StartIndex)))) {
-			l = (uint32_t)(((int64_t)(AS3_NN(As3List *, Objects)->length) - StartIndex));
+		if ((((int64_t)l == (int64_t)0)) || (((int64_t)l > (int64_t)((int64_t)(List_length(AS3_NN(As3List *, Objects))) - StartIndex)))) {
+			l = (uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, Objects))) - StartIndex));
 		}
 		if ((int64_t)l > (int64_t)0) {
-			return (_t1 = Objects, _t3 = (_t2 = StartIndex, ((int64_t)_t2 + (AS3_UINT((FlxG_random() * l))))), List_get(_t1, (int32_t)(uint32_t)(_t3)));
+			return (_t1 = Objects, _t3 = (_t2 = StartIndex, ((int64_t)_t2 + (AS3_UINT((FlxG_random() * l))))), List_getN(_t1, (Number)(_t3)));
 		}
 	}
 	return any_obj(NULL);
@@ -489,9 +489,9 @@ void FlxG_destroySounds(bool ForceDestroy)
 		FlxG_music = NULL;
 	}
 	i = 0;
-	l = AS3_NN(As3List *, AS3_NN(FlxGroup *, FlxG_sounds)->members)->length;
+	l = List_length(AS3_NN(As3List *, AS3_NN(FlxGroup *, FlxG_sounds)->members));
 	while (i < l) {
-		sound = AS3_AS(any_to_inst((_t1 = AS3_NN(FlxGroup *, FlxG_sounds)->members, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxSound);
+		sound = AS3_AS(any_to_inst((_t1 = AS3_NN(FlxGroup *, FlxG_sounds)->members, _t2 = i++, List_getU(_t1, _t2))), FlxSound);
 		if (((sound != NULL)) && ((ForceDestroy || !(AS3_NN(FlxSound *, sound)->survive)))) {
 			V_FlxBasic_destroy(sound);
 		}
@@ -527,7 +527,7 @@ void FlxG_pauseSounds(void)
 	i = 0;
 	l = AS3_UINT(AS3_NN(FlxGroup *, FlxG_sounds)->length);
 	while (i < l) {
-		sound = AS3_AS(any_to_inst((_t1 = AS3_NN(FlxGroup *, FlxG_sounds)->members, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxSound);
+		sound = AS3_AS(any_to_inst((_t1 = AS3_NN(FlxGroup *, FlxG_sounds)->members, _t2 = i++, List_getU(_t1, _t2))), FlxSound);
 		if ((((sound != NULL)) && AS3_NN(FlxSound *, sound)->exists) && AS3_NN(FlxSound *, sound)->active) {
 			FlxSound_pause((FlxSound *)sound);
 		}
@@ -550,7 +550,7 @@ void FlxG_resumeSounds(void)
 	i = 0;
 	l = AS3_UINT(AS3_NN(FlxGroup *, FlxG_sounds)->length);
 	while (i < l) {
-		sound = AS3_AS(any_to_inst((_t1 = AS3_NN(FlxGroup *, FlxG_sounds)->members, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxSound);
+		sound = AS3_AS(any_to_inst((_t1 = AS3_NN(FlxGroup *, FlxG_sounds)->members, _t2 = i++, List_getU(_t1, _t2))), FlxSound);
 		if (((sound != NULL)) && AS3_NN(FlxSound *, sound)->exists) {
 			FlxSound_resume((FlxSound *)sound);
 		}
@@ -786,9 +786,9 @@ void FlxG_resetCameras(FlxCamera *NewCamera)
 	uint32_t _t2;
 	const void *_t3;
 	i = 0;
-	l = AS3_NN(As3List *, FlxG_cameras)->length;
+	l = List_length(AS3_NN(As3List *, FlxG_cameras));
 	while (i < l) {
-		cam = AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera);
+		cam = AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_getU(_t1, _t2))), FlxCamera);
 		DisplayObjectContainer_removeChild((DisplayObjectContainer *)FlxG__game, (DisplayObject *)AS3_NN(FlxCamera *, cam)->_flashSprite);
 		V_FlxBasic_destroy(cam);
 	}
@@ -814,9 +814,9 @@ void FlxG_flash(uint32_t Color, Number Duration, Any OnComplete, bool Force)
 	As3List *_t1;
 	uint32_t _t2;
 	i = 0;
-	l = AS3_NN(As3List *, FlxG_cameras)->length;
+	l = List_length(AS3_NN(As3List *, FlxG_cameras));
 	while (i < l) {
-		FlxCamera_flash((FlxCamera *)(AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera)), Color, Duration, OnComplete, Force);
+		FlxCamera_flash((FlxCamera *)(AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_getU(_t1, _t2))), FlxCamera)), Color, Duration, OnComplete, Force);
 	}
 }
 
@@ -835,9 +835,9 @@ void FlxG_fade(uint32_t Color, Number Duration, Any OnComplete, bool Force)
 	As3List *_t1;
 	uint32_t _t2;
 	i = 0;
-	l = AS3_NN(As3List *, FlxG_cameras)->length;
+	l = List_length(AS3_NN(As3List *, FlxG_cameras));
 	while (i < l) {
-		FlxCamera_fade((FlxCamera *)(AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera)), Color, Duration, OnComplete, Force);
+		FlxCamera_fade((FlxCamera *)(AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_getU(_t1, _t2))), FlxCamera)), Color, Duration, OnComplete, Force);
 	}
 }
 
@@ -857,9 +857,9 @@ void FlxG_shake(Number Intensity, Number Duration, Any OnComplete, bool Force, u
 	As3List *_t1;
 	uint32_t _t2;
 	i = 0;
-	l = AS3_NN(As3List *, FlxG_cameras)->length;
+	l = List_length(AS3_NN(As3List *, FlxG_cameras));
 	while (i < l) {
-		FlxCamera_shake((FlxCamera *)(AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera)), Intensity, Duration, OnComplete, Force, Direction);
+		FlxCamera_shake((FlxCamera *)(AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_getU(_t1, _t2))), FlxCamera)), Intensity, Duration, OnComplete, Force, Direction);
 	}
 }
 
@@ -885,9 +885,9 @@ void FlxG_set_bgColor(uint32_t Color)
 	As3List *_t1;
 	uint32_t _t2;
 	i = 0;
-	l = AS3_NN(As3List *, FlxG_cameras)->length;
+	l = List_length(AS3_NN(As3List *, FlxG_cameras));
 	while (i < l) {
-		AS3_NN(FlxCamera *, (AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera)))->bgColor = Color;
+		AS3_NN(FlxCamera *, (AS3_AS(any_to_inst((_t1 = FlxG_cameras, _t2 = i++, List_getU(_t1, _t2))), FlxCamera)))->bgColor = Color;
 	}
 }
 
@@ -965,9 +965,9 @@ FlxBasic *FlxG_addPlugin(FlxBasic *Plugin)
 	/* Don't add repeats */
 	pluginList = FlxG_plugins;
 	i = 0;
-	l = AS3_NN(As3List *, pluginList)->length;
+	l = List_length(AS3_NN(As3List *, pluginList));
 	while (i < l) {
-		if (as3_streq(any_to_str((_t1 = pluginList, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxBasic_toString((FlxBasic *)Plugin))) {
+		if (as3_streq(any_to_str((_t1 = pluginList, _t2 = i++, List_getU(_t1, _t2))), FlxBasic_toString((FlxBasic *)Plugin))) {
 			return Plugin;
 		}
 	}
@@ -991,10 +991,10 @@ FlxBasic *FlxG_getPlugin(const void *ClassType)
 	uint32_t l = 0;
 	pluginList = FlxG_plugins;
 	i = 0;
-	l = AS3_NN(As3List *, pluginList)->length;
+	l = List_length(AS3_NN(As3List *, pluginList));
 	while (i < l) {
-		if (as3_is_value(List_get(pluginList, (int32_t)(i)), any_classref(ClassType))) {
-			return AS3_ITEM_TO(FlxBasic *, List_get(FlxG_plugins, (int32_t)(i)), List_getObj(FlxG_plugins, (int32_t)(i)), &FlxBasic_class);
+		if (as3_is_value(List_getU(pluginList, i), any_classref(ClassType))) {
+			return AS3_ANY_TO(FlxBasic *, List_getU(FlxG_plugins, i), &FlxBasic_class);
 		}
 		i++;
 	}
@@ -1015,7 +1015,7 @@ FlxBasic *FlxG_removePlugin(FlxBasic *Plugin)
 	int32_t i = 0;
 	/* Don't add repeats */
 	pluginList = FlxG_plugins;
-	i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, pluginList)->length) - 1));
+	i = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, pluginList))) - 1));
 	while (i >= 0) {
 		if (any_eq(List_get(pluginList, i), any_obj(Plugin))) {
 			List_spliceDrop(AS3_NN(As3List *, pluginList), i, 1, NULL);
@@ -1041,7 +1041,7 @@ bool FlxG_removePluginType(const void *ClassType)
 	/* Don't add repeats */
 	results = false;
 	pluginList = FlxG_plugins;
-	i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, pluginList)->length) - 1));
+	i = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, pluginList))) - 1));
 	while (i >= 0) {
 		if (as3_is_value(List_get(pluginList, i), any_classref(ClassType))) {
 			List_spliceDrop(AS3_NN(As3List *, pluginList), i, 1, NULL);
@@ -1143,9 +1143,9 @@ void FlxG_lockCameras(void)
 	uint32_t _t2;
 	cams = FlxG_cameras;
 	i = 0;
-	l = AS3_NN(As3List *, cams)->length;
+	l = List_length(AS3_NN(As3List *, cams));
 	while (i < l) {
-		cam = AS3_AS(any_to_inst((_t1 = cams, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera);
+		cam = AS3_AS(any_to_inst((_t1 = cams, _t2 = i++, List_getU(_t1, _t2))), FlxCamera);
 		if ((((cam == NULL)) || !(AS3_NN(FlxCamera *, cam)->exists)) || !(AS3_NN(FlxCamera *, cam)->visible)) {
 			continue;
 		}
@@ -1170,9 +1170,9 @@ void FlxG_unlockCameras(void)
 	uint32_t _t2;
 	cams = FlxG_cameras;
 	i = 0;
-	l = AS3_NN(As3List *, cams)->length;
+	l = List_length(AS3_NN(As3List *, cams));
 	while (i < l) {
-		cam = AS3_AS(any_to_inst((_t1 = cams, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera);
+		cam = AS3_AS(any_to_inst((_t1 = cams, _t2 = i++, List_getU(_t1, _t2))), FlxCamera);
 		if ((((cam == NULL)) || !(AS3_NN(FlxCamera *, cam)->exists)) || !(AS3_NN(FlxCamera *, cam)->visible)) {
 			continue;
 		}
@@ -1196,9 +1196,9 @@ void FlxG_updateCameras(void)
 	uint32_t _t2;
 	cams = FlxG_cameras;
 	i = 0;
-	l = AS3_NN(As3List *, cams)->length;
+	l = List_length(AS3_NN(As3List *, cams));
 	while (i < l) {
-		cam = AS3_AS(any_to_inst((_t1 = cams, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxCamera);
+		cam = AS3_AS(any_to_inst((_t1 = cams, _t2 = i++, List_getU(_t1, _t2))), FlxCamera);
 		if (((cam != NULL)) && AS3_NN(FlxCamera *, cam)->exists) {
 			if (AS3_NN(FlxCamera *, cam)->active) {
 				V_FlxBasic_update(cam);
@@ -1223,9 +1223,9 @@ void FlxG_updatePlugins(void)
 	uint32_t _t2;
 	pluginList = FlxG_plugins;
 	i = 0;
-	l = AS3_NN(As3List *, pluginList)->length;
+	l = List_length(AS3_NN(As3List *, pluginList));
 	while (i < l) {
-		plugin = AS3_AS(any_to_inst((_t1 = pluginList, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxBasic);
+		plugin = AS3_AS(any_to_inst((_t1 = pluginList, _t2 = i++, List_getU(_t1, _t2))), FlxBasic);
 		if (AS3_NN(FlxBasic *, plugin)->exists && AS3_NN(FlxBasic *, plugin)->active) {
 			V_FlxBasic_update(plugin);
 		}
@@ -1245,9 +1245,9 @@ void FlxG_drawPlugins(void)
 	uint32_t _t2;
 	pluginList = FlxG_plugins;
 	i = 0;
-	l = AS3_NN(As3List *, pluginList)->length;
+	l = List_length(AS3_NN(As3List *, pluginList));
 	while (i < l) {
-		plugin = AS3_AS(any_to_inst((_t1 = pluginList, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), FlxBasic);
+		plugin = AS3_AS(any_to_inst((_t1 = pluginList, _t2 = i++, List_getU(_t1, _t2))), FlxBasic);
 		if (AS3_NN(FlxBasic *, plugin)->exists && AS3_NN(FlxBasic *, plugin)->visible) {
 			V_FlxBasic_draw(plugin);
 		}

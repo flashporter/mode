@@ -91,9 +91,9 @@ void FlxReplay_load(FlxReplay *self, const char *FileContents)
 	lines = as3_str_split(AS3_NN(const char *, FileContents), "\n", 0x7fffffff);
 	self->seed = any_to_num(List_get(lines, 0));
 	i = 1;
-	l = AS3_NN(As3List *, lines)->length;
+	l = List_length(AS3_NN(As3List *, lines));
 	while (i < l) {
-		line = any_coerce_str(any_as_prim((_t1 = lines, _t2 = i++, List_get(_t1, (int32_t)(_t2))), 's'));
+		line = any_coerce_str(any_as_prim((_t1 = lines, _t2 = i++, List_getU(_t1, _t2)), 's'));
 		if (as3_strlen(AS3_NN(const char *, line)) > 3) {
 			_t3 = self->_frames, _t4 = self->frameCount++, _t5 = FrameRecord_load((FrameRecord *)(FrameRecord_new()), line), List_set(_t3, _t4, any_obj(_t5));
 			if (self->frameCount >= self->_capacity) {
@@ -136,7 +136,7 @@ const char *FlxReplay_save(FlxReplay *self)
 	output = AS3_CAT(as3_num_str(self->seed), "\n");
 	i = 0;
 	while ((int64_t)i < (int64_t)self->frameCount) {
-		output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_callv_site(&_dx1, NULL, (_t1 = self->_frames, _t2 = i++, List_get(_t1, (int32_t)(_t2))), "save", 0, NULL)), "\n"));
+		output = AS3_CAT_OWN(&output_own, output, AS3_CAT(any_to_str(dyn_callv_site(&_dx1, NULL, (_t1 = self->_frames, _t2 = i++, List_getU(_t1, _t2)), "save", 0, NULL)), "\n"));
 	}
 	return output;
 	return NULL;

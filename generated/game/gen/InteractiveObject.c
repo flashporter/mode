@@ -44,6 +44,7 @@ static const As3GcRef InteractiveObject_gcRefs[] = {
 	{(uint16_t)offsetof(InteractiveObject, accessibilityProperties), 1},
 	{(uint16_t)offsetof(InteractiveObject, scale9Grid), 0},
 	{(uint16_t)offsetof(InteractiveObject, _clipBd), 0},
+	{(uint16_t)offsetof(InteractiveObject, _filterBd), 0},
 	{(uint16_t)offsetof(InteractiveObject, _cacheBd), 0},
 	{(uint16_t)offsetof(InteractiveObject, _ct), 0},
 	{(uint16_t)offsetof(InteractiveObject, focusRect), 1},
@@ -53,7 +54,7 @@ const As3Class InteractiveObject_class = {
 	"InteractiveObject", &DisplayObject_class, (void *(*)(void))InteractiveObject_new,
 	.gvt = &InteractiveObject_gvt,
 	.gcRefs = InteractiveObject_gcRefs,
-	.gcRefCount = 18,
+	.gcRefCount = 19,
 };
 
 InteractiveObject *InteractiveObject_new(void)

@@ -167,11 +167,11 @@ As3List *FlxU_shuffle(As3List *Objects, uint32_t HowManyTimes)
 	Any object = ANY_NULL;
 	i = 0;
 	while (i < HowManyTimes) {
-		index1 = AS3_UINT((Math_random() * AS3_NN(As3List *, Objects)->length));
-		index2 = AS3_UINT((Math_random() * AS3_NN(As3List *, Objects)->length));
-		object = List_get(Objects, (int32_t)(index2));
-		List_set(Objects, (int32_t)(index2), List_get(Objects, (int32_t)(index1)));
-		List_set(Objects, (int32_t)(index1), object);
+		index1 = AS3_UINT((Math_random() * List_length(AS3_NN(As3List *, Objects))));
+		index2 = AS3_UINT((Math_random() * List_length(AS3_NN(As3List *, Objects))));
+		object = List_getU(Objects, index2);
+		List_setU(Objects, index2, List_getU(Objects, index1));
+		List_setU(Objects, index1, object);
 		i++;
 	}
 	return Objects;
@@ -198,11 +198,11 @@ Any FlxU_getRandom(As3List *Objects, uint32_t StartIndex, uint32_t Length)
 	int64_t _t3;
 	if (Objects != NULL) {
 		l = Length;
-		if ((((int64_t)l == (int64_t)0)) || (((int64_t)l > (int64_t)((int64_t)(AS3_NN(As3List *, Objects)->length) - StartIndex)))) {
-			l = (uint32_t)(((int64_t)(AS3_NN(As3List *, Objects)->length) - StartIndex));
+		if ((((int64_t)l == (int64_t)0)) || (((int64_t)l > (int64_t)((int64_t)(List_length(AS3_NN(As3List *, Objects))) - StartIndex)))) {
+			l = (uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, Objects))) - StartIndex));
 		}
 		if ((int64_t)l > (int64_t)0) {
-			return (_t1 = Objects, _t3 = (_t2 = StartIndex, ((int64_t)_t2 + (AS3_UINT((Math_random() * l))))), List_get(_t1, (int32_t)(uint32_t)(_t3)));
+			return (_t1 = Objects, _t3 = (_t2 = StartIndex, ((int64_t)_t2 + (AS3_UINT((Math_random() * l))))), List_getN(_t1, (Number)(_t3)));
 		}
 	}
 	return any_obj(NULL);
@@ -459,14 +459,14 @@ const char *FlxU_formatArray(As3List *AnyArray)
 	As3List *_t1;
 	uint32_t _t2;
 	As3StrOwn string_own = {0};
-	if (((AnyArray == NULL)) || (((int64_t)(AS3_NN(As3List *, AnyArray)->length) <= (int64_t)0))) {
+	if (((AnyArray == NULL)) || (((int64_t)(List_length(AS3_NN(As3List *, AnyArray))) <= (int64_t)0))) {
 		return "";
 	}
 	string = any_to_str(List_get(AnyArray, 0));
 	i = 0;
-	l = AS3_NN(As3List *, AnyArray)->length;
+	l = List_length(AS3_NN(As3List *, AnyArray));
 	while (i < l) {
-		string = AS3_CAT_OWN(&string_own, string, AS3_CAT(", ", any_to_str((_t1 = AnyArray, _t2 = i++, List_get(_t1, (int32_t)(_t2))))));
+		string = AS3_CAT_OWN(&string_own, string, AS3_CAT(", ", any_to_str((_t1 = AnyArray, _t2 = i++, List_getU(_t1, _t2)))));
 	}
 	return string;
 	return NULL;

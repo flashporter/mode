@@ -32,7 +32,7 @@ const char *TextHtml_toHtml(const char *text, Any formatAlign)
 	align = (any_is_null(formatAlign) ? "LEFT" : as3_str_toUpperCase(AS3_NN(const char *, any_String(formatAlign))));
 	lines = as3_str_split(AS3_NN(const char *, text), "\r", 0x7fffffff);
 	out = "";
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, lines)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, lines))); i++) {
 		line = List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, List_join(AS3_NN(As3List *, as3_str_split(AS3_NN(const char *, any_String(List_get(lines, i))), "&", 0x7fffffff)), "&amp;")), "<", 0x7fffffff)), "&lt;")), ">", 0x7fffffff)), "&gt;");
 		out = AS3_CAT_OWN(&out_own, out, AS3_CAT("<P ALIGN=\"", align, "\">", line, "</P>"));
 	}

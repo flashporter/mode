@@ -49,6 +49,7 @@ static const As3GcRef MovieClip_gcRefs[] = {
 	{(uint16_t)offsetof(MovieClip, accessibilityProperties), 1},
 	{(uint16_t)offsetof(MovieClip, scale9Grid), 0},
 	{(uint16_t)offsetof(MovieClip, _clipBd), 0},
+	{(uint16_t)offsetof(MovieClip, _filterBd), 0},
 	{(uint16_t)offsetof(MovieClip, _cacheBd), 0},
 	{(uint16_t)offsetof(MovieClip, _ct), 0},
 	{(uint16_t)offsetof(MovieClip, focusRect), 1},
@@ -69,7 +70,7 @@ const As3Class MovieClip_class = {
 	"MovieClip", &Sprite_class, (void *(*)(void))MovieClip_new,
 	.gvt = &MovieClip_gvt,
 	.gcRefs = MovieClip_gcRefs,
-	.gcRefCount = 30,
+	.gcRefCount = 31,
 };
 
 MovieClip *MovieClip_new(void)
@@ -215,7 +216,7 @@ void MovieClip_runFrameScripts(void)
 	/* Flash Player: an error a frame script does not catch ends that script only, as a listener's (EventDispatcher). */
 	/* GROW CUBE's sound menu opened with the sound off: its frame 1 goes to frame 7 and then asks for a button of */
 	/* frame 1 (#1009). The game ended there (a person's play, 2026-12-17) */
-	while ((int64_t)(AS3_NN(As3List *, MovieClip__due)->length) > (int64_t)0) {
+	while ((int64_t)(List_length(AS3_NN(As3List *, MovieClip__due))) > (int64_t)0) {
 		{
 			As3Try _try1;
 			bool _try1_pass = false;
@@ -364,8 +365,8 @@ void MovieClip_advanceAll(void)
 			}
 		}
 	}
-	there = (int32_t)(AS3_NN(As3List *, MovieClip__moving)->length);
-	for (i = 0; ((int64_t)i < (int64_t)(AS3_NN(As3List *, MovieClip__moving)->length)) && (i < there); i++) {
+	there = (int32_t)(List_length(AS3_NN(As3List *, MovieClip__moving)));
+	for (i = 0; ((int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, MovieClip__moving)))) && (i < there); i++) {
 		mc = AS3_AS(any_to_inst(List_get(MovieClip__moving, i)), MovieClip);
 		if (DisplayObject_get_stage((DisplayObject *)mc) == NULL) {
 			if (MovieClip__offStage == NULL) {
@@ -430,17 +431,17 @@ void MovieClip_addFrameScript(MovieClip *self, As3List *args)
 	int64_t _t2;
 	Any _t3;
 	AS3_SELF(self);
-	for (i = 0; (int64_t)((int64_t)i + 1) < (int64_t)(AS3_NN(As3List *, args)->length); i += 2) {
+	for (i = 0; (int64_t)((int64_t)i + 1) < (int64_t)(List_length(AS3_NN(As3List *, args))); i += 2) {
 		if (!any_is_null(self->_swfShow)) {
 			if (any_is_null(self->_scripts)) {
 				AS3_STORE_WB_ANY(self->_scripts, any_obj(Dict_new()));
 			}
-			_t1 = self->_scripts, _t2 = ((int64_t)(AS3_INT(any_to_num(List_get(args, i)))) + 1), _t3 = List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))), dyn_index_set_in(&MovieClip_class, _t1, any_num(_t2), _t3);
-			if ((((int64_t)(AS3_INT(any_to_num(List_get(args, i)))) + 1) == self->_frame) && as3_is(any_to_inst(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1)))), &As3Closure_class)) {
-				List_push(AS3_NN(As3List *, MovieClip__due), List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))));
+			_t1 = self->_scripts, _t2 = ((int64_t)(AS3_INT(any_to_num(List_get(args, i)))) + 1), _t3 = List_getN(args, (Number)(((int64_t)i + 1))), dyn_index_set_in(&MovieClip_class, _t1, any_num(_t2), _t3);
+			if ((((int64_t)(AS3_INT(any_to_num(List_get(args, i)))) + 1) == self->_frame) && as3_is(any_to_inst(List_getN(args, (Number)(((int64_t)i + 1)))), &As3Closure_class)) {
+				List_push(AS3_NN(As3List *, MovieClip__due), List_getN(args, (Number)(((int64_t)i + 1))));
 			}
-		} else if ((AS3_INT(any_to_num(List_get(args, i))) == 0) && as3_is(any_to_inst(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1)))), &As3Closure_class)) {
-			(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_add(as3_as_value(List_get(args, (int32_t)(uint32_t)(((int64_t)i + 1))), any_class(&As3Closure_class)), 0, List_new(), false);
+		} else if ((AS3_INT(any_to_num(List_get(args, i))) == 0) && as3_is(any_to_inst(List_getN(args, (Number)(((int64_t)i + 1)))), &As3Closure_class)) {
+			(TimerQueue_inited ? (void)0 : TimerQueue_static_init()), TimerQueue_add(as3_as_value(List_getN(args, (Number)(((int64_t)i + 1))), any_class(&As3Closure_class)), 0, List_new(), false);
 		}
 	}
 }
@@ -454,7 +455,7 @@ const char *MovieClip_get_currentLabel(MovieClip *self)
 	AS3_SELF(self);
 	out = NULL;
 	best = 0;
-	for (i = 0; (self->_labelNames != NULL) && ((int64_t)i < (int64_t)(AS3_NN(As3List *, self->_labelNames)->length)); i++) {
+	for (i = 0; (self->_labelNames != NULL) && ((int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, self->_labelNames)))); i++) {
 		if ((any_to_num(List_get(self->_labelFrames, i)) <= self->_frame) && (any_to_num(List_get(self->_labelFrames, i)) >= best)) {
 			best = AS3_INT(any_to_num(List_get(self->_labelFrames, i)));
 			out = any_coerce_str(List_get(self->_labelNames, i));

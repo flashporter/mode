@@ -64,7 +64,7 @@ void Input_update(Input *self)
 	AS3_SELF(self);
 	i = 0;
 	while (i < self->_total) {
-		o = (_t1 = self->_map, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
+		o = (_t1 = self->_map, _t2 = i++, List_getU(_t1, _t2));
 		if (any_is_null(o)) {
 			continue;
 		}
@@ -89,7 +89,7 @@ void Input_reset(Input *self)
 	AS3_SELF(self);
 	i = 0;
 	while (i < self->_total) {
-		o = (_t1 = self->_map, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
+		o = (_t1 = self->_map, _t2 = i++, List_getU(_t1, _t2));
 		if (any_is_null(o)) {
 			continue;
 		}
@@ -123,7 +123,7 @@ bool Input_pressed(Input *self, const char *Key)
 bool Input_justPressed(Input *self, const char *Key)
 {
 	AS3_SELF(self);
-	return any_eq(dyn_get_site(&_dx12, NULL, dyn_index_in(NULL, any_obj(self->_map), dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num(2));
+	return any_eq(dyn_get_site(&_dx12, NULL, List_index_in(NULL, self->_map, dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num(2));
 	return false;
 }
 
@@ -137,7 +137,7 @@ bool Input_justPressed(Input *self, const char *Key)
 bool Input_justReleased(Input *self, const char *Key)
 {
 	AS3_SELF(self);
-	return any_eq(dyn_get_site(&_dx13, NULL, dyn_index_in(NULL, any_obj(self->_map), dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num((-1)));
+	return any_eq(dyn_get_site(&_dx13, NULL, List_index_in(NULL, self->_map, dyn_index_in(NULL, self->_lookup, any_str(Key))), "current"), any_num((-1)));
 	return false;
 }
 
@@ -159,7 +159,7 @@ As3List *Input_record(Input *self)
 	data = NULL;
 	i = 0;
 	while (i < self->_total) {
-		o = (_t1 = self->_map, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
+		o = (_t1 = self->_map, _t2 = i++, List_getU(_t1, _t2));
 		if ((any_is_null(o)) || (any_eq(dyn_get_site(&_dx14, NULL, o, "current"), any_num(0)))) {
 			continue;
 		}
@@ -188,10 +188,10 @@ void Input_playback(Input *self, As3List *Record)
 	uint32_t _t2;
 	AS3_SELF(self);
 	i = 0;
-	l = AS3_NN(As3List *, Record)->length;
+	l = List_length(AS3_NN(As3List *, Record));
 	while (i < l) {
-		o = (_t1 = Record, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
-		o2 = dyn_index_in(NULL, any_obj(self->_map), dyn_get_site(&_dx16, NULL, o, "code"));
+		o = (_t1 = Record, _t2 = i++, List_getU(_t1, _t2));
+		o2 = List_index_in(NULL, self->_map, dyn_get_site(&_dx16, NULL, o, "code"));
 		dyn_set_site(&_dx18, NULL, o2, "current", dyn_get_site(&_dx17, NULL, o, "value"));
 		if (any_to_num(dyn_get_site(&_dx19, NULL, o, "value")) > 0) {
 			dyn_index_set_in(NULL, any_obj(self), dyn_get_site(&_dx20, NULL, o2, "name"), any_bool(true));
@@ -227,7 +227,7 @@ bool Input_any(Input *self)
 	AS3_SELF(self);
 	i = 0;
 	while (i < self->_total) {
-		o = (_t1 = self->_map, _t2 = i++, List_get(_t1, (int32_t)(_t2)));
+		o = (_t1 = self->_map, _t2 = i++, List_getU(_t1, _t2));
 		if ((!any_is_null(o)) && ((any_to_num(dyn_get_site(&_dx21, NULL, o, "current")) > 0))) {
 			return true;
 		}
@@ -246,7 +246,7 @@ void Input_addKey(Input *self, const char *KeyName, uint32_t KeyCode)
 {
 	AS3_SELF(self);
 	dyn_index_set_in(NULL, self->_lookup, any_str(KeyName), any_num(KeyCode));
-	List_set(self->_map, (int32_t)(KeyCode), any_obj(Dict_of(3, "name", any_str(KeyName), "current", any_num(0), "last", any_num(0))));
+	List_setU(self->_map, KeyCode, any_obj(Dict_of(3, "name", any_str(KeyName), "current", any_num(0), "last", any_num(0))));
 }
 
 /**

@@ -48,6 +48,7 @@ static const As3GcRef Log_gcRefs[] = {
 	{(uint16_t)offsetof(Log, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Log, scale9Grid), 0},
 	{(uint16_t)offsetof(Log, _clipBd), 0},
+	{(uint16_t)offsetof(Log, _filterBd), 0},
 	{(uint16_t)offsetof(Log, _cacheBd), 0},
 	{(uint16_t)offsetof(Log, _ct), 0},
 	{(uint16_t)offsetof(Log, focusRect), 1},
@@ -72,7 +73,7 @@ const As3Class Log_class = {
 	"Log", &FlxWindow_class, NULL,
 	.gvt = &Log_gvt,
 	.gcRefs = Log_gcRefs,
-	.gcRefCount = 33,
+	.gcRefCount = 34,
 };
 
 Log *Log_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
@@ -139,15 +140,15 @@ void Log_add(Log *self, const char *Text)
 	const char *newText = NULL;
 	uint32_t i = 0;
 	AS3_SELF(self);
-	if ((int64_t)(AS3_NN(As3List *, self->_lines)->length) <= (int64_t)0) {
+	if ((int64_t)(List_length(AS3_NN(As3List *, self->_lines))) <= (int64_t)0) {
 		TextField_set_text(self->_text, "");
 	}
 	List_push(AS3_NN(As3List *, self->_lines), any_str(Text));
-	if (AS3_NN(As3List *, self->_lines)->length > Log_MAX_LOG_LINES) {
+	if (List_length(AS3_NN(As3List *, self->_lines)) > Log_MAX_LOG_LINES) {
 		List_shift(AS3_NN(As3List *, self->_lines));
 		newText = "";
-		for (i = 0; i < AS3_NN(As3List *, self->_lines)->length; i++) {
-			newText = AS3_CAT(newText, AS3_CAT(any_to_str(List_get(self->_lines, (int32_t)(i))), "\n"));
+		for (i = 0; i < List_length(AS3_NN(As3List *, self->_lines)); i++) {
+			newText = AS3_CAT(newText, AS3_CAT(any_to_str(List_getU(self->_lines, i)), "\n"));
 		}
 		TextField_set_text(self->_text, newText);
 	} else {

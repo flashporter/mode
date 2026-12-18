@@ -65,6 +65,7 @@ static const As3GcRef FlxGame_gcRefs[] = {
 	{(uint16_t)offsetof(FlxGame, accessibilityProperties), 1},
 	{(uint16_t)offsetof(FlxGame, scale9Grid), 0},
 	{(uint16_t)offsetof(FlxGame, _clipBd), 0},
+	{(uint16_t)offsetof(FlxGame, _filterBd), 0},
 	{(uint16_t)offsetof(FlxGame, _cacheBd), 0},
 	{(uint16_t)offsetof(FlxGame, _ct), 0},
 	{(uint16_t)offsetof(FlxGame, focusRect), 1},
@@ -89,7 +90,7 @@ const As3Class FlxGame_class = {
 	"FlxGame", &Sprite_class, NULL,
 	.gvt = &FlxGame_gvt,
 	.gcRefs = FlxGame_gcRefs,
-	.gcRefCount = 33,
+	.gcRefCount = 34,
 };
 
 FlxGame *FlxGame_new(uint32_t GameSizeX, uint32_t GameSizeY, const void *InitialState, Number Zoom, uint32_t GameFramerate, uint32_t FlashFramerate, bool UseSystemCursor)
@@ -177,11 +178,11 @@ void FlxGame_showSoundTray(FlxGame *self, bool Silent)
 	if (FlxG_mute) {
 		globalVolume = 0;
 	}
-	for (i = 0; i < AS3_NN(As3List *, self->_soundTrayBars)->length; i++) {
+	for (i = 0; i < List_length(AS3_NN(As3List *, self->_soundTrayBars)); i++) {
 		if (i < globalVolume) {
-			dyn_set_site(&_dx1, NULL, List_get(self->_soundTrayBars, (int32_t)(i)), "alpha", any_num(1));
+			dyn_set_site(&_dx1, NULL, List_getU(self->_soundTrayBars, i), "alpha", any_num(1));
 		} else {
-			dyn_set_site(&_dx2, NULL, List_get(self->_soundTrayBars, (int32_t)(i)), "alpha", any_num(0.5));
+			dyn_set_site(&_dx2, NULL, List_getU(self->_soundTrayBars, i), "alpha", any_num(0.5));
 		}
 	}
 }
@@ -267,9 +268,9 @@ void FlxGame_onKeyDown(FlxGame *self, KeyboardEvent *FlashEvent)
 	if ((((self->_replaying && ((self->_replayCancelKeys != NULL))) && ((self->_debugger == NULL))) && (((int64_t)(AS3_NN(KeyboardEvent *, FlashEvent)->keyCode) != (int64_t)192))) && (((int64_t)(AS3_NN(KeyboardEvent *, FlashEvent)->keyCode) != (int64_t)220))) {
 		cancel = false;
 		i = 0;
-		l = AS3_NN(As3List *, self->_replayCancelKeys)->length;
+		l = List_length(AS3_NN(As3List *, self->_replayCancelKeys));
 		while (i < l) {
-			replayCancelKey = any_coerce_str((_t1 = self->_replayCancelKeys, _t2 = i++, List_get(_t1, (int32_t)(_t2))));
+			replayCancelKey = any_coerce_str((_t1 = self->_replayCancelKeys, _t2 = i++, List_getU(_t1, _t2)));
 			if ((as3_streq(replayCancelKey, "ANY")) || (((int64_t)(Input_getKeyCode((Input *)FlxG_keys, replayCancelKey)) == (int64_t)(AS3_NN(KeyboardEvent *, FlashEvent)->keyCode)))) {
 				if (!any_is_null(self->_replayCallback)) {
 					any_callv(self->_replayCallback, 0, NULL);
@@ -308,9 +309,9 @@ void FlxGame_onMouseDown(FlxGame *self, MouseEvent *FlashEvent)
 	}
 	if (self->_replaying && ((self->_replayCancelKeys != NULL))) {
 		i = 0;
-		l = AS3_NN(As3List *, self->_replayCancelKeys)->length;
+		l = List_length(AS3_NN(As3List *, self->_replayCancelKeys));
 		while (i < l) {
-			replayCancelKey = any_coerce_str(any_as_prim((_t1 = self->_replayCancelKeys, _t2 = i++, List_get(_t1, (int32_t)(_t2))), 's'));
+			replayCancelKey = any_coerce_str(any_as_prim((_t1 = self->_replayCancelKeys, _t2 = i++, List_getU(_t1, _t2)), 's'));
 			if ((as3_streq(replayCancelKey, "MOUSE")) || (as3_streq(replayCancelKey, "ANY"))) {
 				if (!any_is_null(self->_replayCallback)) {
 					any_callv(self->_replayCallback, 0, NULL);

@@ -292,9 +292,11 @@ const char *SharedObject_encodeValue(Any volatile v, As3List *volatile stack)
 		if (setjmp(_try1.jb) == 0) {
 			if (as3_is(any_to_inst(v), &As3List_class)) {
 				a = (As3List *)as3_as(any_to_inst(v), &As3List_class);
-				out = AS3_CAT("a", as3_num_str(AS3_NN(As3List *, a)->length), ":");
-				for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, a)->length); i++) {
-					out = AS3_CAT(out, SharedObject_encodeValue(List_get(a, i), stack));
+				out = AS3_CAT("a", as3_num_str(List_length(AS3_NN(As3List *, a))), ":");
+				for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, a))); i++) {
+					/* a hole stays one (AMF writes only the indices that exist): "h"; written as undefined it came back */
+					/* as an item that `for each` visits */
+					out = AS3_CAT(out, (dyn_has_in(AS3_SCOPE_PUBLIC, any_obj(a), any_num(i)) ? SharedObject_encodeValue(List_get(a, i), stack) : "h"));
 				}
 				{ const char *_ret = out;
 				as3_try_leave();
@@ -326,8 +328,8 @@ const char *SharedObject_encodeValue(Any volatile v, As3List *volatile stack)
 					break;
 				}
 			}
-			out = AS3_CAT(out, AS3_CAT("o", as3_num_str(AS3_NN(As3List *, keys)->length), ":"));
-			for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, keys)->length); i++) {
+			out = AS3_CAT(out, AS3_CAT("o", as3_num_str(List_length(AS3_NN(As3List *, keys))), ":"));
+			for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, keys))); i++) {
 				out = AS3_CAT(out, AS3_CAT(SharedObject_encodeValue(List_get(keys, i), stack), SharedObject_encodeValue(dyn_index_in(&SharedObject_class, v, List_get(keys, i)), stack)));
 			}
 			{ const char *_ret = out;
@@ -373,9 +375,13 @@ Any SharedObject_decode(const char *s, As3List *at)
 	Any _t2;
 	uint32_t _i3;
 	As3List *_l3;
-	Any _t4;
-	const char *_t5;
-	Any _t6;
+	Number _t4;
+	As3List *_t5;
+	int32_t _t6;
+	Any _t7;
+	Any _t8;
+	const char *_t9;
+	Any _t10;
 	if (((s == NULL) || (any_to_num(List_get(at, 0)) < 0)) || (any_to_num(List_get(at, 0)) >= as3_strlen(AS3_NN(const char *, s)))) {
 		return ANY_UNDEF;
 	}
@@ -453,14 +459,20 @@ Any SharedObject_decode(const char *s, As3List *at)
 	if (as3_streq(c, "a")) {
 		a = List_new();
 		for (i = 0; i < n; i++) {
-			List_push(AS3_NN(As3List *, a), SharedObject_decode(s, at));
+			if ((any_to_num(List_get(at, 0)) < as3_strlen(AS3_NN(const char *, s))) && as3_streq(as3_str_charAt(AS3_NN(const char *, s), any_to_num(List_get(at, 0))), "h")) {
+				_t4 = any_to_num(List_get(at, 0)), List_set(at, 0, any_num(((+(any_to_num(List_get(at, 0)))) + 1))), _t4;
+				/* a hole: no item */
+				continue;
+			}
+			_t5 = a, _t6 = i, _t7 = SharedObject_decode(s, at), List_set(_t5, _t6, _t7);
 		}
+		List_setLength(a, AS3_UINT(n), ANY_UNDEF);
 		return any_obj(a);
 	}
 	o = any_obj(Dict_new());
 	for (i = 0; i < n; i++) {
 		key = any_coerce_str(SharedObject_decode(s, at));
-		_t4 = o, _t5 = key, _t6 = SharedObject_decode(s, at), dyn_index_set_in(&SharedObject_class, _t4, any_str(_t5), _t6);
+		_t8 = o, _t9 = key, _t10 = SharedObject_decode(s, at), dyn_index_set_in(&SharedObject_class, _t8, any_str(_t9), _t10);
 	}
 	return o;
 	return ANY_UNDEF;

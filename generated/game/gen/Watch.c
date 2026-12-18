@@ -49,6 +49,7 @@ static const As3GcRef Watch_gcRefs[] = {
 	{(uint16_t)offsetof(Watch, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Watch, scale9Grid), 0},
 	{(uint16_t)offsetof(Watch, _clipBd), 0},
+	{(uint16_t)offsetof(Watch, _filterBd), 0},
 	{(uint16_t)offsetof(Watch, _cacheBd), 0},
 	{(uint16_t)offsetof(Watch, _ct), 0},
 	{(uint16_t)offsetof(Watch, focusRect), 1},
@@ -74,7 +75,7 @@ const As3Class Watch_class = {
 	"Watch", &FlxWindow_class, NULL,
 	.gvt = &Watch_gvt,
 	.gcRefs = Watch_gcRefs,
-	.gcRefCount = 34,
+	.gcRefCount = 35,
 };
 
 Watch *Watch_new(const char *Title, Number Width, Number Height, bool Resizable, Rectangle *Bounds, uint32_t BGColor, uint32_t TopColor)
@@ -134,7 +135,7 @@ void Watch_destroy(Watch *self)
 	DisplayObjectContainer_removeChild((DisplayObjectContainer *)self, (DisplayObject *)self->_values);
 	AS3_STORE_FIELD(Sprite *, self, self->_values, NULL);
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while ((int64_t)i < (int64_t)l) {
 		WatchEntry_destroy((WatchEntry *)(AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_get(_t1, _t2))), WatchEntry)));
 	}
@@ -161,7 +162,7 @@ void Watch_add(Watch *self, Any AnyObject, const char *VariableName, const char 
 	AS3_SELF(self);
 	/* Don't add repeats */
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while ((int64_t)i < (int64_t)l) {
 		watchEntry = AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_get(_t1, _t2))), WatchEntry);
 		if ((any_eq(AS3_NN(WatchEntry *, watchEntry)->object, AnyObject)) && (as3_streq(AS3_NN(WatchEntry *, watchEntry)->field, VariableName))) {
@@ -169,7 +170,7 @@ void Watch_add(Watch *self, Any AnyObject, const char *VariableName, const char 
 		}
 	}
 	/* Good, no repeats, add away! */
-	watchEntry = WatchEntry_new(((Number)(AS3_NN(As3List *, self->_watching)->length) * Watch_LINE_HEIGHT), ((Number)self->_width / 2), (((Number)self->_width / 2) - 10), AnyObject, VariableName, DisplayName);
+	watchEntry = WatchEntry_new(((Number)(List_length(AS3_NN(As3List *, self->_watching))) * Watch_LINE_HEIGHT), ((Number)self->_width / 2), (((Number)self->_width / 2) - 10), AnyObject, VariableName, DisplayName);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_names, (DisplayObject *)AS3_NN(WatchEntry *, watchEntry)->nameDisplay);
 	DisplayObjectContainer_addChild((DisplayObjectContainer *)self->_values, (DisplayObject *)AS3_NN(WatchEntry *, watchEntry)->valueDisplay);
 	List_push(AS3_NN(As3List *, self->_watching), any_obj(watchEntry));
@@ -188,7 +189,7 @@ void Watch_remove(Watch *self, Any AnyObject, const char *VariableName)
 	uint32_t l = 0;
 	AS3_SELF(self);
 	/* splice out the requested object */
-	i = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, self->_watching)->length) - 1));
+	i = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, self->_watching))) - 1));
 	while (i >= 0) {
 		watchEntry = AS3_ITEM_TO(WatchEntry *, List_get(self->_watching, i), List_getObj(self->_watching, i), &WatchEntry_class);
 		if ((any_eq(AS3_NN(WatchEntry *, watchEntry)->object, AnyObject)) && ((((VariableName == NULL)) || (as3_streq(AS3_NN(WatchEntry *, watchEntry)->field, VariableName))))) {
@@ -202,7 +203,7 @@ void Watch_remove(Watch *self, Any AnyObject, const char *VariableName)
 	watchEntry = NULL;
 	/* reset the display heights of the remaining objects */
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while ((int64_t)i < (int64_t)l) {
 		WatchEntry_setY((WatchEntry *)(AS3_AS(any_to_inst(List_get(self->_watching, i)), WatchEntry)), ((Number)i * Watch_LINE_HEIGHT));
 		i++;
@@ -219,7 +220,7 @@ void Watch_removeAll(Watch *self)
 	uint32_t l = 0;
 	AS3_SELF(self);
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while ((int64_t)i < (int64_t)l) {
 		watchEntry = AS3_ANY_TO(WatchEntry *, List_pop(AS3_NN(As3List *, self->_watching)), &WatchEntry_class);
 		DisplayObjectContainer_removeChild((DisplayObjectContainer *)self->_names, (DisplayObject *)AS3_NN(WatchEntry *, watchEntry)->nameDisplay);
@@ -242,9 +243,9 @@ void Watch_update(Watch *self)
 	AS3_SELF(self);
 	self->editing = false;
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while (i < l) {
-		if (!(WatchEntry_updateValue((WatchEntry *)(AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), WatchEntry))))) {
+		if (!(WatchEntry_updateValue((WatchEntry *)(AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_getU(_t1, _t2))), WatchEntry))))) {
 			self->editing = true;
 		}
 	}
@@ -262,9 +263,9 @@ void Watch_submit(Watch *self)
 	uint32_t _t2;
 	AS3_SELF(self);
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while (i < l) {
-		watchEntry = AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_get(_t1, (int32_t)(_t2)))), WatchEntry);
+		watchEntry = AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_getU(_t1, _t2))), WatchEntry);
 		if (AS3_NN(WatchEntry *, watchEntry)->editing) {
 			WatchEntry_submit((WatchEntry *)watchEntry);
 		}
@@ -283,13 +284,13 @@ void Watch_updateSize(Watch *self)
 	As3List *_t1;
 	int32_t _t2;
 	AS3_SELF(self);
-	if (self->_height < (((Number)(AS3_NN(As3List *, self->_watching)->length) * Watch_LINE_HEIGHT) + 17)) {
-		self->_height = AS3_UINT((((Number)(AS3_NN(As3List *, self->_watching)->length) * Watch_LINE_HEIGHT) + 17));
+	if (self->_height < (((Number)(List_length(AS3_NN(As3List *, self->_watching))) * Watch_LINE_HEIGHT) + 17)) {
+		self->_height = AS3_UINT((((Number)(List_length(AS3_NN(As3List *, self->_watching))) * Watch_LINE_HEIGHT) + 17));
 	}
 	SUPER(FlxWindow_updateSize((FlxWindow *)self));
 	AS3_NN(Sprite *, self->_values)->x = (((Number)self->_width / 2) + 2);
 	i = 0;
-	l = AS3_NN(As3List *, self->_watching)->length;
+	l = List_length(AS3_NN(As3List *, self->_watching));
 	while ((int64_t)i < (int64_t)l) {
 		WatchEntry_updateWidth((WatchEntry *)(AS3_AS(any_to_inst((_t1 = self->_watching, _t2 = i++, List_get(_t1, _t2))), WatchEntry)), ((Number)self->_width / 2), (((Number)self->_width / 2) - 10));
 	}

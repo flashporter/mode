@@ -44,6 +44,7 @@ static const As3GcRef Stage_gcRefs[] = {
 	{(uint16_t)offsetof(Stage, accessibilityProperties), 1},
 	{(uint16_t)offsetof(Stage, scale9Grid), 0},
 	{(uint16_t)offsetof(Stage, _clipBd), 0},
+	{(uint16_t)offsetof(Stage, _filterBd), 0},
 	{(uint16_t)offsetof(Stage, _cacheBd), 0},
 	{(uint16_t)offsetof(Stage, _ct), 0},
 	{(uint16_t)offsetof(Stage, focusRect), 1},
@@ -66,7 +67,7 @@ const As3Class Stage_class = {
 	"Stage", &DisplayObjectContainer_class, NULL,
 	.gvt = &Stage_gvt,
 	.gcRefs = Stage_gcRefs,
-	.gcRefCount = 31,
+	.gcRefCount = 32,
 };
 
 Stage *Stage_new(int32_t width, int32_t height)

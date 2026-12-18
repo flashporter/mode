@@ -75,7 +75,7 @@ void TextFieldBox_fill(BitmapData *target, Matrix *m, ColorTransform *ct, Number
 	bottom = AS3_INT(Math_round(Math_max(y0_, y1_)));
 	argb = AS3_UINT(((((((int32_t)((uint32_t)(int32_t)(AS3_UINT(a)) << (24 & 31)))) | (((int32_t)((uint32_t)r << (16 & 31))))) | (((int32_t)((uint32_t)g << (8 & 31))))) | b));
 	if (a == 255) {
-		_t1 = (*Rectangle_alloc(left, top, (Number)(((int64_t)right - left)), (Number)(((int64_t)bottom - top)))), BitmapData_fillRect((BitmapData *)target, _t1, argb);
+		_t1 = Rectangle_new(left, top, (Number)(((int64_t)right - left)), (Number)(((int64_t)bottom - top))), BitmapData_fillRect((BitmapData *)target, _t1, argb);
 		return;
 	}
 	for (py = top; py < bottom; py++) {

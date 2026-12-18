@@ -137,7 +137,7 @@ void PlayState_create(PlayState *self)
 	AS3_STORE_FIELD(FlxText *, self, self->_score, FlxText_new(((Number)FlxG_width / 4), 0, AS3_UINT(((Number)FlxG_width / 2)), NULL, true));
 	FlxText_setFormat((FlxText *)self->_score, NULL, 16, AS3_UINT(0xd8eba2), "center", AS3_UINT(0x131c1b));
 	FlxGroup_add((FlxGroup *)self->_hud, (FlxBasic *)self->_score);
-	if ((int64_t)(AS3_NN(As3List *, FlxG_scores)->length) < (int64_t)2) {
+	if ((int64_t)(List_length(AS3_NN(As3List *, FlxG_scores))) < (int64_t)2) {
 		List_push(AS3_NN(As3List *, FlxG_scores), any_num(0));
 		List_push(AS3_NN(As3List *, FlxG_scores), any_num(0));
 	}

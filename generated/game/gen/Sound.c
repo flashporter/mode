@@ -12,6 +12,7 @@ static Any Sound_fn1_thunk(void *_penv, int argc, const Any *argv);
 
 int32_t Sound_SAMPLED_MAX;
 Sound *Sound_extracted;
+Sound *Sound_lastExtracted;
 
 static const GameVT Sound_gvt = {
 	.EventDispatcher_addEventListener = (void *)EventDispatcher_addEventListener,
@@ -128,6 +129,13 @@ int32_t Sound_get_bytesTotal(Sound *self)
 	return 0;
 }
 
+bool Sound_playable(Sound *self)
+{
+	AS3_SELF(self);
+	return ((self->_id >= 0) || (self->_pcm != NULL));
+	return false;
+}
+
 SoundChannel *Sound_play(Sound *self, Number startTime, int32_t loops, SoundTransform *sndTransform)
 {
 	As3Bytes *data = NULL;
@@ -140,8 +148,19 @@ SoundChannel *Sound_play(Sound *self, Number startTime, int32_t loops, SoundTran
 		EventDispatcher_dispatchEvent((EventDispatcher *)self, (Event *)SampleDataEvent_new(SampleDataEvent_SAMPLE_DATA, false, false, 0, data));
 		source = Sound_extracted;
 		Sound_extracted = NULL;
-		if ((source != NULL) && (AS3_NN(Sound *, source)->_id >= 0)) {
+		/* ADAPTATION: extract() gives no samples here, so a listener that reads them (Big Pixel Racing's */
+		/* DynamicSound: a looped engine sound, extract in the constructor, the samples read by the listener */
+		/* at play time) finds none and writes none. The sound the program extracted last is played looped */
+		/* instead (its pitch changes are lost), and when there is none a silent channel is returned: Flash */
+		/* gives a channel to every sound that plays, and a program sets its soundTransform at once. */
+		if ((source == NULL) && ((int64_t)(AS3_NN(As3Bytes *, data)->length) == (int64_t)0)) {
+			source = Sound_lastExtracted;
+		}
+		if ((source != NULL) && Sound_playable((Sound *)source)) {
 			return Sound_play((Sound *)source, 0, 0x7fffffff, sndTransform);
+		}
+		if ((int64_t)(AS3_NN(As3Bytes *, data)->length) == (int64_t)0) {
+			return SoundChannel_new();
 		}
 		return Sound_playSampled((Sound *)self, data, sndTransform);
 	}
@@ -209,6 +228,7 @@ Number Sound_extract(Sound *self, Any target, Number length, Number startPositio
 {
 	AS3_SELF(self);
 	Sound_extracted = self;
+	Sound_lastExtracted = self;
 	return 0;
 	return NAN;
 }

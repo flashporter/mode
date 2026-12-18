@@ -56,6 +56,8 @@ Number DisplayObject_hitLocalY = NAN;
 int32_t DisplayObject_clipsDrawn = 0;
 int32_t DisplayObject_CLIP_STILL = 8;
 int32_t DisplayObject_CLIP_GPU_MIN = 1024;
+int32_t DisplayObject_FILTER_MAX_PIXELS = 163840;
+DisplayObject *DisplayObject__ignoreSelfFilter = NULL;
 BitmapData *DisplayObject_layerTarget = NULL;
 As3List *DisplayObject_layerPool;
 int32_t DisplayObject_layerUsed = 0;
@@ -110,6 +112,7 @@ static const As3GcRef DisplayObject_gcRefs[] = {
 	{(uint16_t)offsetof(DisplayObject, accessibilityProperties), 1},
 	{(uint16_t)offsetof(DisplayObject, scale9Grid), 0},
 	{(uint16_t)offsetof(DisplayObject, _clipBd), 0},
+	{(uint16_t)offsetof(DisplayObject, _filterBd), 0},
 	{(uint16_t)offsetof(DisplayObject, _cacheBd), 0},
 	{(uint16_t)offsetof(DisplayObject, _ct), 0},
 };
@@ -117,7 +120,7 @@ const As3Class DisplayObject_class = {
 	"DisplayObject", &EventDispatcher_class, (void *(*)(void))DisplayObject_new,
 	.gvt = &DisplayObject_gvt,
 	.gcRefs = DisplayObject_gcRefs,
-	.gcRefCount = 16,
+	.gcRefCount = 17,
 };
 
 DisplayObject *DisplayObject_new(void)
@@ -179,9 +182,11 @@ Number DisplayObject_sigOf(DisplayObject *self, Number h)
 /* (Numbers, not ints: int(x * 32) is a modulo of a double on the console, a fifth of a frame for 800 clips) */
 Number DisplayObject_sigBase(DisplayObject *self, Number h)
 {
+	bool selfFilter = false;
 	int32_t i = 0;
 	AS3_SELF(self);
-	if ((((self->scrollRect != NULL) || ((int64_t)(AS3_NN(As3List *, self->filters)->length) > (int64_t)0)) || ((!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")))) || (((self->_mask != NULL) && (AS3_NN(DisplayObject *, self->_mask)->_parent != self->_parent)))) {
+	selfFilter = (DisplayObject__ignoreSelfFilter == self);
+	if ((((self->scrollRect != NULL) || ((((int64_t)(List_length(AS3_NN(As3List *, self->filters))) > (int64_t)0) && !selfFilter))) || ((!as3_streq(self->blendMode, "normal") && !as3_streq(self->blendMode, "layer")))) || (((self->_mask != NULL) && (AS3_NN(DisplayObject *, self->_mask)->_parent != self->_parent)))) {
 		DisplayObject_sigBad = true;
 		return h;
 	}
@@ -192,11 +197,15 @@ Number DisplayObject_sigBase(DisplayObject *self, Number h)
 			return h;
 		}
 	}
-	h = (((((((h * 0.97) + (self->x * 1.31)) + (self->y * 1.73)) + (self->scaleX * 37.1)) + (self->scaleY * 41.3)) + (self->_rotation * 0.57)) + (self->alpha * 53.9));
+	if (selfFilter) {
+		h = ((((h * 0.97) + (self->scaleX * 37.1)) + (self->scaleY * 41.3)) + (self->_rotation * 0.57));
+	} else {
+		h = (((((((h * 0.97) + (self->x * 1.31)) + (self->y * 1.73)) + (self->scaleX * 37.1)) + (self->scaleY * 41.3)) + (self->_rotation * 0.57)) + (self->alpha * 53.9));
+	}
 	if (self->_skew) {
 		h = (((((h * 0.97) + (self->_ma * 7.1)) + (self->_mb * 11.3)) + (self->_mc * 13.7)) + (self->_md * 17.9));
 	}
-	if (self->_ct != NULL) {
+	if (!selfFilter && (self->_ct != NULL)) {
 		for (i = 0; i < 8; i++) {
 			h = ((h * 0.97) + (any_to_num(List_get(self->_ct, i)) * ((3.1 + i))));
 		}
@@ -216,11 +225,13 @@ void DisplayObject_asNew(DisplayObject *self)
 	AS3_STORE_FIELD(Rectangle *, self, self->scrollRect, NULL);
 	self->cacheAsBitmap = false;
 	DisplayObject_set_mask((DisplayObject *)self, NULL);
-	if ((int64_t)(AS3_NN(As3List *, self->filters)->length) > (int64_t)0) {
+	if ((int64_t)(List_length(AS3_NN(As3List *, self->filters))) > (int64_t)0) {
 		AS3_STORE_FIELD(As3List *, self, self->filters, List_new());
 	}
 	AS3_STORE_FIELD(BitmapData *, self, self->_clipBd, NULL);
 	self->_clipMade = NAN;
+	AS3_STORE_FIELD(BitmapData *, self, self->_filterBd, NULL);
+	self->_filterKey = NAN;
 }
 
 void DisplayObject_ctor(DisplayObject *self)
@@ -338,7 +349,7 @@ void DisplayObject_broadcast(const char *type)
 			List_push(AS3_NN(As3List *, now), o);
 		}
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, now)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, now))); i++) {
 		if (EventDispatcher_hasEventListener((EventDispatcher *)(AS3_AS(any_to_inst(List_get(now, i)), DisplayObject)), type)) {
 			EventDispatcher_dispatchEvent((EventDispatcher *)(AS3_AS(any_to_inst(List_get(now, i)), DisplayObject)), Event_new(type, false, false));
 		}
@@ -504,7 +515,7 @@ As3List *DisplayObject_matrixIn(DisplayObject *self, As3List *m)
 Matrix *DisplayObject_renderScratchM(int32_t d)
 {
 	Matrix *a = NULL;
-	a = ((Matrix *)any_to_obj((((int64_t)d < (int64_t)(AS3_NN(As3List *, DisplayObject__rMPool)->length)) ? List_get(DisplayObject__rMPool, d) : any_obj(NULL))));
+	a = ((Matrix *)any_to_obj((((int64_t)d < (int64_t)(List_length(AS3_NN(As3List *, DisplayObject__rMPool)))) ? List_get(DisplayObject__rMPool, d) : any_obj(NULL))));
 	if (a == NULL) {
 		a = as3_copy((Matrix[]){{1, 0, 0, 1, 0, 0}}, sizeof(Matrix));
 		List_set(DisplayObject__rMPool, d, any_raw(a));
@@ -516,7 +527,7 @@ Matrix *DisplayObject_renderScratchM(int32_t d)
 ColorTransform *DisplayObject_renderScratchCT(int32_t d)
 {
 	ColorTransform *a = NULL;
-	a = ((ColorTransform *)any_to_obj((((int64_t)d < (int64_t)(AS3_NN(As3List *, DisplayObject__rCTPool)->length)) ? List_get(DisplayObject__rCTPool, d) : any_obj(NULL))));
+	a = ((ColorTransform *)any_to_obj((((int64_t)d < (int64_t)(List_length(AS3_NN(As3List *, DisplayObject__rCTPool)))) ? List_get(DisplayObject__rCTPool, d) : any_obj(NULL))));
 	if (a == NULL) {
 		a = as3_copy((ColorTransform[]){{1, 1, 1, 1, 0, 0, 0, 0}}, sizeof(ColorTransform));
 		List_set(DisplayObject__rCTPool, d, any_raw(a));
@@ -1330,7 +1341,7 @@ void DisplayObject_renderClipped(DisplayObject *self, BitmapData *target, Matrix
 		} else {
 			shown = DisplayObject_layerOf(w, h);
 		}
-		_t15 = (*Rectangle_alloc(0, 0, (Number)(((int64_t)w + 1)), (Number)(((int64_t)h + 1)))), BitmapData_fillRect((BitmapData *)shown, _t15, 0);
+		_t15 = Rectangle_new(0, 0, (Number)(((int64_t)w + 1)), (Number)(((int64_t)h + 1))), BitmapData_fillRect((BitmapData *)shown, _t15, 0);
 		BitmapData_copyPixelsMasked((BitmapData *)shown, (const BitmapData *)content, (*area), (*origin), (const BitmapData *)maskLayer, (*origin), false);
 		DisplayObject__cuts -= 2;
 		DisplayObject_showClip(target, shown, x0, y0_, w, h);
@@ -1347,6 +1358,180 @@ void DisplayObject_showClip(BitmapData *target, BitmapData *picture, int32_t x0,
 	const Matrix *_t2;
 	const Rectangle *_t3;
 	_t1 = (const BitmapData *)picture, _t2 = (const Matrix *)as3_copy((Matrix[]){{1, 0, 0, 1, x0, y0_}}, sizeof(Matrix)), _t3 = (const Rectangle *)Rectangle_alloc(x0, y0_, w, h), BitmapData_draw((BitmapData *)target, _t1, _t2, NULL, NULL, _t3, true);
+}
+
+void DisplayObject_renderFiltered(DisplayObject *self, BitmapData *target, Matrix *m, ColorTransform *ct)
+{
+	As3List *fl = NULL;
+	int32_t n = 0;
+	int32_t px = 0;
+	int32_t py = 0;
+	Number fKey = NAN;
+	int32_t i = 0;
+	BitmapFilter *f = NULL;
+	int32_t ux0 = 0;
+	int32_t uy0 = 0;
+	int32_t ux1 = 0;
+	int32_t uy1 = 0;
+	int32_t w = 0;
+	int32_t h = 0;
+	bool clipped = false;
+	Number key = NAN;
+	bool wasBad = false;
+	DisplayObject *wasIgn = NULL;
+	Number contentKey = NAN;
+	bool bad = false;
+	Number offX = NAN;
+	Number offY = NAN;
+	Rectangle *area = NULL;
+	Point *origin = NULL;
+	BitmapData *buf = NULL;
+	bool keep = false;
+	Number savedAlpha = NAN;
+	As3List *savedCt = NULL;
+	BitmapData *_t1;
+	Matrix *_t2;
+	AS3_SELF(self);
+	fl = self->filters;
+	n = AS3_INT(((fl != NULL) ? (Number)(List_length(AS3_NN(As3List *, fl))) : 0));
+	if (n == 0) {
+		V_DisplayObject_renderTree(self, target, m, ct);
+		return;
+	}
+	px = 0;
+	py = 0;
+	fKey = (n * 13.7);
+	for (i = 0; i < n; i++) {
+		f = AS3_AS(any_to_inst(List_get(fl, i)), BitmapFilter);
+		if (f != NULL) {
+			px += BitmapFilter_padX((BitmapFilter *)f);
+			py += BitmapFilter_padY((BitmapFilter *)f);
+			fKey = BitmapFilter_filterKey((BitmapFilter *)f, fKey);
+		}
+	}
+	if (px > 64) {
+		px = 64;
+	}
+	if (py > 64) {
+		py = 64;
+	}
+	if (!(DisplayObject_boundsMeasure((DisplayObject *)self, 0, m->a, m->b, m->c, m->d, m->tx, m->ty))) {
+		return;
+	}
+	ux0 = AS3_INT((as3_floor(DisplayObject_measL) - px));
+	uy0 = AS3_INT((as3_floor(DisplayObject_measT) - py));
+	ux1 = AS3_INT((ceil(DisplayObject_measR) + px));
+	uy1 = AS3_INT((ceil(DisplayObject_measB) + py));
+	if ((((ux1 <= 0) || (uy1 <= 0)) || (ux0 >= target->width)) || (uy0 >= target->height)) {
+		return;
+	}
+	w = (int32_t)(uint32_t)(((int64_t)ux1 - ux0));
+	h = (int32_t)(uint32_t)(((int64_t)uy1 - uy0));
+	clipped = false;
+	if (((Number)w * h) > DisplayObject_FILTER_MAX_PIXELS) {
+		if (ux0 < 0) {
+			ux0 = 0;
+		}
+		if (uy0 < 0) {
+			uy0 = 0;
+		}
+		if (ux1 > target->width) {
+			ux1 = target->width;
+		}
+		if (uy1 > target->height) {
+			uy1 = target->height;
+		}
+		w = (int32_t)(uint32_t)(((int64_t)ux1 - ux0));
+		h = (int32_t)(uint32_t)(((int64_t)uy1 - uy0));
+		clipped = true;
+		if (((w <= 0) || (h <= 0)) || (((Number)w * h) > DisplayObject_FILTER_MAX_PIXELS)) {
+			V_DisplayObject_renderTree(self, target, m, ct);
+			return;
+		}
+	}
+	/* Compute a translation-invariant key (content + 2x2 matrix + filters) so moving or fading */
+	/* filtered objects reuse _filterBd without re-running the filters. */
+	key = NAN;
+	if (!clipped) {
+		wasBad = DisplayObject_sigBad;
+		wasIgn = DisplayObject__ignoreSelfFilter;
+		DisplayObject_sigBad = false;
+		DisplayObject__ignoreSelfFilter = self;
+		contentKey = V_DisplayObject_sigOf(self, ((w * 3.7) + (h * 5.3)));
+		bad = DisplayObject_sigBad;
+		DisplayObject_sigBad = wasBad;
+		DisplayObject__ignoreSelfFilter = wasIgn;
+		if (!bad) {
+			/* Subtract this object's own x/y/alpha from contentKey? sigBase already included x/y/alpha, */
+			/* so use a translation-invariant key when x/y changed by checking only 2x2 + children + filters: */
+			key = (((((((((((((fKey * 0.97) + (m->a * 7.1)) + (m->b * 11.3)) + (m->c * 13.7)) + (m->d * 17.9))) * 0.97) + contentKey)) * 0.97) + (px * 2.3)) + (py * 2.9)));
+		}
+	}
+	if ((((self->_filterBd != NULL) && (self->_filterKey == key)) && (self->_filterW == w)) && (self->_filterH == h)) {
+		DisplayObject_drawFilteredPic(target, self->_filterBd, (m->tx - self->_filterOffX), (m->ty - self->_filterOffY), w, h, ct);
+		return;
+	}
+	offX = (m->tx - ux0);
+	offY = (m->ty - uy0);
+	area = Rectangle_alloc(0, 0, w, h);
+	origin = Point_alloc(0, 0);
+	keep = ((((key == key) && (((Number)w * h) <= DisplayObject_CACHE_MAX_PIXELS)) && (self->_filterFrame != DisplayObject_layerFrame)));
+	if (keep) {
+		if ((((self->_filterBd == NULL) || (self->_filterBd->width < w)) || (self->_filterBd->height < h)) || (((Number)self->_filterBd->width * self->_filterBd->height) > ((((Number)2 * w) * h) + 4096))) {
+			AS3_STORE_FIELD(BitmapData *, self, self->_filterBd, BitmapData_new(w, h, true, 0));
+		}
+		buf = self->_filterBd;
+	} else {
+		buf = DisplayObject_layerOf(w, h);
+	}
+	BitmapData_fillRect((BitmapData *)buf, (*area), 0);
+	/* Render the object's tree with its own transform (excluding outer ct, which is applied when */
+	/* drawing the filtered bitmap onto target). Temporarily pass ct=null so alpha/tint don't bust cache. */
+	savedAlpha = self->alpha;
+	savedCt = self->_ct;
+	self->alpha = 1;
+	AS3_STORE_FIELD(As3List *, self, self->_ct, NULL);
+	_t1 = buf, _t2 = as3_copy((Matrix[]){{m->a, m->b, m->c, m->d, offX, offY}}, sizeof(Matrix)), V_DisplayObject_renderTree(self, _t1, _t2, NULL);
+	self->alpha = savedAlpha;
+	AS3_STORE_FIELD(As3List *, self, self->_ct, savedCt);
+	for (i = 0; i < n; i++) {
+		f = AS3_AS(any_to_inst(List_get(fl, i)), BitmapFilter);
+		if (f != NULL) {
+			BitmapFilter_applyTo((BitmapFilter *)f, buf, buf, area, origin);
+		}
+	}
+	if (keep) {
+		self->_filterKey = key;
+		self->_filterW = w;
+		self->_filterH = h;
+		self->_filterOffX = offX;
+		self->_filterOffY = offY;
+		self->_filterFrame = DisplayObject_layerFrame;
+	}
+	DisplayObject_drawFilteredPic(target, buf, ux0, uy0, w, h, ct);
+}
+
+void DisplayObject_drawFilteredPic(BitmapData *target, BitmapData *pic, Number x0, Number y0_, int32_t w, int32_t h, ColorTransform *ct)
+{
+	bool noCt = false;
+	Number _t1;
+	Number _t2;
+	BitmapData *_t3;
+	BitmapData *_t4;
+	Rectangle *_t5;
+	Point *_t6;
+	const BitmapData *_t7;
+	const Matrix *_t8;
+	const ColorTransform *_t9;
+	Number _t10;
+	Number _t11;
+	const Rectangle *_t12;
+	noCt = ((ct == NULL) || (((((((((ct->redMultiplier == 1) && (ct->greenMultiplier == 1)) && (ct->blueMultiplier == 1)) && (ct->alphaMultiplier == 1)) && (ct->redOffset == 0)) && (ct->greenOffset == 0)) && (ct->blueOffset == 0)) && (ct->alphaOffset == 0))));
+	if ((noCt && (_t1 = x0, (_t1 == as3_floor(x0)))) && (_t2 = y0_, (_t2 == as3_floor(y0_)))) {
+		_t3 = target, _t4 = pic, _t5 = Rectangle_alloc(0, 0, w, h), _t6 = Point_alloc(x0, y0_), BitmapData_copyPixels((BitmapData *)_t3, (const BitmapData *)_t4, (*_t5), (*_t6), true);
+	} else {
+		_t7 = (const BitmapData *)pic, _t8 = (const Matrix *)as3_copy((Matrix[]){{1, 0, 0, 1, x0, y0_}}, sizeof(Matrix)), _t9 = (const ColorTransform *)ct, _t12 = (const Rectangle *)(_t10 = as3_floor(x0), _t11 = as3_floor(y0_), Rectangle_alloc(_t10, _t11, (Number)(((int64_t)w + 1)), (Number)(((int64_t)h + 1)))), BitmapData_draw((BitmapData *)target, _t7, _t8, _t9, NULL, _t12, false);
+	}
 }
 
 /* a number made of all that renderClipped's picture depends on (sigOf); NaN: not known */
@@ -1570,7 +1755,7 @@ BitmapData *DisplayObject_layerOf(int32_t w, int32_t h)
 	BitmapData *bd = NULL;
 	int32_t nw = 0;
 	int32_t nh = 0;
-	bd = ((BitmapData *)any_to_obj((((int64_t)DisplayObject_layerUsed < (int64_t)(AS3_NN(As3List *, DisplayObject_layerPool)->length)) ? List_get(DisplayObject_layerPool, DisplayObject_layerUsed) : any_obj(NULL))));
+	bd = ((BitmapData *)any_to_obj((((int64_t)DisplayObject_layerUsed < (int64_t)(List_length(AS3_NN(As3List *, DisplayObject_layerPool)))) ? List_get(DisplayObject_layerPool, DisplayObject_layerUsed) : any_obj(NULL))));
 	if (((bd == NULL) || (bd->width < w)) || (bd->height < h)) {
 		nw = AS3_INT(((bd == NULL) ? w : Math_max(w, bd->width)));
 		nh = AS3_INT(((bd == NULL) ? h : Math_max(h, bd->height)));
@@ -1588,7 +1773,7 @@ BitmapData *DisplayObject_layerOf(int32_t w, int32_t h)
 BitmapData *DisplayObject_cutLayer(int32_t w, int32_t h)
 {
 	BitmapData *bd = NULL;
-	bd = ((BitmapData *)any_to_obj((((int64_t)DisplayObject__cuts < (int64_t)(AS3_NN(As3List *, DisplayObject__cutPool)->length)) ? List_get(DisplayObject__cutPool, DisplayObject__cuts) : any_obj(NULL))));
+	bd = ((BitmapData *)any_to_obj((((int64_t)DisplayObject__cuts < (int64_t)(List_length(AS3_NN(As3List *, DisplayObject__cutPool)))) ? List_get(DisplayObject__cutPool, DisplayObject__cuts) : any_obj(NULL))));
 	if (((bd == NULL) || (bd->width != w)) || (bd->height != h)) {
 		if (bd != NULL) {
 			BitmapData_dispose((BitmapData *)bd);
@@ -1796,6 +1981,12 @@ void DisplayObject_fields(DisplayObject *self)
 	self->_clipSeen = NAN;
 	self->_clipStill = 0;
 	self->_clipFrame = (-1);
+	self->_filterKey = NAN;
+	self->_filterW = 0;
+	self->_filterH = 0;
+	self->_filterOffX = 0;
+	self->_filterOffY = 0;
+	self->_filterFrame = (-1);
 	self->_cacheMa = 0;
 	self->_cacheMb = 0;
 	self->_cacheMc = 0;

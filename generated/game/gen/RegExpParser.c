@@ -141,7 +141,7 @@ As3List *RegExpParser_parseQuantifier(RegExpParser *self, As3List *atom)
 		if ((close > 0) && RegExpParser_isCount(body)) {
 			parts = as3_str_split(AS3_NN(const char *, body), ",", 0x7fffffff);
 			min = AS3_INT(any_to_num(List_get(parts, 0)));
-			max = (((int64_t)(AS3_NN(As3List *, parts)->length) == (int64_t)1) ? min : ((as3_streq(any_to_str(List_get(parts, 1)), "") ? (-1) : AS3_INT(any_to_num(List_get(parts, 1))))));
+			max = (((int64_t)(List_length(AS3_NN(As3List *, parts))) == (int64_t)1) ? min : ((as3_streq(any_to_str(List_get(parts, 1)), "") ? (-1) : AS3_INT(any_to_num(List_get(parts, 1))))));
 			self->_p = (int32_t)(uint32_t)(((int64_t)close + 1));
 		}
 	}
@@ -435,11 +435,11 @@ As3List *RegExpParser_complement(As3List *r)
 	out = List_new();
 	from = 0;
 	sorted = List_new();
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, r)->length); i += 2) {
-		List_push(AS3_NN(As3List *, sorted), any_obj(LIST(List_get(r, i), List_get(r, (int32_t)(uint32_t)(((int64_t)i + 1))))));
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, r))); i += 2) {
+		List_push(AS3_NN(As3List *, sorted), any_obj(LIST(List_get(r, i), List_getN(r, (Number)(((int64_t)i + 1))))));
 	}
 	List_sortOn(AS3_NN(As3List *, sorted), 2, any_str("0"), any_num(Array_NUMERIC));
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, sorted)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, sorted))); i++) {
 		if (any_to_num(dyn_index_in(&RegExpParser_class, List_get(sorted, i), any_num(0))) > from) {
 			List_pushAll(AS3_NN(As3List *, out), 2, (Any[]){any_num(from), any_num((any_to_num(dyn_index_in(&RegExpParser_class, List_get(sorted, i), any_num(0))) - 1))});
 		}

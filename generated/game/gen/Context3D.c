@@ -302,7 +302,7 @@ void Context3D_drawToBitmapData(Context3D *self, BitmapData *destination)
 	if ((self->backBuffer == NULL) || (destination == NULL)) {
 		return;
 	}
-	_t1 = (const BitmapData *)self->backBuffer, _t2 = (*Rectangle_alloc(0, 0, self->backBuffer->width, self->backBuffer->height)), BitmapData_copyPixels((BitmapData *)destination, _t1, _t2, (*Point_alloc(0, 0)), false);
+	_t1 = (const BitmapData *)self->backBuffer, _t2 = Rectangle_new(0, 0, self->backBuffer->width, self->backBuffer->height), BitmapData_copyPixels((BitmapData *)destination, _t1, _t2, Point_new(0, 0), false);
 }
 
 const char *Context3D_get_driverInfo(Context3D *self)

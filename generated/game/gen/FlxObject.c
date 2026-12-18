@@ -225,9 +225,9 @@ void FlxObject_draw(FlxObject *self)
 		AS3_STORE_FIELD(As3List *, self, self->cameras, FlxG_cameras);
 	}
 	i = 0;
-	l = AS3_NN(As3List *, self->cameras)->length;
+	l = List_length(AS3_NN(As3List *, self->cameras));
 	while (i < l) {
-		camera = AS3_ITEM_TO(FlxCamera *, (_t1 = self->cameras, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = self->cameras, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxCamera_class);
+		camera = AS3_ANY_TO(FlxCamera *, (_t1 = self->cameras, _t2 = i++, List_getU(_t1, _t2)), &FlxCamera_class);
 		if (!(V_FlxObject_onScreen(self, camera))) {
 			continue;
 		}
@@ -308,7 +308,7 @@ void FlxObject_drawDebug(FlxObject *self, FlxCamera *Camera)
 void FlxObject_followPath(FlxObject *self, FlxPath *Path, Number Speed, uint32_t Mode, bool AutoRotate)
 {
 	AS3_SELF(self);
-	if ((int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, Path)->nodes)->length) <= (int64_t)0) {
+	if ((int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, Path)->nodes))) <= (int64_t)0) {
 		FlxG_log(any_str("WARNING: Paths need at least one node in them to be followed."));
 		return;
 	}
@@ -318,7 +318,7 @@ void FlxObject_followPath(FlxObject *self, FlxPath *Path, Number Speed, uint32_t
 	self->_pathRotate = AutoRotate;
 	/* get starting node */
 	if (((self->_pathMode == FlxObject_PATH_BACKWARD)) || ((self->_pathMode == FlxObject_PATH_LOOP_BACKWARD))) {
-		self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length) - 1));
+		self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes))) - 1));
 		self->_pathInc = (-1);
 	} else {
 		self->_pathNodeIndex = 0;
@@ -368,20 +368,20 @@ FlxPoint *FlxObject_advancePath(FlxObject *self, bool Snap)
 			self->pathSpeed = 0;
 		}
 	} else if ((((int32_t)(self->_pathMode) & (int32_t)(FlxObject_PATH_LOOP_FORWARD))) > 0) {
-		if ((int64_t)self->_pathNodeIndex >= (int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length)) {
+		if ((int64_t)self->_pathNodeIndex >= (int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)))) {
 			self->_pathNodeIndex = 0;
 		}
 	} else if ((((int32_t)(self->_pathMode) & (int32_t)(FlxObject_PATH_LOOP_BACKWARD))) > 0) {
 		if (self->_pathNodeIndex < 0) {
-			self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length) - 1));
+			self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes))) - 1));
 			if (self->_pathNodeIndex < 0) {
 				self->_pathNodeIndex = 0;
 			}
 		}
 	} else if ((((int32_t)(self->_pathMode) & (int32_t)(FlxObject_PATH_YOYO))) > 0) {
 		if (self->_pathInc > 0) {
-			if ((int64_t)self->_pathNodeIndex >= (int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length)) {
-				self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length) - 2));
+			if ((int64_t)self->_pathNodeIndex >= (int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)))) {
+				self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes))) - 2));
 				if (self->_pathNodeIndex < 0) {
 					self->_pathNodeIndex = 0;
 				}
@@ -389,8 +389,8 @@ FlxPoint *FlxObject_advancePath(FlxObject *self, bool Snap)
 			}
 		} else if (self->_pathNodeIndex < 0) {
 			self->_pathNodeIndex = 1;
-			if ((int64_t)self->_pathNodeIndex >= (int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length)) {
-				self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length) - 1));
+			if ((int64_t)self->_pathNodeIndex >= (int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)))) {
+				self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes))) - 1));
 			}
 			if (self->_pathNodeIndex < 0) {
 				self->_pathNodeIndex = 0;
@@ -398,8 +398,8 @@ FlxPoint *FlxObject_advancePath(FlxObject *self, bool Snap)
 			self->_pathInc = AS3_INT((-(Number)self->_pathInc));
 		}
 	} else {
-		if ((int64_t)self->_pathNodeIndex >= (int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length)) {
-			self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)->length) - 1));
+		if ((int64_t)self->_pathNodeIndex >= (int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes)))) {
+			self->_pathNodeIndex = (int32_t)(uint32_t)(((int64_t)(List_length(AS3_NN(As3List *, AS3_NN(FlxPath *, self->path)->nodes))) - 1));
 			self->pathSpeed = 0;
 		}
 	}
@@ -507,7 +507,7 @@ bool FlxObject_overlaps(FlxObject *self, FlxBasic *ObjectOrGroup, bool InScreenS
 		i = 0;
 		members = AS3_NN(FlxGroup *, (AS3_AS((void *)ObjectOrGroup, FlxGroup)))->members;
 		while ((int64_t)i < (int64_t)4) {
-			if (_t3 = AS3_ITEM_TO(FlxBasic *, (_t1 = members, _t2 = i++, List_get(_t1, (int32_t)(_t2))), (_t1 = members, _t2 = i++, List_getObj(_t1, (int32_t)(_t2))), &FlxBasic_class), V_FlxObject_overlaps(self, _t3, InScreenSpace, Camera)) {
+			if (_t3 = AS3_ANY_TO(FlxBasic *, (_t1 = members, _t2 = i++, List_getU(_t1, _t2)), &FlxBasic_class), V_FlxObject_overlaps(self, _t3, InScreenSpace, Camera)) {
 				results = true;
 			}
 		}
@@ -568,7 +568,7 @@ bool FlxObject_overlapsAt(FlxObject *self, Number X, Number Y, FlxBasic *ObjectO
 		i = 0;
 		members = AS3_NN(FlxGroup *, (AS3_AS((void *)ObjectOrGroup, FlxGroup)))->members;
 		while ((int64_t)i < (int64_t)4) {
-			if (_t1 = X, _t2 = Y, _t5 = AS3_ITEM_TO(FlxBasic *, (_t3 = members, _t4 = i++, List_get(_t3, (int32_t)(_t4))), (_t3 = members, _t4 = i++, List_getObj(_t3, (int32_t)(_t4))), &FlxBasic_class), V_FlxObject_overlapsAt(self, _t1, _t2, _t5, InScreenSpace, Camera)) {
+			if (_t1 = X, _t2 = Y, _t5 = AS3_ANY_TO(FlxBasic *, (_t3 = members, _t4 = i++, List_getU(_t3, _t4)), &FlxBasic_class), V_FlxObject_overlapsAt(self, _t1, _t2, _t5, InScreenSpace, Camera)) {
 				results = true;
 			}
 		}

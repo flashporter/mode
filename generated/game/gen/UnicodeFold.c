@@ -92,23 +92,23 @@ int32_t UnicodeFold_fold(int32_t c)
 		return c;
 	}
 	lo = 0;
-	hi = (int32_t)(uint32_t)(((int64_t)(AS3_INT(((Number)(AS3_NN(As3List *, UnicodeFold_FOLD)->length) / 4))) - 1));
+	hi = (int32_t)(uint32_t)(((int64_t)(AS3_INT(((Number)(List_length(AS3_NN(As3List *, UnicodeFold_FOLD))) / 4))) - 1));
 	while (lo <= hi) {
 		mid = AS3_SAR((int32_t)(uint32_t)((((int64_t)lo + hi))), 1);
 		at = AS3_INT(((Number)mid * 4));
 		if (c < any_to_num(List_get(UnicodeFold_FOLD, at))) {
 			hi = (int32_t)(uint32_t)(((int64_t)mid - 1));
-		} else if (c > any_to_num(List_get(UnicodeFold_FOLD, (int32_t)(uint32_t)(((int64_t)at + 1))))) {
+		} else if (c > any_to_num(List_getN(UnicodeFold_FOLD, (Number)(((int64_t)at + 1))))) {
 			lo = (int32_t)(uint32_t)(((int64_t)mid + 1));
 		} else {
-			k = AS3_INT(any_to_num(List_get(UnicodeFold_FOLD, (int32_t)(uint32_t)(((int64_t)at + 2)))));
+			k = AS3_INT(any_to_num(List_getN(UnicodeFold_FOLD, (Number)(((int64_t)at + 2)))));
 			if (k == 1) {
 				return (((c & (~1))) | 1);
 			}
 			if (k == 2) {
 				return ((int32_t)(uint32_t)((((int64_t)c + 1))) & (~1));
 			}
-			return AS3_INT(any_to_num(any_add(any_num(c), List_get(UnicodeFold_FOLD, (int32_t)(uint32_t)(((int64_t)at + 3))))));
+			return AS3_INT(any_to_num(any_add(any_num(c), List_getN(UnicodeFold_FOLD, (Number)(((int64_t)at + 3))))));
 		}
 	}
 	return c;

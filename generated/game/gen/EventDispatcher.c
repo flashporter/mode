@@ -70,14 +70,14 @@ void EventDispatcher_addEventListener(EventDispatcher *self, const char *type, A
 		list = List_new();
 		dyn_index_set_in(&EventDispatcher_class, self->_listeners, any_str(type), any_obj(list));
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, list)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, list))); i++) {
 		e = AS3_ITEM_TO(ListenerEntry *, List_get(list, i), List_getObj(list, i), &ListenerEntry_class);
 		if (ListenerEntry_matches((ListenerEntry *)e, listener) && (AS3_NN(ListenerEntry *, e)->useCapture == useCapture)) {
 			return;
 		}
 	}
-	at = (int32_t)(AS3_NN(As3List *, list)->length);
-	while ((at > 0) && (AS3_NN(ListenerEntry *, (AS3_AS(any_to_inst(List_get(list, (int32_t)(uint32_t)(((int64_t)at - 1)))), ListenerEntry)))->priority < priority)) {
+	at = (int32_t)(List_length(AS3_NN(As3List *, list)));
+	while ((at > 0) && (AS3_NN(ListenerEntry *, (AS3_AS(any_to_inst(List_getN(list, (Number)(((int64_t)at - 1)))), ListenerEntry)))->priority < priority)) {
 		at--;
 	}
 	/* useWeakReference: the listener's object is not kept alive by this list (a method closure; */
@@ -113,7 +113,7 @@ void EventDispatcher_removeEventListener(EventDispatcher *self, const char *type
 	if (list == NULL) {
 		return;
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, list)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, list))); i++) {
 		e = AS3_ITEM_TO(ListenerEntry *, List_get(list, i), List_getObj(list, i), &ListenerEntry_class);
 		if (ListenerEntry_matches((ListenerEntry *)e, listener) && (AS3_NN(ListenerEntry *, e)->useCapture == useCapture)) {
 			List_spliceDrop(AS3_NN(As3List *, list), i, 1, NULL);
@@ -146,18 +146,18 @@ void EventDispatcher_fireListeners(EventDispatcher *self, Event *volatile event,
 		return;
 	}
 	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(AS3_NN(Event *, event)->type))));
-	if ((list == NULL) || ((int64_t)(AS3_NN(As3List *, list)->length) == (int64_t)0)) {
+	if ((list == NULL) || ((int64_t)(List_length(AS3_NN(As3List *, list))) == (int64_t)0)) {
 		return;
 	}
 	AS3_STORE_WB_ANY(AS3_NN(Event *, event)->currentTarget, (!any_is_null(self->_dispatchTarget) ? self->_dispatchTarget : any_obj(self)));
-	if ((int64_t)(AS3_NN(As3List *, list)->length) == (int64_t)1) {
+	if ((int64_t)(List_length(AS3_NN(As3List *, list))) == (int64_t)1) {
 		/* one listener: no copy of the list is needed for "the list as it was" (a copy for every */
 		/* event was 3.9 MB in Snailiad's play, nearly all of an empty or a one-item list, audit 2026-11-26) */
 		EventDispatcher_fireOne((EventDispatcher *)self, list, AS3_ITEM_TO(ListenerEntry *, List_get(list, 0), List_getObj(list, 0), &ListenerEntry_class), event, capture);
 		return;
 	}
 	now = List_slice(AS3_NN(As3List *, list), 0, 16777215);
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, now)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, now))); i++) {
 		e = AS3_ITEM_TO(ListenerEntry *, List_get(now, i), List_getObj(now, i), &ListenerEntry_class);
 		if (AS3_NN(ListenerEntry *, e)->useCapture != capture) {
 			continue;
@@ -255,7 +255,7 @@ bool EventDispatcher_dispatchEvent(EventDispatcher *self, Event *event)
 		List_push(AS3_NN(As3List *, path), any_obj(p));
 	}
 	AS3_NN(Event *, event)->eventPhase = EventPhase_CAPTURING_PHASE;
-	for (_t1 = ((int64_t)(AS3_NN(As3List *, path)->length) - 1), i = AS3_INT(_t1), _t1; (i >= 0) && !(AS3_NN(Event *, event)->propagationStopped); i--) {
+	for (_t1 = ((int64_t)(List_length(AS3_NN(As3List *, path))) - 1), i = AS3_INT(_t1), _t1; (i >= 0) && !(AS3_NN(Event *, event)->propagationStopped); i--) {
 		EventDispatcher_fireListeners((EventDispatcher *)(AS3_AS(any_to_inst(List_get(path, i)), EventDispatcher)), event, true);
 	}
 	if (!(AS3_NN(Event *, event)->propagationStopped)) {
@@ -264,7 +264,7 @@ bool EventDispatcher_dispatchEvent(EventDispatcher *self, Event *event)
 	}
 	if (AS3_NN(Event *, event)->bubbles) {
 		AS3_NN(Event *, event)->eventPhase = EventPhase_BUBBLING_PHASE;
-		for (i = 0; ((int64_t)i < (int64_t)(AS3_NN(As3List *, path)->length)) && !(AS3_NN(Event *, event)->propagationStopped); i++) {
+		for (i = 0; ((int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, path)))) && !(AS3_NN(Event *, event)->propagationStopped); i++) {
 			EventDispatcher_fireListeners((EventDispatcher *)(AS3_AS(any_to_inst(List_get(path, i)), EventDispatcher)), event, false);
 		}
 	}
@@ -282,7 +282,7 @@ bool EventDispatcher_hasEventListener(EventDispatcher *self, const char *type)
 		return false;
 	}
 	list = ((As3List *)any_to_obj(dyn_index_in(&EventDispatcher_class, self->_listeners, any_str(type))));
-	return ((list != NULL) && ((int64_t)(AS3_NN(As3List *, list)->length) > (int64_t)0));
+	return ((list != NULL) && ((int64_t)(List_length(AS3_NN(As3List *, list))) > (int64_t)0));
 	return false;
 }
 
@@ -306,7 +306,7 @@ bool EventDispatcher_hasStrongListener(EventDispatcher *self, const char *type)
 	if (list == NULL) {
 		return false;
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, list)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, list))); i++) {
 		if (any_is_null(AS3_NN(ListenerEntry *, (AS3_AS(any_to_inst(List_get(list, i)), ListenerEntry)))->weak)) {
 			return true;
 		}

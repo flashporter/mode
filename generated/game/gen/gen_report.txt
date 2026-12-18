@@ -1,8 +1,8 @@
 as2c report
-classes written: 142
+classes written: 144
 parse errors: 0
 
-classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 146
+classes not linked (nothing the document classes reach names them; the Flash compiler leaves them out): 149
   Accessibility
   AccessibilityProperties
   ApplicationDomain
@@ -10,7 +10,6 @@ classes not linked (nothing the document classes reach names them; the Flash com
   AudioPlaybackMode
   BevelFilter
   BitmapDataChannel
-  BitmapFilter
   BitmapFilterQuality
   BitmapFilterType
   BlendMode
@@ -46,8 +45,9 @@ classes not linked (nothing the document classes reach names them; the Flash com
   FontWeight
   GameInput
   GlowFilter
+  GradientBevelFilter
+  GradientGlowFilter
   GradientType
-  GraphicsTrianglePath
   HTTPStatusEvent
   IllegalOperationError
   InterpolationMethod
@@ -62,6 +62,7 @@ classes not linked (nothing the document classes reach names them; the Flash com
   LoaderContext
   LocalConnection
   MemoryError
+  MorphShape
   MouseCursor
   MouseCursorData
   Multitouch
@@ -75,6 +76,7 @@ classes not linked (nothing the document classes reach names them; the Flash com
   PixelSnapping
   PngDecoder
   ProgressEvent
+  Proxy
   QName
   ScriptTimeoutError
   Security
@@ -93,6 +95,7 @@ classes not linked (nothing the document classes reach names them; the Flash com
   StageOrientation
   StageOrientationEvent
   StageQuality
+  StaticText
   StatusEvent
   SwfCharacter
   SwfChunk
@@ -166,5 +169,5 @@ texts by id (port/lang): 2 of 2 named ids are in the code
 
 engine functions that are called but not declared in the engine headers: 0
 
-member names used on untyped values (dyn_get/dyn_set/dyn_call): 125
-  A ALT ANY B BACKSLASH BACKSPACE C CAPSLOCK COMMA CONTROL D DELETE DOWN EIGHT END ENTER ESCAPE F FIVE FOUR HOME INSERT L LBRACKET LEFT MINUS NINE NUMPADEIGHT NUMPADFIVE NUMPADFOUR NUMPADMINUS NUMPADNINE NUMPADONE NUMPADPERIOD NUMPADPLUS NUMPADSEVEN NUMPADSIX NUMPADSLASH NUMPADTHREE NUMPADTWO NUMPADZERO ONE PAGEDOWN PAGEUP PERIOD PLUS QUOTE R RBRACKET RIGHT SEMICOLON SEVEN SHIFT SIX SLASH SPACE T TAB THREE TWO UP X Z ZERO align alpha apply artist auto bitmapData cameras cancel clear close code color connect current enterFrame font id3 indent index init input keyDown last leading left length log m mouseDown mouseMove mouseUp mute name object open plays render resize right round run save score screen scroll scrollFactor size solid songName sound split target timer unload value volume w watch width x y
+member names used on untyped values (dyn_get/dyn_set/dyn_call): 126
+  A ALT ANY B BACKSLASH BACKSPACE C CAPSLOCK COMMA CONTROL D DELETE DOWN EIGHT END ENTER ESCAPE F FIVE FOUR HOME INSERT L LBRACKET LEFT MINUS NINE NUMPADEIGHT NUMPADFIVE NUMPADFOUR NUMPADMINUS NUMPADNINE NUMPADONE NUMPADPERIOD NUMPADPLUS NUMPADSEVEN NUMPADSIX NUMPADSLASH NUMPADTHREE NUMPADTWO NUMPADZERO ONE PAGEDOWN PAGEUP PERIOD PLUS QUOTE R RBRACKET RIGHT SEMICOLON SEVEN SHIFT SIX SLASH SPACE T TAB THREE TWO UP UTC X Z ZERO align alpha apply artist auto bitmapData cameras cancel clear close code color connect current enterFrame font id3 indent index init input keyDown last leading left length log m mouseDown mouseMove mouseUp mute name object open plays render resize right round run save score screen scroll scrollFactor size solid songName sound split target timer unload value volume w watch width x y

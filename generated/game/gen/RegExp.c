@@ -146,8 +146,8 @@ bool RegExp_inClass(RegExp *self, As3List *node, int32_t c)
 	AS3_SELF(self);
 	r = ((As3List *)List_getObj(node, 1));
 	hit = false;
-	for (i = 0; ((int64_t)i < (int64_t)(AS3_NN(As3List *, r)->length)) && !hit; i += 2) {
-		if ((c >= any_to_num(List_get(r, i))) && (c <= any_to_num(List_get(r, (int32_t)(uint32_t)(((int64_t)i + 1)))))) {
+	for (i = 0; ((int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, r)))) && !hit; i += 2) {
+		if ((c >= any_to_num(List_get(r, i))) && (c <= any_to_num(List_getN(r, (Number)(((int64_t)i + 1)))))) {
 			hit = true;
 		} else if (self->ignoreCase) {
 			f = ((UnicodeFold_inited ? (void)0 : UnicodeFold_static_init()), UnicodeFold_fold(c));
@@ -156,9 +156,9 @@ bool RegExp_inClass(RegExp *self, As3List *node, int32_t c)
 			/* and the range's own folded ends (Latin Extended-A: [Ā] takes ā), only when the range */
 			/* folds as a whole (the same width): [@-Z] folds to 64..122, which would take [ \ ] ^ _ ` */
 			lo = ((UnicodeFold_inited ? (void)0 : UnicodeFold_static_init()), UnicodeFold_fold(AS3_INT(any_to_num(List_get(r, i)))));
-			hi = ((UnicodeFold_inited ? (void)0 : UnicodeFold_static_init()), UnicodeFold_fold(AS3_INT(any_to_num(List_get(r, (int32_t)(uint32_t)(((int64_t)i + 1)))))));
-			whole = (((int64_t)hi - lo) == (any_to_num(List_get(r, (int32_t)(uint32_t)(((int64_t)i + 1)))) - any_to_num(List_get(r, i))));
-			if (((((f >= any_to_num(List_get(r, i))) && (f <= any_to_num(List_get(r, (int32_t)(uint32_t)(((int64_t)i + 1))))))) || (((u >= any_to_num(List_get(r, i))) && (u <= any_to_num(List_get(r, (int32_t)(uint32_t)(((int64_t)i + 1)))))))) || (((whole && (f >= lo)) && (f <= hi)))) {
+			hi = ((UnicodeFold_inited ? (void)0 : UnicodeFold_static_init()), UnicodeFold_fold(AS3_INT(any_to_num(List_getN(r, (Number)(((int64_t)i + 1)))))));
+			whole = (((int64_t)hi - lo) == (any_to_num(List_getN(r, (Number)(((int64_t)i + 1)))) - any_to_num(List_get(r, i))));
+			if (((((f >= any_to_num(List_get(r, i))) && (f <= any_to_num(List_getN(r, (Number)(((int64_t)i + 1))))))) || (((u >= any_to_num(List_get(r, i))) && (u <= any_to_num(List_getN(r, (Number)(((int64_t)i + 1)))))))) || (((whole && (f >= lo)) && (f <= hi)))) {
 				hit = true;
 			}
 		}
@@ -231,7 +231,7 @@ int32_t RegExp_matchSeq(RegExp *self, As3List *seq, int32_t i, int32_t pos, Any 
 	_env->i = i;
 	_env->next = next;
 	_env->self_ = NULL;
-	if ((int64_t)_env->i >= (int64_t)(AS3_NN(As3List *, _env->seq)->length)) {
+	if ((int64_t)_env->i >= (int64_t)(List_length(AS3_NN(As3List *, _env->seq)))) {
 		return AS3_INT(any_to_num(any_callv(_env->next, 1, (Any[]){any_num(pos)})));
 	}
 	node = ((As3List *)List_getObj(_env->seq, _env->i));
@@ -258,7 +258,7 @@ int32_t RegExp_matchSeq(RegExp *self, As3List *seq, int32_t i, int32_t pos, Any 
 		return (((b == ((k == 6)))) ? RegExp_matchSeq((RegExp *)self, _env->seq, (int32_t)(uint32_t)(((int64_t)_env->i + 1)), pos, _env->next) : (-1));
 	}
 	if (k == 8) {
-		cap = ((As3List *)any_to_obj(dyn_index_in(&RegExp_class, any_obj(self->_caps), List_get(node, 1))));
+		cap = ((As3List *)any_to_obj(List_index_in(&RegExp_class, self->_caps, List_get(node, 1))));
 		if ((cap == NULL) || (any_to_num(List_get(cap, 0)) < 0)) {
 			return RegExp_matchSeq((RegExp *)self, _env->seq, (int32_t)(uint32_t)(((int64_t)_env->i + 1)), pos, _env->next);
 		}
@@ -304,7 +304,7 @@ int32_t RegExp_matchGroup(RegExp *self, As3List *node, int32_t pos, Any next)
 	if (look != 0) {
 		saved = RegExp_copyCaps((RegExp *)self);
 		found = false;
-		for (a = 0; ((int64_t)a < (int64_t)(AS3_NN(As3List *, alts)->length)) && !found; a++) {
+		for (a = 0; ((int64_t)a < (int64_t)(List_length(AS3_NN(As3List *, alts)))) && !found; a++) {
 			if (RegExp_matchSeq((RegExp *)self, ((As3List *)List_getObj(alts, a)), 0, _env->pos, any_fn4(_env, (void *)RegExp_fn3, RegExp_fn3_thunk, 1)) >= 0) {
 				found = true;
 			}
@@ -318,7 +318,7 @@ int32_t RegExp_matchGroup(RegExp *self, As3List *node, int32_t pos, Any next)
 		}
 		return AS3_INT(any_to_num(any_callv(_env->next, 1, (Any[]){any_num(_env->pos)})));
 	}
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, alts)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, alts))); i++) {
 		before = ((As3List *)any_to_obj(((_env->capture >= 0) ? List_get(self->_caps, _env->capture) : any_obj(NULL))));
 		r = RegExp_matchSeq((RegExp *)self, ((As3List *)List_getObj(alts, i)), 0, _env->pos, any_fn4(_env, (void *)RegExp_fn4, RegExp_fn4_thunk, 1));
 		if (r >= 0) {
@@ -365,7 +365,7 @@ int32_t RegExp_matchRepeat(RegExp *self, As3List *node, int32_t count, int32_t p
 	more = any_fn4(_env, (void *)RegExp_fn5, RegExp_fn5_thunk, 0);
 	if (_env->count < min) {
 		saved2 = RegExp_copyCaps((RegExp *)self);
-		for (k2 = 0; (int64_t)k2 < (int64_t)(AS3_NN(As3List *, _env->mine)->length); k2++) {
+		for (k2 = 0; (int64_t)k2 < (int64_t)(List_length(AS3_NN(As3List *, _env->mine))); k2++) {
 			dyn_index_set_in(&RegExp_class, any_obj(self->_caps), List_get(_env->mine, k2), any_obj(NULL));
 		}
 		r2 = ((((max < 0) || (_env->count < max))) ? RegExp_matchSeq((RegExp *)self, LIST(List_get(_env->node, 1)), 0, _env->pos, any_fn4(_env, (void *)RegExp_fn7, RegExp_fn7_thunk, 1)) : (-1));
@@ -406,7 +406,7 @@ As3List *RegExp_captureIndices(RegExp *self, As3List *node, As3List *out)
 			List_push(AS3_NN(As3List *, out), List_get(node, 2));
 		}
 		alts = ((As3List *)List_getObj(node, 1));
-		for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, alts)->length); i++) {
+		for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, alts))); i++) {
 			for (j = 0; j < any_to_num(dyn_get_site(&_dx1, &RegExp_class, List_get(alts, i), "length")); j++) {
 				RegExp_captureIndices((RegExp *)self, ((As3List *)any_to_obj(dyn_index_in(&RegExp_class, List_get(alts, i), any_num(j)))), out);
 			}
@@ -424,7 +424,7 @@ As3List *RegExp_copyCaps(RegExp *self)
 	int32_t i = 0;
 	AS3_SELF(self);
 	c = List_new();
-	for (i = 0; (int64_t)i < (int64_t)(AS3_NN(As3List *, self->_caps)->length); i++) {
+	for (i = 0; (int64_t)i < (int64_t)(List_length(AS3_NN(As3List *, self->_caps))); i++) {
 		List_push(AS3_NN(As3List *, c), any_obj((any_is_null(List_get(self->_caps, i)) ? NULL : LIST(dyn_index_in(&RegExp_class, List_get(self->_caps, i), any_num(0)), dyn_index_in(&RegExp_class, List_get(self->_caps, i), any_num(1))))));
 	}
 	return c;
@@ -449,7 +449,7 @@ As3List *RegExp_run(RegExp *self, const char *s, int32_t from)
 			List_push(AS3_NN(As3List *, self->_caps), any_obj(NULL));
 		}
 		end = (-1);
-		for (a = 0; ((int64_t)a < (int64_t)(AS3_NN(As3List *, self->_tree)->length)) && (end < 0); a++) {
+		for (a = 0; ((int64_t)a < (int64_t)(List_length(AS3_NN(As3List *, self->_tree)))) && (end < 0); a++) {
 			end = RegExp_matchSeq((RegExp *)self, ((As3List *)List_getObj(self->_tree, a)), 0, start, any_fn4(_env, (void *)RegExp_fn8, RegExp_fn8_thunk, 1));
 		}
 		if (end >= 0) {
@@ -623,11 +623,11 @@ const char *RegExp_expand(const char *t, As3List *r, const char *s, int32_t star
 		} else if ((as3_str_compare(d, "0") >= 0) && (as3_str_compare(d, "9") <= 0)) {
 			n = AS3_INT(as3_str_num(d));
 			len = 1;
-			if ((((((int64_t)i + 2) < as3_strlen(AS3_NN(const char *, t))) && (as3_str_compare(as3_str_charAt(AS3_NN(const char *, t), (Number)(((int64_t)i + 2))), "0") >= 0)) && (as3_str_compare(as3_str_charAt(AS3_NN(const char *, t), (Number)(((int64_t)i + 2))), "9") <= 0)) && ((int64_t)(AS3_INT(as3_str_num(as3_str_substr(AS3_NN(const char *, t), (Number)(((int64_t)i + 1)), 2)))) < (int64_t)(AS3_NN(As3List *, r)->length))) {
+			if ((((((int64_t)i + 2) < as3_strlen(AS3_NN(const char *, t))) && (as3_str_compare(as3_str_charAt(AS3_NN(const char *, t), (Number)(((int64_t)i + 2))), "0") >= 0)) && (as3_str_compare(as3_str_charAt(AS3_NN(const char *, t), (Number)(((int64_t)i + 2))), "9") <= 0)) && ((int64_t)(AS3_INT(as3_str_num(as3_str_substr(AS3_NN(const char *, t), (Number)(((int64_t)i + 1)), 2)))) < (int64_t)(List_length(AS3_NN(As3List *, r))))) {
 				n = AS3_INT(as3_str_num(as3_str_substr(AS3_NN(const char *, t), (Number)(((int64_t)i + 1)), 2)));
 				len = 2;
 			}
-			if ((n > 0) && ((int64_t)n < (int64_t)(AS3_NN(As3List *, r)->length))) {
+			if ((n > 0) && ((int64_t)n < (int64_t)(List_length(AS3_NN(As3List *, r))))) {
 				out = AS3_CAT(as3_str_add_any(out, (any_strict_eq(List_get(r, n), ANY_UNDEF) ? any_str("") : List_get(r, n))));
 				i += len;
 			} else {
@@ -663,7 +663,7 @@ As3List *RegExp_stringSplit(const char *s, RegExp *re, uint32_t limit)
 		return LIST(any_str(""));
 	}
 	if (as3_strlen(AS3_NN(const char *, AS3_NN(RegExp *, re)->source)) == 0) {
-		for (i = 0; (i < as3_strlen(AS3_NN(const char *, s))) && (AS3_NN(As3List *, out)->length < limit); i++) {
+		for (i = 0; (i < as3_strlen(AS3_NN(const char *, s))) && (List_length(AS3_NN(As3List *, out)) < limit); i++) {
 			List_push(AS3_NN(As3List *, out), any_str(as3_str_charAt(AS3_NN(const char *, s), i)));
 		}
 		return out;
@@ -675,18 +675,18 @@ As3List *RegExp_stringSplit(const char *s, RegExp *re, uint32_t limit)
 			break;
 		}
 		List_push(AS3_NN(As3List *, out), any_str(as3_str_substring(AS3_NN(const char *, s), start, any_to_num(List_get(m, 0)))));
-		if (AS3_NN(As3List *, out)->length >= limit) {
+		if (List_length(AS3_NN(As3List *, out)) >= limit) {
 			break;
 		}
 		for (g = 1; g < any_to_num(dyn_get_site(&_dx5, &RegExp_class, List_get(m, 2), "length")); g++) {
 			List_push(AS3_NN(As3List *, out), (any_is_null(dyn_index_in(&RegExp_class, List_get(m, 2), any_num(g))) ? ANY_UNDEF : any_str(as3_str_substring(AS3_NN(const char *, s), any_to_num(dyn_index_in(&RegExp_class, dyn_index_in(&RegExp_class, List_get(m, 2), any_num(g)), any_num(0))), any_to_num(dyn_index_in(&RegExp_class, dyn_index_in(&RegExp_class, List_get(m, 2), any_num(g)), any_num(1)))))));
-			if (AS3_NN(As3List *, out)->length >= limit) {
+			if (List_length(AS3_NN(As3List *, out)) >= limit) {
 				break;
 			}
 		}
 		start = AS3_INT(any_to_num(List_get(m, 1)));
 	}
-	if (AS3_NN(As3List *, out)->length < limit) {
+	if (List_length(AS3_NN(As3List *, out)) < limit) {
 		List_push(AS3_NN(As3List *, out), any_str(as3_str_substring(AS3_NN(const char *, s), start, 0x7fffffff)));
 	}
 	return out;
@@ -802,7 +802,7 @@ static int32_t RegExp_fn5(RegExp_matchRepeat_env *_penv)
 	_env->self = self;
 	saved = RegExp_copyCaps((RegExp *)_penv->self_);
 	/* a failed iteration gives the captures of the last one back */
-	for (k = 0; (int64_t)k < (int64_t)(AS3_NN(As3List *, _penv->mine)->length); k++) {
+	for (k = 0; (int64_t)k < (int64_t)(List_length(AS3_NN(As3List *, _penv->mine))); k++) {
 		dyn_index_set_in(&RegExp_class, any_obj(AS3_NN(RegExp *, _penv->self_)->_caps), List_get(_penv->mine, k), any_obj(NULL));
 	}
 	r = RegExp_matchSeq((RegExp *)_penv->self_, LIST(List_get(_penv->node, 1)), 0, _penv->pos, any_fn4(_env, (void *)RegExp_fn6, RegExp_fn6_thunk, 1));
