@@ -62,6 +62,7 @@ BitmapData *DisplayObject_layerTarget = NULL;
 As3List *DisplayObject_layerPool;
 int32_t DisplayObject_layerUsed = 0;
 int32_t DisplayObject_BAKES_PER_FRAME = 3;
+bool DisplayObject_bakeOff = false;
 int32_t DisplayObject_bakeBudget;
 int32_t DisplayObject_layerFrame = 0;
 int32_t DisplayObject_CACHE_MAX_PIXELS = 65536;

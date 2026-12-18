@@ -256,6 +256,7 @@ static const As3StaticInfo statics[] = {
 	{"DisplayObject.layerPool", &DisplayObject_layerPool, sizeof(DisplayObject_layerPool)},
 	{"DisplayObject.layerUsed", &DisplayObject_layerUsed, sizeof(DisplayObject_layerUsed)},
 	{"DisplayObject.BAKES_PER_FRAME", &DisplayObject_BAKES_PER_FRAME, sizeof(DisplayObject_BAKES_PER_FRAME)},
+	{"DisplayObject.bakeOff", &DisplayObject_bakeOff, sizeof(DisplayObject_bakeOff)},
 	{"DisplayObject.bakeBudget", &DisplayObject_bakeBudget, sizeof(DisplayObject_bakeBudget)},
 	{"DisplayObject.layerFrame", &DisplayObject_layerFrame, sizeof(DisplayObject_layerFrame)},
 	{"DisplayObject.CACHE_MAX_PIXELS", &DisplayObject_CACHE_MAX_PIXELS, sizeof(DisplayObject_CACHE_MAX_PIXELS)},
