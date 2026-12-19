@@ -64,6 +64,7 @@ int32_t DisplayObject_layerUsed = 0;
 int32_t DisplayObject_BAKES_PER_FRAME = 3;
 bool DisplayObject_bakeOff = false;
 int32_t DisplayObject_bakeBudget;
+bool DisplayObject_layerSmooth = false;
 int32_t DisplayObject_layerFrame = 0;
 int32_t DisplayObject_CACHE_MAX_PIXELS = 65536;
 As3List *DisplayObject__cutPool;
@@ -1642,6 +1643,7 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *
 	int32_t key = 0;
 	bool noOff = false;
 	bool same = false;
+	bool plain = false;
 	BitmapData *layer = NULL;
 	AS3_SELF(self);
 	/* a layer for the stage picture, and for a bitmap whose drawing is recorded for the GPU (a */
@@ -1707,7 +1709,8 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *
 				self->_cacheHasM = true;
 				self->_cacheFrame = DisplayObject_layerFrame;
 			}
-			if ((ct == NULL) || (((((ct->redMultiplier == 1) && (ct->greenMultiplier == 1)) && (ct->blueMultiplier == 1)) && (ct->alphaMultiplier == 1)))) {
+			plain = ((ct == NULL) || (((((ct->redMultiplier == 1) && (ct->greenMultiplier == 1)) && (ct->blueMultiplier == 1)) && (ct->alphaMultiplier == 1))));
+			if (plain && !((DisplayObject_layerSmooth && (target == DisplayObject_layerTarget)))) {
 				DisplayObject__scratchRect->x = 0;
 				DisplayObject__scratchRect->y = 0;
 				DisplayObject__scratchRect->width = w;
@@ -1722,7 +1725,7 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *
 				DisplayObject__scratchMx->d = 1;
 				DisplayObject__scratchMx->tx = x0;
 				DisplayObject__scratchMx->ty = y0_;
-				BitmapData_draw((BitmapData *)target, (const BitmapData *)self->_cacheBd, (const Matrix *)DisplayObject__scratchMx, (const ColorTransform *)ct, NULL, NULL, false);
+				BitmapData_draw((BitmapData *)target, (const BitmapData *)self->_cacheBd, (const Matrix *)DisplayObject__scratchMx, (const ColorTransform *)(plain ? NULL : ct), NULL, NULL, (DisplayObject_layerSmooth && (target == DisplayObject_layerTarget)));
 			}
 			return;
 		}
@@ -1746,7 +1749,20 @@ void DisplayObject_drawContent(DisplayObject *self, BitmapData *target, Matrix *
 	DisplayObject__scratchRect->height = h;
 	DisplayObject__scratchPt->x = x0;
 	DisplayObject__scratchPt->y = y0_;
-	BitmapData_copyPixels((BitmapData *)target, (const BitmapData *)layer, (*DisplayObject__scratchRect), (*DisplayObject__scratchPt), true);
+	if (DisplayObject_layerSmooth && (target == DisplayObject_layerTarget)) {
+		DisplayObject__scratchMx->a = 1;
+		DisplayObject__scratchMx->b = 0;
+		DisplayObject__scratchMx->c = 0;
+		DisplayObject__scratchMx->d = 1;
+		DisplayObject__scratchMx->tx = x0;
+		DisplayObject__scratchMx->ty = y0_;
+		DisplayObject__scratchRect->x = x0;
+		DisplayObject__scratchRect->y = y0_;
+		/* (the layer may be larger: only its w x h part) */
+		BitmapData_draw((BitmapData *)target, (const BitmapData *)layer, (const Matrix *)DisplayObject__scratchMx, NULL, NULL, (const Rectangle *)DisplayObject__scratchRect, true);
+	} else {
+		BitmapData_copyPixels((BitmapData *)target, (const BitmapData *)layer, (*DisplayObject__scratchRect), (*DisplayObject__scratchPt), true);
+	}
 }
 
 /* a transparent bitmap of at least w x h that is not used yet this frame (a recorded command */

@@ -2767,6 +2767,7 @@ extern int32_t DisplayObject_layerUsed;
 extern int32_t DisplayObject_BAKES_PER_FRAME;
 extern bool DisplayObject_bakeOff;
 extern int32_t DisplayObject_bakeBudget;
+extern bool DisplayObject_layerSmooth;
 extern int32_t DisplayObject_layerFrame;
 extern int32_t DisplayObject_CACHE_MAX_PIXELS;
 extern As3List *DisplayObject__cutPool;
